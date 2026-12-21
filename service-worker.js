@@ -1,9 +1,11 @@
-const CACHE_NAME = 'weather-street-v5-fitted-clothes';
+const CACHE_NAME = 'weather-street-v6-mpfb-avatar';
 const APP_FILES = [
   './',
   './index.html',
   './styles.css',
   './avatar3d.js',
+  './vendor/three/three.min.js',
+  './vendor/three/GLTFLoader.js',
   './app.js',
   './manifest.webmanifest',
   './assets/icon.svg',

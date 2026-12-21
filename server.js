@@ -10,6 +10,8 @@ const staticFiles = new Map([
   ['/preview.html', ['preview.html', 'text/html; charset=utf-8']],
   ['/styles.css', ['styles.css', 'text/css; charset=utf-8']],
   ['/avatar3d.js', ['avatar3d.js', 'text/javascript; charset=utf-8']],
+  ['/vendor/three/three.min.js', ['vendor/three/three.min.js', 'text/javascript; charset=utf-8']],
+  ['/vendor/three/GLTFLoader.js', ['vendor/three/GLTFLoader.js', 'text/javascript; charset=utf-8']],
   ['/app.js', ['app.js', 'text/javascript; charset=utf-8']],
   ['/manifest.webmanifest', ['manifest.webmanifest', 'application/manifest+json; charset=utf-8']],
   ['/service-worker.js', ['service-worker.js', 'text/javascript; charset=utf-8']],
@@ -19,6 +21,7 @@ const staticFiles = new Map([
   ['/assets/icon-512.png', ['assets/icon-512.png', 'image/png']],
   ['/assets/avatar-front.png', ['assets/avatar-front.png', 'image/png']],
   ['/assets/avatar-back.png', ['assets/avatar-back.png', 'image/png']],
+  ['/assets/avatar-mpfb.glb', ['assets/avatar-mpfb.glb', 'model/gltf-binary']],
 ]);
 
 const server = http.createServer((request, response) => {

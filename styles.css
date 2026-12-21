@@ -47,6 +47,7 @@ button { -webkit-tap-highlight-color: transparent; }
 .avatar-stage:active { cursor: grabbing; }
 .avatar-stage:focus-visible { border-radius: 18px; outline: 2px solid var(--lime); outline-offset: -2px; }
 .avatar-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+  .avatar-canvas[hidden] { display: none; }
 .avatar-fallback { position: absolute; z-index: 1; top: 50%; left: 50%; width: auto; height: 91%; transform: translate(-50%, -50%); pointer-events: none; }
 .avatar-slots { position: absolute; z-index: 2; top: 10px; bottom: 10px; display: flex; width: 78px; flex-direction: column; gap: 5px; pointer-events: none; }
 .avatar-slots-left { left: 0; align-items: flex-start; }
