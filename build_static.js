@@ -1,0 +1,20 @@
+const fs = require('node:fs');
+const path = require('node:path');
+
+const root = __dirname;
+const output = path.join(root, 'dist');
+const files = [
+  'index.html',
+  'styles.css',
+  'app.js',
+  'manifest.webmanifest',
+  'service-worker.js',
+  'odezhda_po_pogode.csv',
+];
+const assets = ['icon.svg', 'icon-192.png', 'icon-512.png', 'avatar-front.png', 'avatar-back.png'];
+
+fs.mkdirSync(path.join(output, 'assets'), { recursive: true });
+for (const file of files) fs.copyFileSync(path.join(root, file), path.join(output, file));
+for (const file of assets) fs.copyFileSync(path.join(root, 'assets', file), path.join(output, 'assets', file));
+fs.writeFileSync(path.join(output, '.nojekyll'), '', 'utf8');
+console.log(`Built static app in ${path.relative(root, output)}.`);

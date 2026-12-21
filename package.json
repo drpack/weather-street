@@ -1,0 +1,14 @@
+{
+  "name": "weather-street",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Android-friendly weather and clothing recommendation PWA",
+  "scripts": {
+    "start": "node server.js",
+    "preview": "node make_preview.js",
+    "build": "node build_static.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

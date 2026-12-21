@@ -1,0 +1,52 @@
+const http = require('node:http');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const ROOT = __dirname;
+const PORT = Number(process.env.PORT || 4173);
+const staticFiles = new Map([
+  ['/', ['index.html', 'text/html; charset=utf-8']],
+  ['/index.html', ['index.html', 'text/html; charset=utf-8']],
+  ['/preview.html', ['preview.html', 'text/html; charset=utf-8']],
+  ['/styles.css', ['styles.css', 'text/css; charset=utf-8']],
+  ['/app.js', ['app.js', 'text/javascript; charset=utf-8']],
+  ['/manifest.webmanifest', ['manifest.webmanifest', 'application/manifest+json; charset=utf-8']],
+  ['/service-worker.js', ['service-worker.js', 'text/javascript; charset=utf-8']],
+  ['/odezhda_po_pogode.csv', ['odezhda_po_pogode.csv', 'text/csv; charset=utf-8']],
+  ['/assets/icon.svg', ['assets/icon.svg', 'image/svg+xml']],
+  ['/assets/icon-192.png', ['assets/icon-192.png', 'image/png']],
+  ['/assets/icon-512.png', ['assets/icon-512.png', 'image/png']],
+  ['/assets/avatar-front.png', ['assets/avatar-front.png', 'image/png']],
+  ['/assets/avatar-back.png', ['assets/avatar-back.png', 'image/png']],
+]);
+
+const server = http.createServer((request, response) => {
+  const url = new URL(request.url, 'http://localhost');
+  const file = staticFiles.get(url.pathname);
+  if (request.method !== 'GET' || !file) {
+    response.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+    response.end('Not found');
+    return;
+  }
+  const [filename, contentType] = file;
+  fs.readFile(path.join(ROOT, filename), (error, body) => {
+    if (error) {
+      response.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
+      response.end('Application file unavailable');
+      return;
+    }
+    response.writeHead(200, {
+      'Content-Type': contentType,
+      'Cache-Control': filename === 'service-worker.js' ? 'no-cache' : 'public, max-age=300',
+      'X-Content-Type-Options': 'nosniff',
+      'Referrer-Policy': 'no-referrer',
+      'Permissions-Policy': 'geolocation=(self)',
+    });
+    response.end(body);
+  });
+});
+
+server.listen(PORT, '0.0.0.0', () => {
+  console.log(`Weather Street is listening on http://localhost:${PORT}`);
+  console.log('Weather requests go directly from the browser to Open-Meteo.');
+});

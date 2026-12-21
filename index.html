@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#101d1c" />
+    <meta name="description" content="Погода рядом с вами и совет, что надеть из вашего гардероба." />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" href="./assets/icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="./styles.css" />
+    <title>Что надеть?</title>
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="/" aria-label="Что надеть — главная">
+          <img src="./assets/icon.svg" alt="" width="42" height="42" />
+          <span class="brand-copy"><strong>ПОГОДА / ГАРДЕРОБ</strong><small>ваш личный прогноз одежды</small></span>
+        </a>
+        <button id="installBtn" class="install-button" type="button" hidden>Установить</button>
+      </header>
+
+      <section class="intro" aria-labelledby="pageTitle">
+        <div>
+          <p class="eyebrow">НА УЛИЦЕ ПРЯМО СЕЙЧАС</p>
+          <h1 id="pageTitle">Что надеть?</h1>
+          <p class="intro-copy">Подберу слои из твоего гардероба по погоде и плану выхода.</p>
+        </div>
+        <div class="intro-mark" aria-hidden="true">↗</div>
+      </section>
+
+      <section class="avatar-card" aria-labelledby="avatarTitle">
+        <div class="avatar-heading">
+          <div>
+            <p class="eyebrow eyebrow-light">ТВОЙ ПЕРСОНАЖ</p>
+            <h2 id="avatarTitle">Образ по погоде</h2>
+            <p class="avatar-size">195 см <span>·</span> M Tall</p>
+          </div>
+          <div class="avatar-badge" aria-hidden="true">↻</div>
+        </div>
+        <div id="avatarStage" class="avatar-stage" tabindex="0" role="slider" aria-label="Повернуть персонажа" aria-valuemin="0" aria-valuemax="359" aria-valuenow="0" aria-valuetext="Вид спереди">
+          <div id="avatarTurntable" class="avatar-turntable">
+            <div class="avatar-face avatar-front">
+              <img src="./assets/avatar-front.png" alt="Мультяшный образ: высокий мужчина с очками и тёмными волосами в хвосте до плеч" draggable="false" />
+              <svg class="avatar-garments" data-face="front" viewBox="0 0 887 1774" aria-hidden="true"></svg>
+            </div>
+            <div class="avatar-face avatar-back" aria-hidden="true">
+              <img src="./assets/avatar-back.png" alt="" draggable="false" />
+              <svg class="avatar-garments" data-face="back" viewBox="0 0 887 1774" aria-hidden="true"></svg>
+            </div>
+          </div>
+        </div>
+        <div class="avatar-rotation">
+          <button class="avatar-turn-button" type="button" data-turn="-30" aria-label="Повернуть влево">↶</button>
+          <span id="avatarViewLabel" aria-live="polite">Вид спереди</span>
+          <button class="avatar-turn-button" type="button" data-turn="30" aria-label="Повернуть вправо">↷</button>
+          <button id="avatarReset" class="avatar-reset" type="button">Сначала</button>
+        </div>
+        <p class="avatar-hint">Потяни фигурку влево или вправо, чтобы повернуть</p>
+        <div class="avatar-wardrobe-head">
+          <span>Слои одежды</span>
+          <span id="avatarWearStatus">Жду рекомендацию</span>
+        </div>
+        <p class="avatar-wardrobe-hint">Нажми на вещь, чтобы снять её или снова надеть.</p>
+        <div id="avatarItems" class="avatar-items" aria-label="Одежда персонажа"></div>
+        <p class="avatar-style-note">Повседневные фасоны по мотивам <a href="https://oldnavy.gap.com/browse/men?cid=5155" target="_blank" rel="noreferrer">каталога Old Navy USA</a>.</p>
+      </section>
+
+      <section class="weather-card" aria-labelledby="weatherTitle">
+        <div class="weather-head">
+          <div>
+            <p class="eyebrow eyebrow-light">ПОГОДА РЯДОМ С ВАМИ</p>
+            <h2 id="weatherTitle">Текущее местоположение</h2>
+          </div>
+          <div id="weatherIcon" class="weather-icon" aria-hidden="true">☁️</div>
+        </div>
+
+        <div id="weatherEmpty" class="weather-empty">
+          <p>Покажу температуру, ветер и осадки по вашему местоположению.</p>
+          <button id="locateBtn" class="primary-button" type="button">
+            <span class="button-icon" aria-hidden="true">⌖</span>
+            <span id="locateLabel">Определить местоположение</span>
+          </button>
+          <p id="statusMessage" class="status-message" role="status" aria-live="polite"></p>
+        </div>
+
+        <div id="weatherContent" class="weather-content" hidden>
+          <div class="temperature-line">
+            <div id="temperature" class="temperature">—°</div>
+            <div class="temperature-side">
+              <span id="weatherSummary" class="weather-summary">Загружаю…</span>
+              <span id="feelsLike" class="feels-like"></span>
+            </div>
+          </div>
+          <div class="weather-stats">
+            <div class="weather-stat"><span>Ветер</span><strong id="windValue">—</strong></div>
+            <div class="weather-stat"><span>Порывы</span><strong id="gustValue">—</strong></div>
+            <div class="weather-stat"><span>Осадки сейчас</span><strong id="precipValue">—</strong></div>
+          </div>
+          <p id="updatedAt" class="updated-at"></p>
+          <button id="refreshBtn" class="quiet-button" type="button">Обновить погоду</button>
+        </div>
+      </section>
+
+      <section class="recommendation-card" aria-labelledby="recommendationTitle">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">ПОДБОР ОДЕЖДЫ</p>
+            <h2 id="recommendationTitle">Как будешь передвигаться?</h2>
+          </div>
+        </div>
+
+        <div class="mode-switch" role="group" aria-label="Способ передвижения">
+          <button class="mode-button is-active" data-mode="walk" type="button" aria-pressed="true">
+            <span aria-hidden="true">↟</span> Пешком
+          </button>
+          <button class="mode-button" data-mode="car" type="button" aria-pressed="false">
+            <span aria-hidden="true">↗</span> На машине
+          </button>
+        </div>
+
+        <div class="weather-options" aria-label="Уточнить условия на улице">
+          <label class="check-row"><input id="wetToggle" type="checkbox" /><span class="check-mark"></span><span>Дождь или мокрая дорога</span></label>
+          <label class="check-row"><input id="snowToggle" type="checkbox" /><span class="check-mark"></span><span>Снег или слякоть</span></label>
+          <label class="check-row"><input id="iceToggle" type="checkbox" /><span class="check-mark"></span><span>Гололёд</span></label>
+        </div>
+
+        <div id="recommendationEmpty" class="recommendation-empty">
+          <div class="empty-spark" aria-hidden="true">✳</div>
+          <p>Определи местоположение, и я выберу комплект по погоде.</p>
+        </div>
+
+        <div id="recommendationContent" class="recommendation-content" hidden>
+          <div class="adjusted-temperature">
+            <span>Для подбора одежды</span>
+            <strong id="adjustedTemp">—°</strong>
+          </div>
+          <p id="adjustmentSummary" class="adjustment-summary"></p>
+          <div class="outfit-panel">
+            <div class="outfit-panel-head">
+              <div class="hanger" aria-hidden="true">⌁</div>
+              <div><p class="eyebrow">ТВОЙ КОМПЛЕКТ</p><p id="outfitCode" class="outfit-code"></p></div>
+            </div>
+            <div id="outfitText" class="outfit-text"></div>
+          </div>
+          <div id="footwearNote" class="footwear-note" hidden></div>
+          <div id="outdoorNote" class="outdoor-note" hidden></div>
+        </div>
+      </section>
+
+      <footer class="app-footer">
+        <p>Погода: <a href="https://open-meteo.com/en/docs" target="_blank" rel="noreferrer">Open-Meteo</a> · глобальный подбор моделей, включая MET Norway в Скандинавии.</p>
+        <p>Для погоды приложение отправляет координаты в Open-Meteo. Источник данных: национальные метеослужбы, включая MET Norway.</p>
+        <p class="footer-note">Прогноз погоды — ориентир. При долгом дожде в этом гардеробе нет непромокаемой куртки.</p>
+      </footer>
+    </main>
+    <script src="./app.js" defer></script>
+  </body>
+</html>
