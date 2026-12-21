@@ -86,14 +86,21 @@
   const textureFragmentSource = `
     precision mediump float;
     uniform sampler2D uTexture;
+    uniform vec3 uSkinColor;
+    uniform float uBaseTee;
+    uniform float uBaseJeans;
+    uniform float uBaseShoes;
     varying vec3 vNormal;
     varying vec2 vUv;
     void main() {
       vec4 texel = texture2D(uTexture, vUv);
       if (texel.a < 0.05) discard;
+      if (uBaseTee < 0.5 && vUv.y > 0.55 && vUv.y < 0.83) texel = vec4(uSkinColor, 1.0);
+      if (uBaseJeans < 0.5 && vUv.y > 0.055 && vUv.y < 0.56) texel = vec4(uSkinColor, 1.0);
+      if (uBaseShoes < 0.5 && vUv.y <= 0.055) texel = vec4(uSkinColor, 1.0);
       vec3 light = normalize(vec3(-0.45, 0.68, 0.72));
       float diffuse = max(dot(normalize(vNormal), light), 0.0);
-      gl_FragColor = vec4(texel.rgb * (0.72 + diffuse * 0.31), texel.a);
+      gl_FragColor = vec4(texel.rgb * (0.78 + diffuse * 0.25), texel.a);
     }
   `;
 
@@ -154,32 +161,73 @@
     return meshFromArrays(gl, positions, normals, indices);
   }
 
-  function faceMesh(gl, xRadius = 0.79, yRadius = 0.86, slices = 34) {
+  function surfaceMesh(gl, image, isBack, verticalSteps = 112, aroundSteps = 52) {
+    const scratch = document.createElement('canvas');
+    scratch.width = image.width;
+    scratch.height = image.height;
+    const context = scratch.getContext('2d', { willReadFrequently: true });
+    context.drawImage(image, 0, 0);
+    const pixels = context.getImageData(0, 0, image.width, image.height).data;
+    const raw = [];
+    for (let y = 0; y < image.height; y += 1) {
+      let left = image.width;
+      let right = -1;
+      for (let x = 0; x < image.width; x += 1) {
+        if (pixels[(y * image.width + x) * 4 + 3] < 48) continue;
+        left = Math.min(left, x);
+        right = Math.max(right, x);
+      }
+      raw.push(right >= left ? [left, right] : null);
+    }
+    for (let y = 0; y < raw.length; y += 1) {
+      if (raw[y]) continue;
+      let previous = y - 1;
+      while (previous >= 0 && !raw[previous]) previous -= 1;
+      let next = y + 1;
+      while (next < raw.length && !raw[next]) next += 1;
+      raw[y] = previous >= 0 ? raw[previous] : next < raw.length ? raw[next] : [image.width / 2 - 1, image.width / 2 + 1];
+    }
+    const bounds = raw.map((entry, y) => {
+      const lefts = [];
+      const rights = [];
+      for (let offset = -2; offset <= 2; offset += 1) {
+        const sample = raw[Math.max(0, Math.min(raw.length - 1, y + offset))];
+        lefts.push(sample[0]);
+        rights.push(sample[1]);
+      }
+      lefts.sort((a, b) => a - b);
+      rights.sort((a, b) => a - b);
+      return [lefts[2], rights[2]];
+    });
     const positions = [];
     const normals = [];
     const uvs = [];
     const indices = [];
-    const size = slices + 1;
-    for (let row = 0; row <= slices; row += 1) {
-      const y = ((row / slices) * 2 - 1) * yRadius;
-      for (let col = 0; col <= slices; col += 1) {
-        const x = ((col / slices) * 2 - 1) * xRadius;
-        const inside = (x * x) / (xRadius * xRadius) + (y * y) / (yRadius * yRadius);
-        const z = Math.sqrt(Math.max(0.008, 1 - inside));
-        positions.push(x, y, z + 0.015);
-        normals.push(x, y, z);
-        uvs.push(col / slices, 1 - row / slices);
+    const size = aroundSteps + 1;
+    const unitPerPixel = 2.12 / image.height;
+    const start = isBack ? Math.PI / 2 : -Math.PI / 2;
+    for (let row = 0; row <= verticalSteps; row += 1) {
+      const sourceY = (row / verticalSteps) * (image.height - 1);
+      const [left, right] = bounds[Math.round(sourceY)];
+      const middle = (left + right) / 2;
+      const radiusX = Math.max(0.008, ((right - left) / 2) * unitPerPixel);
+      const radiusZ = Math.max(0.025, radiusX * 0.70);
+      const centerX = (middle - image.width / 2) * unitPerPixel;
+      const worldY = 1.04 - (sourceY / (image.height - 1)) * 2.12;
+      for (let col = 0; col <= aroundSteps; col += 1) {
+        const along = col / aroundSteps;
+        const angle = start + along * Math.PI;
+        const imageAcross = isBack ? (1 - Math.sin(angle)) / 2 : (1 + Math.sin(angle)) / 2;
+        positions.push(centerX + Math.sin(angle) * radiusX, worldY, Math.cos(angle) * radiusZ);
+        normals.push(Math.sin(angle), 0.08, Math.cos(angle));
+        uvs.push((left + (right - left) * imageAcross) / image.width, 1 - sourceY / image.height);
       }
     }
-    for (let row = 0; row < slices; row += 1) {
-      for (let col = 0; col < slices; col += 1) {
+    for (let row = 0; row < verticalSteps; row += 1) {
+      for (let col = 0; col < aroundSteps; col += 1) {
         const a = row * size + col;
         const b = a + size;
-        const centerX = (((col + 0.5) / slices) * 2 - 1) * xRadius;
-        const centerY = (((row + 0.5) / slices) * 2 - 1) * yRadius;
-        if ((centerX * centerX) / (xRadius * xRadius) + (centerY * centerY) / (yRadius * yRadius) <= 1) {
-          indices.push(a, a + 1, b, a + 1, b + 1, b);
-        }
+        indices.push(a, a + 1, b, a + 1, b + 1, b);
       }
     }
     return meshFromArrays(gl, positions, normals, indices, uvs);
@@ -224,21 +272,11 @@
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, mesh.index);
   }
 
-  function createFaceTexture(gl, image) {
+  function createImageTexture(gl, image) {
     const texture = gl.createTexture();
-    const canvas = document.createElement('canvas');
-    canvas.width = 256;
-    canvas.height = 300;
-    const context = canvas.getContext('2d');
-    context.clearRect(0, 0, canvas.width, canvas.height);
-    const cropX = Math.max(0, Math.round(image.width * 0.31));
-    const cropY = 0;
-    const cropWidth = Math.min(image.width - cropX, Math.round(image.width * 0.38));
-    const cropHeight = Math.min(image.height, Math.round(image.width * 0.40));
-    context.drawImage(image, cropX, cropY, cropWidth, cropHeight, 0, 0, canvas.width, canvas.height);
     gl.bindTexture(gl.TEXTURE_2D, texture);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, canvas);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
@@ -262,11 +300,10 @@
     const solidProgram = makeProgram(gl, vertexSource, fragmentSource);
     const faceProgram = makeProgram(gl, textureVertexSource, textureFragmentSource);
     const sphere = sphereMesh(gl);
-    const face = faceMesh(gl);
     const uniforms = (program, names) => Object.fromEntries(names.map((name) => [name, gl.getUniformLocation(program, name)]));
     const solidUniforms = uniforms(solidProgram, ['uPosition', 'uScale', 'uZRotation', 'uAngle', 'uRootTilt', 'uIdle', 'uAspect', 'uFocal', 'uCamera', 'uColor']);
-    const faceUniforms = uniforms(faceProgram, ['uPosition', 'uScale', 'uAngle', 'uRootTilt', 'uIdle', 'uAspect', 'uFocal', 'uCamera', 'uTexture']);
-    const model = { items: [], angle: -0.08, velocity: 0, pointerX: null, dragId: null, faceTexture: null, alive: true };
+    const textureUniforms = uniforms(faceProgram, ['uPosition', 'uScale', 'uAngle', 'uRootTilt', 'uIdle', 'uAspect', 'uFocal', 'uCamera', 'uTexture', 'uSkinColor', 'uBaseTee', 'uBaseJeans', 'uBaseShoes']);
+    const model = { items: [], angle: -0.08, velocity: 0, pointerX: null, dragId: null, frontTexture: null, backTexture: null, frontMesh: null, backMesh: null, alive: true };
     const noMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     function resize() {
@@ -297,22 +334,32 @@
       gl.drawElements(gl.TRIANGLES, sphere.count, gl.UNSIGNED_SHORT, 0);
     }
 
-    function drawFace(time) {
-      if (!model.faceTexture) return;
+    function drawSurface(mesh, texture, time) {
+      if (!mesh || !texture) return;
       gl.useProgram(faceProgram);
-      bindMesh(gl, faceProgram, face, true);
-      gl.uniform3f(faceUniforms.uPosition, Math.sin(time * 1.4) * (noMotion ? 0 : 0.004), 0.77, 0.005);
-      gl.uniform3f(faceUniforms.uScale, 0.205, 0.235, 0.175);
-      gl.uniform1f(faceUniforms.uAngle, model.angle);
-      gl.uniform1f(faceUniforms.uRootTilt, Math.sin(time * 1.2) * (noMotion ? 0 : 0.009));
-      gl.uniform1f(faceUniforms.uIdle, Math.sin(time * 2.15) * (noMotion ? 0 : 0.010));
-      gl.uniform1f(faceUniforms.uAspect, canvas.width / canvas.height);
-      gl.uniform1f(faceUniforms.uFocal, Math.min(2.78, (canvas.width / canvas.height) * 3.02 / 0.64));
-      gl.uniform1f(faceUniforms.uCamera, 3.05);
+      bindMesh(gl, faceProgram, mesh, true);
+      gl.uniform3f(textureUniforms.uPosition, 0, 0, 0);
+      gl.uniform3f(textureUniforms.uScale, 1, 1, 1);
+      gl.uniform1f(textureUniforms.uAngle, model.angle);
+      gl.uniform1f(textureUniforms.uRootTilt, Math.sin(time * 1.2) * (noMotion ? 0 : 0.006));
+      gl.uniform1f(textureUniforms.uIdle, Math.sin(time * 2.15) * (noMotion ? 0 : 0.008));
+      gl.uniform1f(textureUniforms.uAspect, canvas.width / canvas.height);
+      gl.uniform1f(textureUniforms.uFocal, Math.min(2.78, (canvas.width / canvas.height) * 3.02 / 0.64));
+      gl.uniform1f(textureUniforms.uCamera, 3.05);
       gl.activeTexture(gl.TEXTURE0);
-      gl.bindTexture(gl.TEXTURE_2D, model.faceTexture);
-      gl.uniform1i(faceUniforms.uTexture, 0);
-      gl.drawElements(gl.TRIANGLES, face.count, gl.UNSIGNED_SHORT, 0);
+      gl.bindTexture(gl.TEXTURE_2D, texture);
+      gl.uniform1i(textureUniforms.uTexture, 0);
+      gl.uniform3fv(textureUniforms.uSkinColor, colors.skin.slice(0, 3));
+      const tops = model.items.filter((item) => ['thermalTop', 'tee', 'shortShirt', 'shirt', 'sweatshirt', 'hoodie', 'jacket'].includes(item.kind));
+      const bottoms = model.items.filter((item) => ['thermalBottom', 'pants', 'jeans', 'shorts'].includes(item.kind));
+      const shoes = model.items.filter((item) => item.kind === 'shoes');
+      const baseTee = tops.length === 1 && tops[0].kind === 'tee';
+      const baseJeans = bottoms.length === 1 && bottoms[0].kind === 'jeans' && /тонк/i.test(bottoms[0].label);
+      const baseShoes = shoes.length === 1 && /кроссов/i.test(shoes[0].label) && !/непромок/i.test(shoes[0].label);
+      gl.uniform1f(textureUniforms.uBaseTee, baseTee ? 1 : 0);
+      gl.uniform1f(textureUniforms.uBaseJeans, baseJeans ? 1 : 0);
+      gl.uniform1f(textureUniforms.uBaseShoes, baseShoes ? 1 : 0);
+      gl.drawElements(gl.TRIANGLES, mesh.count, gl.UNSIGNED_SHORT, 0);
     }
 
     function renderFrame(now) {
@@ -331,53 +378,35 @@
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
 
-      const skin = colors.skin;
-      const hair = colors.hair;
-      const sway = noMotion ? 0 : Math.sin(time * 1.6) * 0.018;
       draw([0, -1.045, -0.05], [0.36, 0.035, 0.20], [0.08, 0.12, 0.10, 0.30], 0, 0.34, time);
-
-      // Hair volume, head, neck and the lightly animated ponytail.
-      draw([0, 0.72, -0.035], [0.218, 0.250, 0.185], hair, 0, 1, time);
-      draw([-0.015 + sway, 0.45, -0.015], [0.082, 0.115, 0.088], skin, 0, 1, time);
-      draw([0, 0.77, 0.008], [0.205, 0.235, 0.175], skin, 0, 1, time);
-      draw([0.105 + sway, 0.47, -0.17], [0.077, 0.13, 0.078], hair, 0.06, 1, time);
-      draw([0.105 + sway * 1.4, 0.34, -0.18], [0.069, 0.115, 0.070], hair, -0.08, 1, time);
-      draw([0.08 + sway * 1.7, 0.235, -0.17], [0.060, 0.105, 0.062], hair, 0.02, 1, time);
-      drawFace(time);
-
-      // Skin mannequin base. Garment shells are drawn over it with rounded volume.
-      draw([0, 0.17, 0], [0.265, 0.35, 0.15], skin, 0, 1, time);
-      draw([0, -0.27, 0], [0.224, 0.16, 0.135], skin, 0, 1, time);
+      drawSurface(model.frontMesh, model.frontTexture, time);
+      drawSurface(model.backMesh, model.backTexture, time);
       const armSway = noMotion ? 0 : Math.sin(time * 1.4) * 0.025;
-      for (const sign of [-1, 1]) {
-        draw([sign * 0.265, 0.16, 0], [0.083, 0.285, 0.087], skin, sign * (0.10 + armSway), 1, time);
-        draw([sign * 0.315, -0.14, 0.02], [0.073, 0.105, 0.080], skin, sign * 0.1, 1, time);
-      }
-      for (const sign of [-1, 1]) draw([sign * 0.112, -0.66, 0], [0.108, 0.36, 0.112], skin, sign * 0.035, 1, time);
-      for (const sign of [-1, 1]) draw([sign * 0.12, -1.015, 0.065], [0.125, 0.075, 0.215], skin, sign * -0.035, 1, time);
 
       const tops = model.items.filter((item) => ['thermalTop', 'tee', 'shortShirt', 'shirt', 'sweatshirt', 'hoodie', 'jacket'].includes(item.kind));
       tops.forEach((item, index) => {
+        if (tops.length === 1 && item.kind === 'tee') return;
         const thickness = index * 0.008;
         const color = colors[item.kind] || colors.tee;
         const outer = item.kind === 'jacket';
         const longSleeve = !['tee', 'shortShirt'].includes(item.kind);
-        draw([0, outer ? 0.10 : 0.17, thickness * 0.45], [0.271 + thickness, (outer ? 0.42 : 0.35) + thickness, 0.158 + thickness], color, 0, 1, time);
+        draw([0, outer ? 0.34 : 0.39, thickness * 0.45], [0.258 + thickness, (outer ? 0.38 : 0.32) + thickness, 0.172 + thickness], color, 0, 1, time);
         for (const sign of [-1, 1]) {
-          const sleeveLength = longSleeve ? 0.285 : 0.135;
-          const sleeveY = longSleeve ? 0.15 : 0.245;
+          const sleeveLength = longSleeve ? 0.29 : 0.14;
+          const sleeveY = longSleeve ? 0.24 : 0.36;
           draw([sign * (0.265 + thickness * 0.6), sleeveY, thickness * 0.42], [0.089 + thickness * 0.35, sleeveLength + thickness, 0.092 + thickness * 0.35], color, sign * (0.10 + armSway), 1, time);
         }
       });
 
       const bottoms = model.items.filter((item) => ['thermalBottom', 'pants', 'jeans', 'shorts'].includes(item.kind));
       bottoms.forEach((item, index) => {
+        if (bottoms.length === 1 && item.kind === 'jeans' && /тонк/i.test(item.label)) return;
         const thickness = index * 0.008;
         const color = colors[item.kind] || colors.pants;
         const short = item.kind === 'shorts';
-        draw([0, -0.27, 0.006 + thickness], [0.232 + thickness, 0.17 + thickness, 0.143 + thickness], color, 0, 1, time);
+        draw([0, -0.28, 0.006 + thickness], [0.225 + thickness, 0.18 + thickness, 0.16 + thickness], color, 0, 1, time);
         for (const sign of [-1, 1]) {
-          draw([sign * 0.112, short ? -0.43 : -0.66, 0.009 + thickness], [0.116 + thickness, (short ? 0.21 : 0.36) + thickness, 0.118 + thickness], color, sign * 0.035, 1, time);
+          draw([sign * 0.112, short ? -0.40 : -0.64, 0.009 + thickness], [0.116 + thickness, (short ? 0.23 : 0.39) + thickness, 0.132 + thickness], color, sign * 0.035, 1, time);
         }
       });
 
@@ -387,9 +416,11 @@
         for (const sign of [-1, 1]) draw([sign * 0.112, long ? -0.91 : -0.94, 0.01], [0.067, long ? 0.145 : 0.095, 0.082], colors.socks, 0, 1, time);
       }
       if (model.items.some((item) => item.kind === 'shoes' && item.worn)) {
-        const boots = model.items.some((item) => item.kind === 'shoes' && /сапог/i.test(item.label));
+        const shoes = model.items.filter((item) => item.kind === 'shoes');
+        const boots = shoes.some((item) => /сапог/i.test(item.label));
+        const baseSneakers = shoes.length === 1 && /кроссов/i.test(shoes[0].label) && !/непромок/i.test(shoes[0].label);
         for (const sign of [-1, 1]) {
-          draw([sign * 0.12, boots ? -0.985 : -1.015, 0.075], [boots ? 0.126 : 0.125, boots ? 0.12 : 0.075, boots ? 0.16 : 0.215], colors.shoes, sign * -0.035, 1, time);
+          if (!baseSneakers) draw([sign * 0.12, boots ? -0.985 : -1.015, 0.075], [boots ? 0.126 : 0.125, boots ? 0.12 : 0.075, boots ? 0.16 : 0.215], colors.shoes, sign * -0.035, 1, time);
         }
       }
       if (model.items.some((item) => item.kind === 'scarf' && item.worn)) {
@@ -409,9 +440,18 @@
       requestAnimationFrame(renderFrame);
     }
 
-    const faceImage = new Image();
-    faceImage.onload = () => { model.faceTexture = createFaceTexture(gl, faceImage); };
-    faceImage.src = new URL('./assets/avatar-front.png', document.baseURI).href;
+    const frontImage = new Image();
+    frontImage.onload = () => {
+      model.frontTexture = createImageTexture(gl, frontImage);
+      model.frontMesh = surfaceMesh(gl, frontImage, false);
+    };
+    frontImage.src = new URL('./assets/avatar-front.png', document.baseURI).href;
+    const backImage = new Image();
+    backImage.onload = () => {
+      model.backTexture = createImageTexture(gl, backImage);
+      model.backMesh = surfaceMesh(gl, backImage, true);
+    };
+    backImage.src = new URL('./assets/avatar-back.png', document.baseURI).href;
 
     canvas.addEventListener('pointerdown', (event) => {
       model.dragId = event.pointerId;

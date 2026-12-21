@@ -1,4 +1,4 @@
-const CACHE_NAME = 'weather-street-v3-3d-avatar';
+const CACHE_NAME = 'weather-street-v4-likeness-avatar';
 const APP_FILES = [
   './',
   './index.html',
@@ -10,6 +10,7 @@ const APP_FILES = [
   './assets/icon-192.png',
   './assets/icon-512.png',
   './assets/avatar-front.png',
+  './assets/avatar-back.png',
   './odezhda_po_pogode.csv',
 ].map((resource) => new URL(resource, self.registration.scope));
 
