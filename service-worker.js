@@ -1,4 +1,4 @@
-const CACHE_NAME = 'weather-street-v4-likeness-avatar';
+const CACHE_NAME = 'weather-street-v5-fitted-clothes';
 const APP_FILES = [
   './',
   './index.html',

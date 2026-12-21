@@ -55,6 +55,7 @@
     attribute vec2 aUv;
     uniform vec3 uPosition;
     uniform vec3 uScale;
+    uniform float uInflate;
     uniform float uAngle;
     uniform float uRootTilt;
     uniform float uIdle;
@@ -64,8 +65,8 @@
     varying vec3 vNormal;
     varying vec2 vUv;
     void main() {
-      vec3 p = aPosition * uScale + uPosition;
       vec3 n = normalize(aNormal / max(uScale, vec3(0.001)));
+      vec3 p = aPosition * uScale + n * uInflate + uPosition;
       p.y += uIdle;
       float cr = cos(uRootTilt);
       float sr = sin(uRootTilt);
@@ -90,14 +91,25 @@
     uniform float uBaseTee;
     uniform float uBaseJeans;
     uniform float uBaseShoes;
+    uniform float uRegionMin;
+    uniform float uRegionMax;
+    uniform float uRegionTint;
+    uniform vec3 uTint;
     varying vec3 vNormal;
     varying vec2 vUv;
     void main() {
       vec4 texel = texture2D(uTexture, vUv);
       if (texel.a < 0.05) discard;
-      if (uBaseTee < 0.5 && vUv.y > 0.55 && vUv.y < 0.83) texel = vec4(uSkinColor, 1.0);
-      if (uBaseJeans < 0.5 && vUv.y > 0.055 && vUv.y < 0.56) texel = vec4(uSkinColor, 1.0);
-      if (uBaseShoes < 0.5 && vUv.y <= 0.055) texel = vec4(uSkinColor, 1.0);
+      if (uRegionTint > 0.5) {
+        if (vUv.y < uRegionMin || vUv.y > uRegionMax) discard;
+        float fabric = dot(texel.rgb, vec3(0.299, 0.587, 0.114));
+        texel.rgb = uTint * (0.72 + fabric * 0.32);
+        texel.a = 1.0;
+      } else {
+        if (uBaseTee < 0.5 && vUv.y > 0.55 && vUv.y < 0.83) texel = vec4(uSkinColor, 1.0);
+        if (uBaseJeans < 0.5 && vUv.y > 0.055 && vUv.y < 0.56) texel = vec4(uSkinColor, 1.0);
+        if (uBaseShoes < 0.5 && vUv.y <= 0.055) texel = vec4(uSkinColor, 1.0);
+      }
       vec3 light = normalize(vec3(-0.45, 0.68, 0.72));
       float diffuse = max(dot(normalize(vNormal), light), 0.0);
       gl_FragColor = vec4(texel.rgb * (0.78 + diffuse * 0.25), texel.a);
@@ -302,7 +314,7 @@
     const sphere = sphereMesh(gl);
     const uniforms = (program, names) => Object.fromEntries(names.map((name) => [name, gl.getUniformLocation(program, name)]));
     const solidUniforms = uniforms(solidProgram, ['uPosition', 'uScale', 'uZRotation', 'uAngle', 'uRootTilt', 'uIdle', 'uAspect', 'uFocal', 'uCamera', 'uColor']);
-    const textureUniforms = uniforms(faceProgram, ['uPosition', 'uScale', 'uAngle', 'uRootTilt', 'uIdle', 'uAspect', 'uFocal', 'uCamera', 'uTexture', 'uSkinColor', 'uBaseTee', 'uBaseJeans', 'uBaseShoes']);
+    const textureUniforms = uniforms(faceProgram, ['uPosition', 'uScale', 'uInflate', 'uAngle', 'uRootTilt', 'uIdle', 'uAspect', 'uFocal', 'uCamera', 'uTexture', 'uSkinColor', 'uBaseTee', 'uBaseJeans', 'uBaseShoes', 'uRegionMin', 'uRegionMax', 'uRegionTint', 'uTint']);
     const model = { items: [], angle: -0.08, velocity: 0, pointerX: null, dragId: null, frontTexture: null, backTexture: null, frontMesh: null, backMesh: null, alive: true };
     const noMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -334,12 +346,13 @@
       gl.drawElements(gl.TRIANGLES, sphere.count, gl.UNSIGNED_SHORT, 0);
     }
 
-    function drawSurface(mesh, texture, time) {
+    function drawSurface(mesh, texture, time, region = null) {
       if (!mesh || !texture) return;
       gl.useProgram(faceProgram);
       bindMesh(gl, faceProgram, mesh, true);
       gl.uniform3f(textureUniforms.uPosition, 0, 0, 0);
       gl.uniform3f(textureUniforms.uScale, 1, 1, 1);
+      gl.uniform1f(textureUniforms.uInflate, region?.inflate || 0);
       gl.uniform1f(textureUniforms.uAngle, model.angle);
       gl.uniform1f(textureUniforms.uRootTilt, Math.sin(time * 1.2) * (noMotion ? 0 : 0.006));
       gl.uniform1f(textureUniforms.uIdle, Math.sin(time * 2.15) * (noMotion ? 0 : 0.008));
@@ -359,7 +372,18 @@
       gl.uniform1f(textureUniforms.uBaseTee, baseTee ? 1 : 0);
       gl.uniform1f(textureUniforms.uBaseJeans, baseJeans ? 1 : 0);
       gl.uniform1f(textureUniforms.uBaseShoes, baseShoes ? 1 : 0);
+      gl.uniform1f(textureUniforms.uRegionMin, region?.min ?? 0);
+      gl.uniform1f(textureUniforms.uRegionMax, region?.max ?? 1);
+      gl.uniform1f(textureUniforms.uRegionTint, region ? 1 : 0);
+      const tint = region?.color || [1, 1, 1];
+      gl.uniform3fv(textureUniforms.uTint, tint);
       gl.drawElements(gl.TRIANGLES, mesh.count, gl.UNSIGNED_SHORT, 0);
+    }
+
+    function drawGarment(region, color, layer, time) {
+      const garment = { ...region, color: color.slice(0, 3), inflate: 0.003 + layer * 0.006 };
+      drawSurface(model.frontMesh, model.frontTexture, time, garment);
+      drawSurface(model.backMesh, model.backTexture, time, garment);
     }
 
     function renderFrame(now) {
@@ -386,42 +410,25 @@
       const tops = model.items.filter((item) => ['thermalTop', 'tee', 'shortShirt', 'shirt', 'sweatshirt', 'hoodie', 'jacket'].includes(item.kind));
       tops.forEach((item, index) => {
         if (tops.length === 1 && item.kind === 'tee') return;
-        const thickness = index * 0.008;
-        const color = colors[item.kind] || colors.tee;
-        const outer = item.kind === 'jacket';
-        const longSleeve = !['tee', 'shortShirt'].includes(item.kind);
-        draw([0, outer ? 0.34 : 0.39, thickness * 0.45], [0.258 + thickness, (outer ? 0.38 : 0.32) + thickness, 0.172 + thickness], color, 0, 1, time);
-        for (const sign of [-1, 1]) {
-          const sleeveLength = longSleeve ? 0.29 : 0.14;
-          const sleeveY = longSleeve ? 0.24 : 0.36;
-          draw([sign * (0.265 + thickness * 0.6), sleeveY, thickness * 0.42], [0.089 + thickness * 0.35, sleeveLength + thickness, 0.092 + thickness * 0.35], color, sign * (0.10 + armSway), 1, time);
-        }
+        drawGarment({ min: 0.55, max: 0.84 }, colors[item.kind] || colors.tee, index, time);
       });
 
       const bottoms = model.items.filter((item) => ['thermalBottom', 'pants', 'jeans', 'shorts'].includes(item.kind));
       bottoms.forEach((item, index) => {
         if (bottoms.length === 1 && item.kind === 'jeans' && /тонк/i.test(item.label)) return;
-        const thickness = index * 0.008;
-        const color = colors[item.kind] || colors.pants;
-        const short = item.kind === 'shorts';
-        draw([0, -0.28, 0.006 + thickness], [0.225 + thickness, 0.18 + thickness, 0.16 + thickness], color, 0, 1, time);
-        for (const sign of [-1, 1]) {
-          draw([sign * 0.112, short ? -0.40 : -0.64, 0.009 + thickness], [0.116 + thickness, (short ? 0.23 : 0.39) + thickness, 0.132 + thickness], color, sign * 0.035, 1, time);
-        }
+        const region = item.kind === 'shorts' ? { min: 0.34, max: 0.56 } : { min: 0.055, max: 0.56 };
+        drawGarment(region, colors[item.kind] || colors.pants, tops.length + index, time);
       });
 
       if (model.items.some((item) => item.kind === 'socks' && item.worn)) {
         const socks = model.items.find((item) => item.kind === 'socks');
         const long = /длин|тёпл|тепл/i.test(socks.label);
-        for (const sign of [-1, 1]) draw([sign * 0.112, long ? -0.91 : -0.94, 0.01], [0.067, long ? 0.145 : 0.095, 0.082], colors.socks, 0, 1, time);
+        drawGarment({ min: 0.045, max: long ? 0.125 : 0.085 }, colors.socks, tops.length + bottoms.length, time);
       }
       if (model.items.some((item) => item.kind === 'shoes' && item.worn)) {
         const shoes = model.items.filter((item) => item.kind === 'shoes');
-        const boots = shoes.some((item) => /сапог/i.test(item.label));
         const baseSneakers = shoes.length === 1 && /кроссов/i.test(shoes[0].label) && !/непромок/i.test(shoes[0].label);
-        for (const sign of [-1, 1]) {
-          if (!baseSneakers) draw([sign * 0.12, boots ? -0.985 : -1.015, 0.075], [boots ? 0.126 : 0.125, boots ? 0.12 : 0.075, boots ? 0.16 : 0.215], colors.shoes, sign * -0.035, 1, time);
-        }
+        if (!baseSneakers) drawGarment({ min: 0, max: shoes.some((item) => /сапог/i.test(item.label)) ? 0.10 : 0.055 }, colors.shoes, tops.length + bottoms.length + 2, time);
       }
       if (model.items.some((item) => item.kind === 'scarf' && item.worn)) {
         draw([0, 0.48, 0.015], [0.18, 0.073, 0.165], colors.scarf, 0, 1, time);
