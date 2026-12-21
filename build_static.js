@@ -6,12 +6,13 @@ const output = path.join(root, 'dist');
 const files = [
   'index.html',
   'styles.css',
+  'avatar3d.js',
   'app.js',
   'manifest.webmanifest',
   'service-worker.js',
   'odezhda_po_pogode.csv',
 ];
-const assets = ['icon.svg', 'icon-192.png', 'icon-512.png', 'avatar-front.png', 'avatar-back.png'];
+const assets = ['icon.svg', 'icon-192.png', 'icon-512.png', 'avatar-front.png'];
 
 fs.mkdirSync(path.join(output, 'assets'), { recursive: true });
 for (const file of files) fs.copyFileSync(path.join(root, file), path.join(output, file));

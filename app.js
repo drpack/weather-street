@@ -5,6 +5,12 @@ const ui = {
   locateLabel: byId('locateLabel'),
   refresh: byId('refreshBtn'),
   status: byId('statusMessage'),
+  cityToggle: byId('manualCityToggle'),
+  cityForm: byId('cityForm'),
+  cityInput: byId('cityInput'),
+  citySearch: byId('citySearchBtn'),
+  cityResults: byId('cityResults'),
+  cityStatus: byId('cityStatus'),
   weatherEmpty: byId('weatherEmpty'),
   weatherContent: byId('weatherContent'),
   weatherTitle: byId('weatherTitle'),
@@ -29,11 +35,10 @@ const ui = {
   footwear: byId('footwearNote'),
   outdoor: byId('outdoorNote'),
   avatarStage: byId('avatarStage'),
-  avatarTurntable: byId('avatarTurntable'),
-  avatarViewLabel: byId('avatarViewLabel'),
-  avatarWearStatus: byId('avatarWearStatus'),
-  avatarItems: byId('avatarItems'),
-  avatarReset: byId('avatarReset'),
+  avatarCanvas: byId('avatarCanvas'),
+  avatarFallback: byId('avatarFallback'),
+  avatarSlotsLeft: byId('avatarSlotsLeft'),
+  avatarSlotsRight: byId('avatarSlotsRight'),
 };
 
 const state = {
@@ -42,15 +47,9 @@ const state = {
   outfits: new Map(),
   rules: [],
   installPrompt: null,
-  avatarAngle: 0,
   avatarItems: [],
-  avatarDragX: null,
+  avatarRenderer: null,
 };
-
-const AVATAR_SHORT_TOP = 'M360 278 Q443 247 527 278 L597 303 L623 492 L570 511 L550 416 L552 793 Q443 814 334 793 L337 416 L317 511 L264 492 L289 303 Z';
-const AVATAR_LONG_TOP = 'M360 278 Q443 247 527 278 L600 304 L690 781 Q694 821 657 835 L590 455 L586 791 Q443 815 301 791 L297 455 L230 835 Q193 821 197 781 L287 304 Z';
-const AVATAR_LEFT_LEG = 'M300 790 Q365 803 443 790 L431 1050 L402 1629 L291 1627 L284 1110 Z';
-const AVATAR_RIGHT_LEG = 'M443 790 Q521 803 586 790 L603 1110 L594 1627 L483 1629 L455 1050 Z';
 
 function avatarItemKind(label, zone = '') {
   const text = label.toLowerCase();
@@ -73,76 +72,13 @@ function avatarItemKind(label, zone = '') {
   return 'other';
 }
 
-function svgTopLayer(kind) {
-  const longSleeve = !['tee', 'shortShirt'].includes(kind);
-  const colors = {
-    thermalTop: '#c4d2cc', tee: '#e5e5de', shortShirt: '#87a8a0', shirt: '#78988c',
-    sweatshirt: '#687e75', hoodie: '#536a65', jacket: '#526b5b',
-  };
-  const color = colors[kind] || '#66786f';
-  const path = longSleeve ? AVATAR_LONG_TOP : AVATAR_SHORT_TOP;
-  const details = kind === 'hoodie'
-    ? '<path d="M369 280 Q368 224 407 211 Q443 196 479 211 Q518 224 517 280 L490 303 Q481 260 443 254 Q405 260 396 303 Z" fill="#465b56" stroke="#34433f" stroke-width="6"/><path d="M443 275 L443 402" fill="none" stroke="#9aa99d" stroke-width="5"/>'
-    : kind === 'jacket'
-      ? '<path d="M443 280 L443 797" fill="none" stroke="#d5ded4" stroke-width="6"/><path d="M458 420 L533 420 L533 489 L458 489 Z M354 420 L428 420 L428 489 L354 489 Z" fill="none" stroke="#d5ded4" stroke-width="5"/>'
-      : '<path d="M380 290 Q443 309 506 290" fill="none" stroke="#d4ddd2" stroke-width="5"/>';
-  return `<g><path d="${path}" fill="${color}" stroke="#34413d" stroke-width="8" stroke-linejoin="round"/>${details}</g>`;
-}
-
-function avatarSvgMarkup() {
-  const worn = state.avatarItems.filter((item) => item.worn);
-  const kinds = worn.map((item) => item.kind);
-  const topKinds = kinds.filter((kind) => ['thermalTop', 'tee', 'shortShirt', 'shirt', 'sweatshirt', 'hoodie', 'jacket'].includes(kind));
-  const bottomKinds = kinds.filter((kind) => ['thermalBottom', 'jeans', 'pants', 'shorts'].includes(kind));
-  let markup = '';
-
-  if (!kinds.includes('tee') && !topKinds.some((kind) => kind !== 'tee')) {
-    markup += '<path d="M364 282 Q443 255 522 282 L565 398 L552 782 Q443 810 334 782 L321 398 Z" fill="#d9a178" stroke="#986c55" stroke-width="7"/>';
-  }
-  topKinds.forEach((kind) => { markup += svgTopLayer(kind); });
-
-  if (!bottomKinds.length) {
-    markup += `<path d="${AVATAR_LEFT_LEG}" fill="#dba37b" stroke="#9b7058" stroke-width="8"/><path d="${AVATAR_RIGHT_LEG}" fill="#dba37b" stroke="#9b7058" stroke-width="8"/>`;
-  } else {
-    bottomKinds.forEach((kind) => {
-      if (kind === 'shorts') {
-        markup += `<path d="${AVATAR_LEFT_LEG}" fill="#dba37b" stroke="#9b7058" stroke-width="8"/><path d="${AVATAR_RIGHT_LEG}" fill="#dba37b" stroke="#9b7058" stroke-width="8"/><path d="M300 790 Q443 814 586 790 L575 1072 L465 1083 L443 964 L420 1083 L310 1072 Z" fill="#657a70" stroke="#34413d" stroke-width="8"/><path d="M443 821 L443 1000" stroke="#d0dace" stroke-width="5"/>`;
-      } else {
-        const color = kind === 'thermalBottom' ? '#b9c9c4' : kind === 'pants' ? '#4c5c58' : '#344c63';
-        markup += `<path d="${AVATAR_LEFT_LEG}" fill="${color}" stroke="#263b3b" stroke-width="8"/><path d="${AVATAR_RIGHT_LEG}" fill="${color}" stroke="#263b3b" stroke-width="8"/><path d="M443 805 L443 1022" stroke="#b3beaf" stroke-opacity=".6" stroke-width="5"/>`;
-      }
-    });
-  }
-
-  if (kinds.includes('cap')) {
-    markup += '<path d="M341 83 Q360 24 443 22 Q526 24 545 83 L544 112 Q470 94 344 115 Z M440 100 Q538 94 577 122 Q510 137 442 122 Z" fill="#d7d0bc" stroke="#655e53" stroke-width="8" stroke-linejoin="round"/>';
-  } else if (kinds.includes('hat')) {
-    markup += '<path d="M339 112 Q337 26 443 20 Q549 26 547 112 Q443 91 339 112 Z" fill="#495d51" stroke="#2c3b35" stroke-width="8"/><path d="M341 104 Q443 123 545 104 L541 132 Q443 149 345 132 Z" fill="#647967" stroke="#2c3b35" stroke-width="6"/>';
-  }
-  if (kinds.includes('scarf')) markup += '<path d="M368 258 Q443 280 518 258 L532 313 Q443 337 354 313 Z M482 302 L522 310 L535 420 L489 425 Z" fill="#b66c4e" stroke="#593f38" stroke-width="7"/>';
-  if (kinds.includes('gloves')) markup += '<path d="M211 858 Q230 835 252 848 L275 918 Q278 953 250 973 Q221 965 208 936 Z M612 848 Q635 835 656 858 L659 936 Q646 965 617 973 Q589 953 592 918 Z" fill="#44574f" stroke="#293b36" stroke-width="7"/>';
-  if (kinds.includes('shoes') && worn.some((item) => item.kind === 'shoes' && /сапог/i.test(item.label))) {
-    markup += '<path d="M278 1578 L403 1578 L406 1708 Q400 1737 363 1747 L267 1737 Q252 1724 260 1692 Z M484 1578 L609 1578 L627 1692 Q635 1724 620 1737 L524 1747 Q487 1737 481 1708 Z" fill="#3e5149" stroke="#283831" stroke-width="9"/>';
-  }
-
-  return markup;
-}
-
 function updateAvatarVisual() {
-  const markup = avatarSvgMarkup();
-  document.querySelectorAll('.avatar-garments').forEach((svg) => { svg.innerHTML = markup; });
-}
-
-function updateAvatarWearStatus() {
-  const wearable = state.avatarItems.filter((item) => item.kind !== 'small');
-  const worn = wearable.filter((item) => item.worn).length;
-  ui.avatarWearStatus.textContent = wearable.length ? `${worn} из ${wearable.length} надето` : 'Жду рекомендацию';
-  updateAvatarVisual();
+  state.avatarRenderer?.setItems(state.avatarItems);
 }
 
 function renderAvatarWardrobe(outfitText) {
   let zone = '';
-  const labels = outfitText.split(/[;→,]/).map((part) => {
+  const labels = outfitText.split(/[;→,]/).flatMap((part) => part.split(/\s+и\s+(?=(?:(?:длинные|толстые|тёплые|теплые)\s+)?(?:носк|сапог|кроссов))/i)).map((part) => {
     let label = part.trim().replace(/[.!]+$/, '');
     if (/^низ:/i.test(label)) zone = 'low';
     if (/^верх:/i.test(label)) zone = 'top';
@@ -157,13 +93,24 @@ function renderAvatarWardrobe(outfitText) {
     return true;
   }).map(({ label, zone: itemZone }) => ({ label, zone: itemZone, kind: avatarItemKind(label, itemZone), worn: true }));
 
-  ui.avatarItems.replaceChildren();
-  state.avatarItems.forEach((item, index) => {
+  ui.avatarSlotsLeft.replaceChildren();
+  ui.avatarSlotsRight.replaceChildren();
+  state.avatarItems.forEach((item) => {
     if (item.kind === 'small') return;
     const button = document.createElement('button');
-    button.className = 'avatar-item is-worn';
+    button.className = 'avatar-slot is-worn';
     button.type = 'button';
-    button.textContent = item.label;
+    button.title = item.label;
+    const icon = document.createElement('span');
+    icon.className = 'avatar-slot-icon';
+    icon.textContent = avatarItemIcon(item);
+    const name = document.createElement('span');
+    name.className = 'avatar-slot-name';
+    name.textContent = avatarItemShortName(item);
+    const stateMark = document.createElement('span');
+    stateMark.className = 'avatar-slot-state';
+    stateMark.textContent = '✓';
+    button.append(icon, name, stateMark);
     button.setAttribute('aria-pressed', 'true');
     button.setAttribute('aria-label', `Снять: ${item.label}`);
     button.addEventListener('click', () => {
@@ -171,20 +118,40 @@ function renderAvatarWardrobe(outfitText) {
       button.classList.toggle('is-worn', item.worn);
       button.setAttribute('aria-pressed', String(item.worn));
       button.setAttribute('aria-label', `${item.worn ? 'Снять' : 'Надеть'}: ${item.label}`);
-      updateAvatarWearStatus();
+      stateMark.textContent = item.worn ? '✓' : '·';
+      updateAvatarVisual();
     });
-    ui.avatarItems.append(button);
+    const lowerSlot = ['thermalBottom', 'pants', 'jeans', 'shorts', 'socks', 'shoes'].includes(item.kind);
+    (lowerSlot ? ui.avatarSlotsRight : ui.avatarSlotsLeft).append(button);
   });
-  updateAvatarWearStatus();
+  updateAvatarVisual();
 }
 
-function updateAvatarRotation() {
-  const angle = ((state.avatarAngle % 360) + 360) % 360;
-  ui.avatarTurntable.style.transform = `rotateY(${angle}deg)`;
-  const label = angle > 135 && angle < 225 ? 'Вид сзади' : angle > 45 && angle < 135 ? 'Поворот вправо' : angle > 225 && angle < 315 ? 'Поворот влево' : 'Вид спереди';
-  ui.avatarViewLabel.textContent = label;
-  ui.avatarStage.setAttribute('aria-valuenow', String(Math.round(angle)));
-  ui.avatarStage.setAttribute('aria-valuetext', label);
+function avatarItemIcon(item) {
+  if (item.kind === 'thermalTop' || item.kind === 'thermalBottom') return '◒';
+  if (item.kind === 'tee' || item.kind === 'shortShirt') return '👕';
+  if (item.kind === 'shirt') return '▤';
+  if (item.kind === 'sweatshirt' || item.kind === 'hoodie' || item.kind === 'jacket') return '🧥';
+  if (item.kind === 'jeans' || item.kind === 'pants' || item.kind === 'shorts') return '👖';
+  if (item.kind === 'socks') return '🧦';
+  if (item.kind === 'shoes') return /сапог/i.test(item.label) ? '🥾' : '👟';
+  if (item.kind === 'cap') return '🧢';
+  if (item.kind === 'hat') return '◉';
+  if (item.kind === 'scarf') return '🧣';
+  if (item.kind === 'gloves') return '🧤';
+  return '◌';
+}
+
+function avatarItemShortName(item) {
+  const names = {
+    thermalTop: 'Термоверх', thermalBottom: 'Термониз', tee: 'Футболка',
+    shortShirt: 'Рубашка', shirt: 'Рубашка', sweatshirt: 'Свитшот',
+    hoodie: 'Худи', jacket: 'Куртка', jeans: 'Джинсы', pants: 'Спорт. штаны',
+    shorts: 'Шорты', socks: 'Носки', cap: 'Кепка', hat: 'Шапка',
+    scarf: 'Снуд', gloves: 'Перчатки',
+  };
+  if (item.kind === 'shoes') return /сапог/i.test(item.label) ? 'Сапоги' : 'Кроссовки';
+  return names[item.kind] || item.label;
 }
 
 function parseSemicolonCsv(input) {
@@ -369,7 +336,7 @@ function renderWeather() {
   if (!weather) return;
   ui.weatherEmpty.hidden = true;
   ui.weatherContent.hidden = false;
-  ui.weatherTitle.textContent = weather.demo ? 'Предпросмотр приложения' : 'Погода по геопозиции';
+  ui.weatherTitle.textContent = weather.demo ? 'Предпросмотр' : (weather.placeLabel || 'Погода по геопозиции');
   ui.weatherIcon.textContent = weatherEmoji(weather.symbolCode);
   ui.temperature.textContent = temperatureLabel(weather.temperatureC);
   ui.summary.textContent = weatherDescription(weather.symbolCode);
@@ -453,7 +420,7 @@ function renderRecommendation() {
   renderAvatarWardrobe(outfitText);
 }
 
-async function loadWeather(latitude, longitude) {
+async function loadWeather(latitude, longitude, placeLabel = '') {
   ui.locate.disabled = true;
   ui.locateLabel.textContent = 'Получаю прогноз…';
   ui.refresh.disabled = true;
@@ -489,6 +456,7 @@ async function loadWeather(latitude, longitude) {
       updatedAt: current.time || new Date().toISOString(),
       validAt: current.time || null,
       source: 'Open-Meteo',
+      placeLabel,
       demo: false,
     };
     showStatus('');
@@ -504,7 +472,10 @@ async function loadWeather(latitude, longitude) {
 
 function requestLocation() {
   if (!('geolocation' in navigator)) {
-    showStatus('Этот браузер не предоставляет геолокацию. Открой приложение в Chrome на Android.', true);
+    const message = 'Этот браузер не предоставляет геолокацию. Укажи город вручную.';
+    showStatus(message, true);
+    ui.cityStatus.textContent = message;
+    showCityForm(true);
     return;
   }
   showStatus('Жду разрешение на определение местоположения…');
@@ -517,9 +488,62 @@ function requestLocation() {
           ? 'Не удалось определить местоположение вовремя. Попробуй ещё раз.'
           : 'Местоположение пока недоступно. Проверь GPS и повтори попытку.';
       showStatus(message, true);
+      showCityForm(true);
     },
     { enableHighAccuracy: false, timeout: 18000, maximumAge: 300000 },
   );
+}
+
+function showCityForm(show) {
+  ui.cityForm.hidden = !show;
+  ui.cityToggle.textContent = show ? 'Скрыть выбор города' : 'Указать город вручную';
+  if (show) ui.cityInput.focus();
+}
+
+async function searchCity(event) {
+  event.preventDefault();
+  const query = ui.cityInput.value.trim();
+  if (!query) {
+    ui.cityStatus.textContent = 'Введи название города.';
+    return;
+  }
+  ui.citySearch.disabled = true;
+  ui.cityResults.replaceChildren();
+  ui.cityStatus.textContent = 'Ищу город…';
+  try {
+    const params = new URLSearchParams({ name: query, count: '6', language: 'ru', format: 'json' });
+    const response = await fetch(`https://geocoding-api.open-meteo.com/v1/search?${params}`, { headers: { Accept: 'application/json' } });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.reason || `Сервис поиска ответил с кодом ${response.status}.`);
+    const results = Array.isArray(data.results) ? data.results : [];
+    if (!results.length) {
+      ui.cityStatus.textContent = 'Не нашёл этот город. Проверь написание или попробуй соседний крупный город.';
+      return;
+    }
+    ui.cityStatus.textContent = 'Выбери нужный вариант:';
+    results.forEach((result) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'city-result';
+      const locationParts = [result.name, result.admin1, result.country].filter((part, index, list) => part && list.indexOf(part) === index);
+      const label = locationParts.join(', ');
+      button.textContent = label;
+      button.addEventListener('click', () => {
+        const savedPlace = { latitude: result.latitude, longitude: result.longitude, label };
+        localStorage.setItem('weather-street-manual-place', JSON.stringify(savedPlace));
+        ui.cityStatus.textContent = '';
+        ui.cityResults.replaceChildren();
+        showCityForm(false);
+        showStatus('');
+        loadWeather(savedPlace.latitude, savedPlace.longitude, savedPlace.label);
+      });
+      ui.cityResults.append(button);
+    });
+  } catch (error) {
+    ui.cityStatus.textContent = error.message || 'Не удалось найти город. Попробуй ещё раз.';
+  } finally {
+    ui.citySearch.disabled = false;
+  }
 }
 
 function activateDemoPreview() {
@@ -539,35 +563,24 @@ function activateDemoPreview() {
   renderWeather();
 }
 
-ui.locate.addEventListener('click', requestLocation);
-ui.refresh.addEventListener('click', requestLocation);
-document.querySelectorAll('.avatar-turn-button').forEach((button) => button.addEventListener('click', () => {
-  state.avatarAngle += Number(button.dataset.turn || 0);
-  updateAvatarRotation();
-}));
-ui.avatarReset.addEventListener('click', () => {
-  state.avatarAngle = 0;
-  updateAvatarRotation();
+ui.locate.addEventListener('click', () => {
+  localStorage.removeItem('weather-street-manual-place');
+  requestLocation();
 });
-ui.avatarStage.addEventListener('pointerdown', (event) => {
-  state.avatarDragX = event.clientX;
-  ui.avatarStage.setPointerCapture(event.pointerId);
-});
-ui.avatarStage.addEventListener('pointermove', (event) => {
-  if (state.avatarDragX == null) return;
-  const delta = event.clientX - state.avatarDragX;
-  state.avatarDragX = event.clientX;
-  state.avatarAngle += delta * 0.9;
-  updateAvatarRotation();
-});
-['pointerup', 'pointercancel', 'lostpointercapture'].forEach((eventName) => ui.avatarStage.addEventListener(eventName, () => { state.avatarDragX = null; }));
-ui.avatarStage.addEventListener('keydown', (event) => {
-  if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
-    event.preventDefault();
-    state.avatarAngle += event.key === 'ArrowLeft' ? -20 : 20;
-    updateAvatarRotation();
+ui.refresh.addEventListener('click', () => {
+  try {
+    const savedPlace = JSON.parse(localStorage.getItem('weather-street-manual-place') || 'null');
+    if (savedPlace && Number.isFinite(savedPlace.latitude) && Number.isFinite(savedPlace.longitude)) {
+      loadWeather(savedPlace.latitude, savedPlace.longitude, savedPlace.label || 'Выбранный город');
+      return;
+    }
+  } catch (error) {
+    localStorage.removeItem('weather-street-manual-place');
   }
+  requestLocation();
 });
+ui.cityToggle.addEventListener('click', () => showCityForm(ui.cityForm.hidden));
+ui.cityForm.addEventListener('submit', searchCity);
 ui.modes.forEach((button) => button.addEventListener('click', () => {
   state.mode = button.dataset.mode;
   localStorage.setItem('weather-street-mode', state.mode);
@@ -594,10 +607,30 @@ ui.install.addEventListener('click', async () => {
 async function startApp() {
   ui.ice.checked = localStorage.getItem('weather-street-ice') === 'true';
   try {
+    state.avatarRenderer = window.WeatherStreetAvatar?.create(ui.avatarCanvas, ui.avatarFallback) || null;
+  } catch (error) {
+    ui.avatarCanvas.hidden = true;
+    ui.avatarFallback.hidden = false;
+  }
+  try {
     await loadClothingTable();
-    if (new URLSearchParams(location.search).get('preview') === '1') {
+    const preview = new URLSearchParams(location.search).get('preview') === '1';
+    const defaultOutfit = state.outfits.get(20)?.комплект_пешком_полный;
+    if (defaultOutfit) renderAvatarWardrobe(defaultOutfit);
+    if (preview) {
       document.documentElement.classList.add('phone-preview');
       activateDemoPreview();
+    } else {
+      try {
+        const savedPlace = JSON.parse(localStorage.getItem('weather-street-manual-place') || 'null');
+        if (savedPlace && Number.isFinite(savedPlace.latitude) && Number.isFinite(savedPlace.longitude)) {
+          await loadWeather(savedPlace.latitude, savedPlace.longitude, savedPlace.label || 'Выбранный город');
+        } else {
+          requestLocation();
+        }
+      } catch (error) {
+        localStorage.removeItem('weather-street-manual-place');
+      }
     }
   } catch (error) {
     ui.recommendationEmpty.textContent = error.message || 'Не удалось загрузить таблицу одежды.';

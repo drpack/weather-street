@@ -12,58 +12,13 @@
   </head>
   <body>
     <main class="app-shell">
-      <header class="topbar">
-        <a class="brand" href="/" aria-label="Что надеть — главная">
-          <img src="./assets/icon.svg" alt="" width="42" height="42" />
-          <span class="brand-copy"><strong>ПОГОДА / ГАРДЕРОБ</strong><small>ваш личный прогноз одежды</small></span>
-        </a>
-        <button id="installBtn" class="install-button" type="button" hidden>Установить</button>
-      </header>
-
-      <section class="intro" aria-labelledby="pageTitle">
-        <div>
-          <p class="eyebrow">НА УЛИЦЕ ПРЯМО СЕЙЧАС</p>
-          <h1 id="pageTitle">Что надеть?</h1>
-          <p class="intro-copy">Подберу слои из твоего гардероба по погоде и плану выхода.</p>
+      <section class="avatar-card" aria-label="Персонаж и одежда">
+        <div id="avatarStage" class="avatar-stage" tabindex="0" role="application" aria-label="Объёмный персонаж. Перетаскивайте мышью или пальцем, чтобы повернуть.">
+          <canvas id="avatarCanvas" class="avatar-canvas" aria-label="Объёмный мультяшный персонаж в одежде по погоде"></canvas>
+          <img id="avatarFallback" class="avatar-fallback" src="./assets/avatar-front.png" alt="Мультяшный персонаж в очках с длинными волосами в хвосте" draggable="false" hidden />
+          <div id="avatarSlotsLeft" class="avatar-slots avatar-slots-left" aria-label="Слоты одежды сверху"></div>
+          <div id="avatarSlotsRight" class="avatar-slots avatar-slots-right" aria-label="Слоты одежды снизу"></div>
         </div>
-        <div class="intro-mark" aria-hidden="true">↗</div>
-      </section>
-
-      <section class="avatar-card" aria-labelledby="avatarTitle">
-        <div class="avatar-heading">
-          <div>
-            <p class="eyebrow eyebrow-light">ТВОЙ ПЕРСОНАЖ</p>
-            <h2 id="avatarTitle">Образ по погоде</h2>
-            <p class="avatar-size">195 см <span>·</span> M Tall</p>
-          </div>
-          <div class="avatar-badge" aria-hidden="true">↻</div>
-        </div>
-        <div id="avatarStage" class="avatar-stage" tabindex="0" role="slider" aria-label="Повернуть персонажа" aria-valuemin="0" aria-valuemax="359" aria-valuenow="0" aria-valuetext="Вид спереди">
-          <div id="avatarTurntable" class="avatar-turntable">
-            <div class="avatar-face avatar-front">
-              <img src="./assets/avatar-front.png" alt="Мультяшный образ: высокий мужчина с очками и тёмными волосами в хвосте до плеч" draggable="false" />
-              <svg class="avatar-garments" data-face="front" viewBox="0 0 887 1774" aria-hidden="true"></svg>
-            </div>
-            <div class="avatar-face avatar-back" aria-hidden="true">
-              <img src="./assets/avatar-back.png" alt="" draggable="false" />
-              <svg class="avatar-garments" data-face="back" viewBox="0 0 887 1774" aria-hidden="true"></svg>
-            </div>
-          </div>
-        </div>
-        <div class="avatar-rotation">
-          <button class="avatar-turn-button" type="button" data-turn="-30" aria-label="Повернуть влево">↶</button>
-          <span id="avatarViewLabel" aria-live="polite">Вид спереди</span>
-          <button class="avatar-turn-button" type="button" data-turn="30" aria-label="Повернуть вправо">↷</button>
-          <button id="avatarReset" class="avatar-reset" type="button">Сначала</button>
-        </div>
-        <p class="avatar-hint">Потяни фигурку влево или вправо, чтобы повернуть</p>
-        <div class="avatar-wardrobe-head">
-          <span>Слои одежды</span>
-          <span id="avatarWearStatus">Жду рекомендацию</span>
-        </div>
-        <p class="avatar-wardrobe-hint">Нажми на вещь, чтобы снять её или снова надеть.</p>
-        <div id="avatarItems" class="avatar-items" aria-label="Одежда персонажа"></div>
-        <p class="avatar-style-note">Повседневные фасоны по мотивам <a href="https://oldnavy.gap.com/browse/men?cid=5155" target="_blank" rel="noreferrer">каталога Old Navy USA</a>.</p>
       </section>
 
       <section class="weather-card" aria-labelledby="weatherTitle">
@@ -72,7 +27,10 @@
             <p class="eyebrow eyebrow-light">ПОГОДА РЯДОМ С ВАМИ</p>
             <h2 id="weatherTitle">Текущее местоположение</h2>
           </div>
-          <div id="weatherIcon" class="weather-icon" aria-hidden="true">☁️</div>
+          <div class="weather-actions">
+            <button id="installBtn" class="install-button" type="button" hidden>Установить</button>
+            <div id="weatherIcon" class="weather-icon" aria-hidden="true">☁️</div>
+          </div>
         </div>
 
         <div id="weatherEmpty" class="weather-empty">
@@ -100,6 +58,16 @@
           <p id="updatedAt" class="updated-at"></p>
           <button id="refreshBtn" class="quiet-button" type="button">Обновить погоду</button>
         </div>
+        <button id="manualCityToggle" class="quiet-button city-toggle" type="button">Указать город вручную</button>
+        <form id="cityForm" class="city-form" hidden>
+          <label for="cityInput">Город</label>
+          <div class="city-search-row">
+            <input id="cityInput" type="search" inputmode="search" autocomplete="address-level2" placeholder="Например, Берлин" />
+            <button id="citySearchBtn" class="primary-button city-search-button" type="submit">Найти</button>
+          </div>
+          <div id="cityResults" class="city-results" aria-live="polite"></div>
+          <p id="cityStatus" class="status-message" role="status" aria-live="polite"></p>
+        </form>
       </section>
 
       <section class="recommendation-card" aria-labelledby="recommendationTitle">
@@ -154,6 +122,7 @@
         <p class="footer-note">Прогноз погоды — ориентир. При долгом дожде в этом гардеробе нет непромокаемой куртки.</p>
       </footer>
     </main>
+    <script src="./avatar3d.js" defer></script>
     <script src="./app.js" defer></script>
   </body>
 </html>
