@@ -17,6 +17,8 @@ const assets = ['icon.svg', 'icon-192.png', 'icon-512.png', 'avatar-front.png', 
 fs.mkdirSync(path.join(output, 'assets'), { recursive: true });
 for (const file of files) fs.copyFileSync(path.join(root, file), path.join(output, file));
 for (const file of assets) fs.copyFileSync(path.join(root, 'assets', file), path.join(output, 'assets', file));
+fs.mkdirSync(path.join(output, 'model'), { recursive: true });
+fs.copyFileSync(path.join(root, 'model', 'index.html'), path.join(output, 'model', 'index.html'));
 fs.mkdirSync(path.join(output, 'vendor', 'three'), { recursive: true });
 for (const file of ['three.min.js', 'GLTFLoader.js', 'LICENSE']) {
   fs.copyFileSync(path.join(root, 'vendor', 'three', file), path.join(output, 'vendor', 'three', file));
