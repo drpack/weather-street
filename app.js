@@ -39,9 +39,6 @@ const ui = {
   avatarFallback: byId('avatarFallback'),
   avatarSlotsLeft: byId('avatarSlotsLeft'),
   avatarSlotsRight: byId('avatarSlotsRight'),
-  baseModel: byId('baseModelSection'),
-  baseAvatarCanvas: byId('baseAvatarCanvas'),
-  baseAvatarFallback: byId('baseAvatarFallback'),
 };
 
 const state = {
@@ -52,7 +49,6 @@ const state = {
   installPrompt: null,
   avatarItems: [],
   avatarRenderer: null,
-  baseAvatarRenderer: null,
 };
 
 function avatarItemKind(label, zone = '') {
@@ -96,6 +92,7 @@ function updateAvatarVisual() {
 }
 
 function renderAvatarWardrobe(outfitText) {
+  const previousWorn = new Map(state.avatarItems.map((item) => [item.label.toLowerCase(), item.worn]));
   let zone = '';
   const labels = outfitText.split(/[;→,]/).flatMap((part) => part.split(/\s+и\s+(?=(?:(?:длинные|толстые|тёплые|теплые)\s+)?(?:носк|сапог|кроссов))/i)).map((part) => {
     let label = part.trim().replace(/[.!]+$/, '');
@@ -110,14 +107,19 @@ function renderAvatarWardrobe(outfitText) {
     if (!key || seen.has(key)) return false;
     seen.add(key);
     return true;
-  }).map(({ label, zone: itemZone }) => ({ label, zone: itemZone, kind: avatarItemKind(label, itemZone), worn: true }));
+  }).map(({ label, zone: itemZone }) => ({
+    label,
+    zone: itemZone,
+    kind: avatarItemKind(label, itemZone),
+    worn: previousWorn.get(label.toLowerCase()) ?? false,
+  }));
 
   ui.avatarSlotsLeft.replaceChildren();
   ui.avatarSlotsRight.replaceChildren();
   state.avatarItems.forEach((item) => {
     if (item.kind === 'small' || item.kind === 'other') return;
     const button = document.createElement('button');
-    button.className = 'avatar-slot is-worn';
+    button.className = item.worn ? 'avatar-slot is-worn' : 'avatar-slot';
     button.type = 'button';
     button.title = item.label;
     const icon = document.createElement('span');
@@ -128,16 +130,16 @@ function renderAvatarWardrobe(outfitText) {
     name.textContent = avatarItemShortName(item);
     const stateMark = document.createElement('span');
     stateMark.className = 'avatar-slot-state';
-    stateMark.textContent = '✓';
+    stateMark.textContent = item.worn ? '✓' : '＋';
     button.append(icon, name, stateMark);
-    button.setAttribute('aria-pressed', 'true');
-    button.setAttribute('aria-label', `Снять: ${item.label}`);
+    button.setAttribute('aria-pressed', String(item.worn));
+    button.setAttribute('aria-label', `${item.worn ? 'Снять' : 'Надеть'}: ${item.label}`);
     button.addEventListener('click', () => {
       item.worn = !item.worn;
       button.classList.toggle('is-worn', item.worn);
       button.setAttribute('aria-pressed', String(item.worn));
       button.setAttribute('aria-label', `${item.worn ? 'Снять' : 'Надеть'}: ${item.label}`);
-      stateMark.textContent = item.worn ? '✓' : '·';
+      stateMark.textContent = item.worn ? '✓' : '＋';
       updateAvatarVisual();
     });
     const lowerSlot = ['underwear', 'thermalBottom', 'sportsPants', 'jeans', 'thinJeans', 'thickJeans', 'shorts', 'shortSocks', 'longSocks', 'shoes', 'waterproofShoes', 'boots', 'spikes'].includes(item.kind);
@@ -615,18 +617,6 @@ ui.modes.forEach((button) => button.addEventListener('click', () => {
   renderRecommendation();
 }));
 
-ui.baseModel.addEventListener('toggle', () => {
-  if (!ui.baseModel.open || state.baseAvatarRenderer) return;
-  try {
-    state.baseAvatarRenderer = window.WeatherStreetAvatar?.create(ui.baseAvatarCanvas, ui.baseAvatarFallback) || null;
-    state.baseAvatarRenderer?.setItems([]);
-    if (!state.baseAvatarRenderer) ui.baseAvatarFallback.hidden = false;
-  } catch (error) {
-    ui.baseAvatarCanvas.hidden = true;
-    ui.baseAvatarFallback.hidden = false;
-  }
-});
-
 window.addEventListener('beforeinstallprompt', (event) => {
   event.preventDefault();
   state.installPrompt = event;
@@ -678,3 +668,4 @@ async function startApp() {
 }
 
 startApp();
+
