@@ -663,9 +663,8 @@ async function startApp() {
     showStatus('Таблица одежды не загрузилась. Перезагрузи приложение.', true);
   }
   if ('serviceWorker' in navigator && window.isSecureContext) {
-    navigator.serviceWorker.register('./service-worker.js').catch(() => {});
+    navigator.serviceWorker.register('./service-worker.js?v=18').catch(() => {});
   }
 }
 
 startApp();
-

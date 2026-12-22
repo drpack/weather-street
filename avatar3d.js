@@ -90,7 +90,7 @@
       }
     }
 
-    loader.load(options.modelUrl || './assets/avatar-meshy-modular.glb?v=17', (gltf) => {
+    loader.load(options.modelUrl || './assets/avatar-meshy-modular.glb?v=18', (gltf) => {
       state.root = gltf.scene;
       state.root.rotation.y = state.rotation;
       state.root.traverse((object) => {
@@ -101,6 +101,11 @@
         if (match) {
           object.visible = false;
           addWearable(match[2], object);
+        } else if (object.isMesh && !/Avatar\.(Body|Hair)/.test(object.name)) {
+          // Hide orphan meshes from the source/import templates as well. A
+          // model node without a wardrobe prefix must never show up outside a
+          // slot and make the avatar look dressed while every slot is empty.
+          object.visible = false;
         }
         if (object.isBone && object.name.includes('mixamorig:')) {
           const shortName = object.name.split(':').pop();
