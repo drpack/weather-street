@@ -25,7 +25,7 @@
 
     const loader = new THREE.GLTFLoader();
     const wearables = new Map();
-    const state = { root: null, bones: {}, bodySkinMaterials: [], jacketUnderlayMaterials: [], footwearUnderlayMaterials: [], rotation: 0, active: null, startY: 0, startRotation: 0, dragging: false };
+    const state = { root: null, bones: {}, jacketUnderlayMaterials: [], footwearUnderlayMaterials: [], rotation: 0, active: null, startY: 0, startRotation: 0, dragging: false };
     const aliases = { shirt: 'longShirt', pants: 'sportsPants', jacket: 'midJacket' };
 
     function resize() {
@@ -88,20 +88,9 @@
         entry.material.depthWrite = hasFootwear ? false : entry.depthWrite;
         entry.material.needsUpdate = true;
       }
-      const lowerPriority = ['thickJeans', 'thinJeans', 'jeans', 'sportsPants', 'shorts', 'thermalBottom'];
-      const lowerItem = lowerPriority.find((kind) => list.some((item) => item.worn && (aliases[item.kind] || item.kind) === kind));
-      const lowerColors = {
-        thickJeans: 0x182b48, thinJeans: 0x355474, jeans: 0x203b5e,
-        sportsPants: 0x343b3c, shorts: 0x34494a, thermalBottom: 0x252c30,
-      };
-      for (const entry of state.bodySkinMaterials) {
-        entry.material.color.copy(entry.original);
-        if (lowerItem) entry.material.color.setHex(lowerColors[lowerItem]);
-        entry.material.needsUpdate = true;
-      }
     }
 
-    loader.load(options.modelUrl || './assets/avatar-meshy-modular.glb?v=16', (gltf) => {
+    loader.load(options.modelUrl || './assets/avatar-meshy-modular.glb?v=17', (gltf) => {
       state.root = gltf.scene;
       state.root.rotation.y = state.rotation;
       state.root.traverse((object) => {
@@ -121,7 +110,6 @@
           const materials = Array.isArray(object.material) ? object.material : [object.material];
           for (const material of materials) {
             const name = material.name.toLowerCase();
-            if (name.includes('natural skin')) state.bodySkinMaterials.push({ material, original: material.color.clone() });
             if (name.includes('jacket underlay')) state.jacketUnderlayMaterials.push({ material, transparent: material.transparent, opacity: material.opacity, depthWrite: material.depthWrite });
             if (name.includes('footwear underlay')) state.footwearUnderlayMaterials.push({ material, transparent: material.transparent, opacity: material.opacity, depthWrite: material.depthWrite });
           }
