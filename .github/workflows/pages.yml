@@ -27,14 +27,19 @@ jobs:
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
       - name: Build static app
-        run: node build_static.js
+        run: |
+          node build_static.js
+          tar --dereference --hard-dereference --directory dist -cf artifact.tar .
       - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v4
+        uses: actions/upload-artifact@v4
         with:
-          path: dist
           name: github-pages-${{ github.run_attempt }}
+          path: artifact.tar
+          if-no-files-found: error
+          retention-days: 1
       - name: Deploy Pages artifact
         id: deployment
         uses: actions/deploy-pages@v4
         with:
           artifact_name: github-pages-${{ github.run_attempt }}
+
