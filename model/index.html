@@ -97,18 +97,10 @@
 
         new THREE.GLTFLoader().load('../assets/avatar-meshy-modular.glb?v=underwear-preview-1', (gltf) => {
           root = gltf.scene;
-          const keep = ['Avatar.Body', 'Avatar.Hair.LongPonytail', 'Avatar.bottom.underwear'];
-          function belongsToKeptPart(object) {
-            for (let current = object; current && current !== root; current = current.parent) {
-              if (keep.includes(current.name)) return true;
-            }
-            return false;
-          }
           root.traverse((object) => {
             const isUnderwear = object.name === 'Avatar.bottom.underwear' || object.name.startsWith('Avatar.bottom.underwear.');
             const wardrobe = /^Avatar\.(top|bottom|footwear|slot)\./.test(object.name);
             if (wardrobe) object.visible = isUnderwear;
-            else if (object.isMesh) object.visible = belongsToKeptPart(object);
           });
 
           // The GLB uses real-world metres and its stance is centered around y=0.98.
