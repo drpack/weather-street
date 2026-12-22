@@ -98,9 +98,13 @@
         new THREE.GLTFLoader().load('../assets/avatar-meshy-modular.glb?v=underwear-preview-1', (gltf) => {
           root = gltf.scene;
           root.traverse((object) => {
-            const isUnderwear = object.name === 'Avatar.bottom.underwear' || object.name.startsWith('Avatar.bottom.underwear.');
-            const wardrobe = /^Avatar\.(top|bottom|footwear|slot)\./.test(object.name);
-            if (wardrobe) object.visible = isUnderwear;
+            const materials = object.material ? (Array.isArray(object.material) ? object.material : [object.material]) : [];
+            const materialNames = materials.map((material) => material?.name || '');
+            const isUnderwear = object.name.startsWith('Avatar.bottom.underwear') || materialNames.some((name) => name.includes('Cotton boxer briefs'));
+            const wardrobeNode = /^Avatar\.(top|bottom|footwear|slot)\./.test(object.name);
+            const wardrobeMaterial = materialNames.some((name) => name.includes('Old Navy inspired') || name.includes('Ice traction'));
+            if (isUnderwear) object.visible = true;
+            else if (wardrobeNode || wardrobeMaterial) object.visible = false;
           });
 
           // The GLB uses real-world metres and its stance is centered around y=0.98.
