@@ -1,4 +1,4 @@
-const CACHE_NAME = 'weather-street-v6-mpfb-avatar';
+const CACHE_NAME = 'weather-street-v7-meshy-modular-avatar';
 const APP_FILES = [
   './',
   './index.html',
@@ -13,6 +13,7 @@ const APP_FILES = [
   './assets/icon-512.png',
   './assets/avatar-front.png',
   './assets/avatar-back.png',
+  './assets/avatar-meshy-modular.glb',
   './odezhda_po_pogode.csv',
 ].map((resource) => new URL(resource, self.registration.scope));
 
@@ -35,3 +36,4 @@ self.addEventListener('fetch', (event) => {
     return response;
   }).catch(async () => (await caches.match(event.request)) || Response.error()));
 });
+

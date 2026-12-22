@@ -53,22 +53,35 @@ const state = {
 
 function avatarItemKind(label, zone = '') {
   const text = label.toLowerCase();
-  if (/бальзам|трусы/.test(text)) return 'small';
+  if (/бальзам/.test(text)) return 'small';
+  if (/трусы/.test(text)) return 'underwear';
   if (/термобель/.test(text)) return zone === 'low' ? 'thermalBottom' : 'thermalTop';
   if (/футболка/.test(text)) return 'tee';
   if (/рубашка/.test(text)) return text.includes('коротк') ? 'shortShirt' : 'shirt';
   if (/свитшот/.test(text)) return 'sweatshirt';
   if (/худи|кофта/.test(text)) return 'hoodie';
-  if (/куртк|пуховик/.test(text)) return 'jacket';
+  if (/летняя куртк/.test(text)) return 'lightJacket';
+  if (/весенне.?осенняя куртк|обычный пуховик/.test(text)) return 'midJacket';
+  if (/зимняя куртк/.test(text)) return 'winterJacket';
+  if (/куртк|пуховик/.test(text)) return 'midJacket';
   if (/джинс/.test(text)) return 'jeans';
   if (/шорт/.test(text)) return 'shorts';
-  if (/штаны/.test(text)) return 'pants';
+  if (/спортивные штаны|спорт\. штаны/.test(text)) return 'sportsPants';
+  if (/штаны/.test(text)) return 'sportsPants';
   if (/кепка/.test(text)) return 'cap';
-  if (/шапка/.test(text)) return 'hat';
+  if (/тонкая шапка/.test(text)) return 'thinHat';
+  if (/толстая шапка/.test(text)) return 'thickHat';
+  if (/шапка/.test(text)) return 'thinHat';
   if (/снуд/.test(text)) return 'scarf';
-  if (/перчат/.test(text)) return 'gloves';
-  if (/сапог|кроссов/.test(text)) return 'shoes';
-  if (/носк/.test(text)) return 'socks';
+  if (/тонкие перчат/.test(text)) return 'thinGloves';
+  if (/толстые перчат/.test(text)) return 'thickGloves';
+  if (/перчат/.test(text)) return 'thinGloves';
+  if (/шип/.test(text)) return 'spikes';
+  if (/сапог/.test(text)) return 'boots';
+  if (/непромокаемые кроссов/.test(text)) return 'waterproofShoes';
+  if (/кроссов/.test(text)) return 'shoes';
+  if (/короткие носки/.test(text)) return 'shortSocks';
+  if (/носк/.test(text)) return 'longSocks';
   return 'other';
 }
 
@@ -96,7 +109,7 @@ function renderAvatarWardrobe(outfitText) {
   ui.avatarSlotsLeft.replaceChildren();
   ui.avatarSlotsRight.replaceChildren();
   state.avatarItems.forEach((item) => {
-    if (item.kind === 'small') return;
+    if (item.kind === 'small' || item.kind === 'other') return;
     const button = document.createElement('button');
     button.className = 'avatar-slot is-worn';
     button.type = 'button';
@@ -121,7 +134,7 @@ function renderAvatarWardrobe(outfitText) {
       stateMark.textContent = item.worn ? '✓' : '·';
       updateAvatarVisual();
     });
-    const lowerSlot = ['thermalBottom', 'pants', 'jeans', 'shorts', 'socks', 'shoes'].includes(item.kind);
+    const lowerSlot = ['underwear', 'thermalBottom', 'sportsPants', 'jeans', 'shorts', 'shortSocks', 'longSocks', 'shoes', 'waterproofShoes', 'boots', 'spikes'].includes(item.kind);
     (lowerSlot ? ui.avatarSlotsRight : ui.avatarSlotsLeft).append(button);
   });
   updateAvatarVisual();
@@ -131,26 +144,31 @@ function avatarItemIcon(item) {
   if (item.kind === 'thermalTop' || item.kind === 'thermalBottom') return '◒';
   if (item.kind === 'tee' || item.kind === 'shortShirt') return '👕';
   if (item.kind === 'shirt') return '▤';
-  if (item.kind === 'sweatshirt' || item.kind === 'hoodie' || item.kind === 'jacket') return '🧥';
-  if (item.kind === 'jeans' || item.kind === 'pants' || item.kind === 'shorts') return '👖';
-  if (item.kind === 'socks') return '🧦';
-  if (item.kind === 'shoes') return /сапог/i.test(item.label) ? '🥾' : '👟';
+  if (item.kind === 'sweatshirt' || item.kind === 'hoodie' || /Jacket$/.test(item.kind)) return '🧥';
+  if (item.kind === 'underwear' || item.kind === 'jeans' || item.kind === 'sportsPants' || item.kind === 'shorts') return '👖';
+  if (item.kind === 'shortSocks' || item.kind === 'longSocks') return '🧦';
+  if (item.kind === 'shoes' || item.kind === 'waterproofShoes') return '👟';
+  if (item.kind === 'boots') return '🥾';
   if (item.kind === 'cap') return '🧢';
-  if (item.kind === 'hat') return '◉';
+  if (item.kind === 'thinHat' || item.kind === 'thickHat') return '◉';
   if (item.kind === 'scarf') return '🧣';
-  if (item.kind === 'gloves') return '🧤';
+  if (item.kind === 'thinGloves' || item.kind === 'thickGloves') return '🧤';
+  if (item.kind === 'spikes') return '⛓';
   return '◌';
 }
 
 function avatarItemShortName(item) {
   const names = {
-    thermalTop: 'Термоверх', thermalBottom: 'Термониз', tee: 'Футболка',
+    underwear: 'Трусы', thermalTop: 'Термоверх', thermalBottom: 'Термониз', tee: 'Футболка',
     shortShirt: 'Рубашка', shirt: 'Рубашка', sweatshirt: 'Свитшот',
-    hoodie: 'Худи', jacket: 'Куртка', jeans: 'Джинсы', pants: 'Спорт. штаны',
-    shorts: 'Шорты', socks: 'Носки', cap: 'Кепка', hat: 'Шапка',
-    scarf: 'Снуд', gloves: 'Перчатки',
+    hoodie: 'Худи', lightJacket: 'Лёгкая куртка', midJacket: 'Пуховик', winterJacket: 'Зимняя куртка',
+    jeans: 'Джинсы', sportsPants: 'Спорт. штаны', shorts: 'Шорты',
+    shortSocks: 'Короткие носки', longSocks: 'Длинные носки', cap: 'Кепка', thinHat: 'Тонкая шапка', thickHat: 'Толстая шапка',
+    scarf: 'Снуд', thinGloves: 'Тонкие перчатки', thickGloves: 'Толстые перчатки', spikes: 'Шипы',
   };
-  if (item.kind === 'shoes') return /сапог/i.test(item.label) ? 'Сапоги' : 'Кроссовки';
+  if (item.kind === 'shoes') return 'Кроссовки';
+  if (item.kind === 'waterproofShoes') return 'Непром. кроссовки';
+  if (item.kind === 'boots') return 'Сапоги';
   return names[item.kind] || item.label;
 }
 
@@ -642,3 +660,4 @@ async function startApp() {
 }
 
 startApp();
+

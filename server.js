@@ -21,7 +21,7 @@ const staticFiles = new Map([
   ['/assets/icon-512.png', ['assets/icon-512.png', 'image/png']],
   ['/assets/avatar-front.png', ['assets/avatar-front.png', 'image/png']],
   ['/assets/avatar-back.png', ['assets/avatar-back.png', 'image/png']],
-  ['/assets/avatar-mpfb.glb', ['assets/avatar-mpfb.glb', 'model/gltf-binary']],
+  ['/assets/avatar-meshy-modular.glb', ['assets/avatar-meshy-modular.glb', 'model/gltf-binary']],
 ]);
 
 const server = http.createServer((request, response) => {
@@ -54,3 +54,4 @@ server.listen(PORT, '0.0.0.0', () => {
   console.log(`Weather Street is listening on http://localhost:${PORT}`);
   console.log('Weather requests go directly from the browser to Open-Meteo.');
 });
+
