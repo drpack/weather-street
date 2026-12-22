@@ -1,4 +1,4 @@
-const CACHE_NAME = 'weather-street-v8-meshy-modular-avatar';
+const CACHE_NAME = 'weather-street-v9-meshy-modular-fit';
 const APP_FILES = [
   './',
   './index.html',
@@ -36,4 +36,3 @@ self.addEventListener('fetch', (event) => {
     return response;
   }).catch(async () => (await caches.match(event.request)) || Response.error()));
 });
-

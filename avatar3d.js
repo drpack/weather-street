@@ -25,7 +25,7 @@
 
     const loader = new THREE.GLTFLoader();
     const wearables = new Map();
-    const state = { root: null, mixer: null, actions: [], bones: {}, rotation: 0, active: null, startY: 0, startRotation: 0, dragging: false };
+    const state = { root: null, bones: {}, bodySkinMaterials: [], jacketUnderlayMaterials: [], footwearUnderlayMaterials: [], rotation: 0, active: null, startY: 0, startRotation: 0, dragging: false };
     const aliases = { shirt: 'longShirt', pants: 'sportsPants', jacket: 'midJacket' };
 
     function resize() {
@@ -51,21 +51,53 @@
         const kind = aliases[item.kind] || item.kind;
         for (const object of wearables.get(kind) || []) object.visible = true;
       }
-    }
-
-    function addGloves() {
-      for (const [kind, color] of [['thinGloves', 0x384648], ['thickGloves', 0x263334]]) {
-        const group = new THREE.Group();
-        group.name = `Avatar.slot.${kind}`;
-        const material = new THREE.MeshStandardMaterial({ color, roughness: 0.9 });
-        for (const x of [-0.34, 0.34]) {
-          const glove = new THREE.Mesh(new THREE.SphereGeometry(0.064, 16, 12), material);
-          glove.position.set(x, 0.82, 0.025);
-          glove.scale.set(0.75, 1.25, 0.68);
-          group.add(glove);
+      // The generated jacket meshes sit over the body closely, but their
+      // shoulder openings expose undershirt cuffs and shoulders. Keep those
+      // garments in the wardrobe state and mask their meshes while an outer
+      // jacket is on; they reappear as soon as the jacket is removed.
+      const hasOuterJacket = ['lightJacket', 'midJacket', 'winterJacket'].some((kind) =>
+        list.some((item) => item.worn && (aliases[item.kind] || item.kind) === kind));
+      if (hasOuterJacket) {
+        for (const kind of ['thermalTop', 'tee', 'shortShirt', 'longShirt', 'sweatshirt', 'hoodie']) {
+          for (const object of wearables.get(kind) || []) object.visible = false;
         }
-        state.root.add(group);
-        addWearable(kind, group);
+      }
+      const hasOuterBottom = ['jeans', 'thinJeans', 'thickJeans', 'sportsPants', 'shorts'].some((kind) =>
+        list.some((item) => item.worn && (aliases[item.kind] || item.kind) === kind));
+      if (hasOuterBottom) {
+        for (const kind of ['underwear', 'thermalBottom']) {
+          for (const object of wearables.get(kind) || []) object.visible = false;
+        }
+      }
+      const hasJeans = ['jeans', 'thinJeans', 'thickJeans', 'shorts'].some((kind) =>
+        list.some((item) => item.worn && (aliases[item.kind] || item.kind) === kind));
+      if (hasJeans) {
+        for (const object of wearables.get('sportsPants') || []) object.visible = false;
+      }
+      for (const entry of state.jacketUnderlayMaterials) {
+        entry.material.transparent = hasOuterJacket ? true : entry.transparent;
+        entry.material.opacity = hasOuterJacket ? 0 : entry.opacity;
+        entry.material.depthWrite = hasOuterJacket ? false : entry.depthWrite;
+        entry.material.needsUpdate = true;
+      }
+      const hasFootwear = ['shoes', 'waterproofShoes', 'boots'].some((kind) =>
+        list.some((item) => item.worn && (aliases[item.kind] || item.kind) === kind));
+      for (const entry of state.footwearUnderlayMaterials) {
+        entry.material.transparent = hasFootwear ? true : entry.transparent;
+        entry.material.opacity = hasFootwear ? 0 : entry.opacity;
+        entry.material.depthWrite = hasFootwear ? false : entry.depthWrite;
+        entry.material.needsUpdate = true;
+      }
+      const lowerPriority = ['thickJeans', 'thinJeans', 'jeans', 'sportsPants', 'shorts', 'thermalBottom'];
+      const lowerItem = lowerPriority.find((kind) => list.some((item) => item.worn && (aliases[item.kind] || item.kind) === kind));
+      const lowerColors = {
+        thickJeans: 0x182b48, thinJeans: 0x355474, jeans: 0x203b5e,
+        sportsPants: 0x343b3c, shorts: 0x34494a, thermalBottom: 0x252c30,
+      };
+      for (const entry of state.bodySkinMaterials) {
+        entry.material.color.copy(entry.original);
+        if (lowerItem) entry.material.color.setHex(lowerColors[lowerItem]);
+        entry.material.needsUpdate = true;
       }
     }
 
@@ -77,6 +109,15 @@
           const shortName = object.name.split(':').pop();
           if (['Head', 'Spine', 'Spine1', 'Spine2'].includes(shortName)) state.bones[shortName] = { bone: object, base: object.rotation.clone() };
         }
+        if (object.isMesh && object.material) {
+          const materials = Array.isArray(object.material) ? object.material : [object.material];
+          for (const material of materials) {
+            const name = material.name.toLowerCase();
+            if (name.includes('natural skin')) state.bodySkinMaterials.push({ material, original: material.color.clone() });
+            if (name.includes('jacket underlay')) state.jacketUnderlayMaterials.push({ material, transparent: material.transparent, opacity: material.opacity, depthWrite: material.depthWrite });
+            if (name.includes('footwear underlay')) state.footwearUnderlayMaterials.push({ material, transparent: material.transparent, opacity: material.opacity, depthWrite: material.depthWrite });
+          }
+        }
         if (!object.isMesh) return;
         const match = object.name.match(/^Avatar\.(top|bottom|footwear|slot)\.([^\.]+)/);
         if (!match) return;
@@ -85,13 +126,6 @@
         addWearable(kind, object);
       });
       scene.add(state.root);
-      addGloves();
-      state.mixer = new THREE.AnimationMixer(state.root);
-      for (const clip of gltf.animations || []) {
-        const action = state.mixer.clipAction(clip);
-        action.play();
-        state.actions.push(action);
-      }
       applyItems(state.active || []);
       canvas.hidden = false;
       fallback.hidden = true;
@@ -104,18 +138,12 @@
     const clock = new THREE.Clock();
     function frame() {
       requestAnimationFrame(frame);
-      const delta = Math.min(clock.getDelta(), 0.05);
-      if (state.mixer) state.mixer.update(delta);
+      clock.getDelta();
       if (state.root) {
-        state.root.rotation.y = state.rotation;
-        if (!state.actions.length) state.root.position.y = Math.sin(performance.now() * 0.0014) * 0.004;
-        if (!state.actions.length) {
-          const time = performance.now() * 0.001;
-          const head = state.bones.Head;
-          const spine = state.bones.Spine2;
-          if (head) head.bone.rotation.y = head.base.y + Math.sin(time * 0.65) * 0.012;
-          if (spine) spine.bone.rotation.z = spine.base.z + Math.sin(time * 0.72) * 0.006;
-        }
+        const time = performance.now() * 0.001;
+        state.root.rotation.y = state.rotation + Math.sin(time * 0.37) * 0.008;
+        state.root.rotation.z = Math.sin(time * 0.72) * 0.003;
+        state.root.position.y = Math.sin(time * 1.4) * 0.003;
       }
       renderer.render(scene, camera);
     }
@@ -143,4 +171,3 @@
 
   window.WeatherStreetAvatar = { create };
 })();
-
