@@ -101,7 +101,7 @@
       }
     }
 
-    loader.load(options.modelUrl || './assets/avatar-meshy-modular.glb', (gltf) => {
+    loader.load(options.modelUrl || './assets/avatar-meshy-modular.glb?v=16', (gltf) => {
       state.root = gltf.scene;
       state.root.rotation.y = state.rotation;
       state.root.traverse((object) => {
@@ -173,4 +173,3 @@
 
   window.WeatherStreetAvatar = { create };
 })();
-
