@@ -1,4 +1,4 @@
-const CACHE_NAME = 'weather-street-v13-default-undressed';
+const CACHE_NAME = 'weather-street-v14-wardrobe-meshes';
 const APP_FILES = [
   './',
   './index.html',
