@@ -1,4 +1,4 @@
-const CACHE_NAME = 'weather-street-v9-meshy-modular-fit';
+const CACHE_NAME = 'weather-street-v10-base-model-preview';
 const APP_FILES = [
   './',
   './index.html',

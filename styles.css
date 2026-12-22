@@ -100,6 +100,17 @@ button { -webkit-tap-highlight-color: transparent; }
 .city-form .status-message { min-height: 0; margin-top: 7px; }
 
 .recommendation-card { margin-top: 17px; padding: 22px; border: 1px solid var(--line); border-radius: 24px; background: var(--card); box-shadow: 0 8px 20px rgba(32, 45, 37, .035); }
+.base-model-card { margin-top: 17px; padding: 19px 22px 15px; border: 1px solid var(--line); border-radius: 24px; background: var(--card); box-shadow: 0 8px 20px rgba(32, 45, 37, .035); }
+.base-model-summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; list-style: none; }
+.base-model-summary::-webkit-details-marker { display: none; }
+.base-model-summary > span:first-child { display: grid; gap: 3px; }
+.base-model-summary .eyebrow { margin: 0; font-size: 8px; }
+.base-model-summary strong { font-size: 15px; letter-spacing: -.025em; }
+.base-model-toggle { display: grid; place-items: center; flex: 0 0 32px; width: 32px; height: 32px; border: 1px solid #dfe6d4; border-radius: 11px; color: var(--forest); background: #f5f8ee; font-size: 19px; transition: transform .18s ease; }
+.base-model-details[open] .base-model-toggle { transform: rotate(45deg); }
+.base-model-description { margin: 11px 0 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
+.base-avatar-stage { overflow: hidden; height: 510px; margin-top: 12px; border: 1px solid rgba(213, 227, 194, .10); border-radius: 18px; background: radial-gradient(ellipse at 50% 34%, #30413b, #1a2a27 60%, #101d1c 100%); }
+.base-avatar-fallback { position: absolute; z-index: 1; inset: auto 20px 20px; margin: 0; color: #d7e1d7; font-size: 12px; line-height: 1.5; text-align: center; }
 .section-heading { display: flex; justify-content: space-between; align-items: start; }
 .section-heading h2 { max-width: 310px; margin: 0; font-size: 20px; line-height: 1.15; letter-spacing: -.045em; }
 .mode-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 17px; padding: 4px; border-radius: 15px; background: #f0f1e9; }

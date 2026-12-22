@@ -39,6 +39,9 @@ const ui = {
   avatarFallback: byId('avatarFallback'),
   avatarSlotsLeft: byId('avatarSlotsLeft'),
   avatarSlotsRight: byId('avatarSlotsRight'),
+  baseModel: byId('baseModelSection'),
+  baseAvatarCanvas: byId('baseAvatarCanvas'),
+  baseAvatarFallback: byId('baseAvatarFallback'),
 };
 
 const state = {
@@ -49,6 +52,7 @@ const state = {
   installPrompt: null,
   avatarItems: [],
   avatarRenderer: null,
+  baseAvatarRenderer: null,
 };
 
 function avatarItemKind(label, zone = '') {
@@ -64,6 +68,8 @@ function avatarItemKind(label, zone = '') {
   if (/весенне.?осенняя куртк|обычный пуховик/.test(text)) return 'midJacket';
   if (/зимняя куртк/.test(text)) return 'winterJacket';
   if (/куртк|пуховик/.test(text)) return 'midJacket';
+  if (/тонк.*джинс/.test(text)) return 'thinJeans';
+  if (/толст.*джинс/.test(text)) return 'thickJeans';
   if (/джинс/.test(text)) return 'jeans';
   if (/шорт/.test(text)) return 'shorts';
   if (/спортивные штаны|спорт\. штаны/.test(text)) return 'sportsPants';
@@ -134,7 +140,7 @@ function renderAvatarWardrobe(outfitText) {
       stateMark.textContent = item.worn ? '✓' : '·';
       updateAvatarVisual();
     });
-    const lowerSlot = ['underwear', 'thermalBottom', 'sportsPants', 'jeans', 'shorts', 'shortSocks', 'longSocks', 'shoes', 'waterproofShoes', 'boots', 'spikes'].includes(item.kind);
+    const lowerSlot = ['underwear', 'thermalBottom', 'sportsPants', 'jeans', 'thinJeans', 'thickJeans', 'shorts', 'shortSocks', 'longSocks', 'shoes', 'waterproofShoes', 'boots', 'spikes'].includes(item.kind);
     (lowerSlot ? ui.avatarSlotsRight : ui.avatarSlotsLeft).append(button);
   });
   updateAvatarVisual();
@@ -145,7 +151,7 @@ function avatarItemIcon(item) {
   if (item.kind === 'tee' || item.kind === 'shortShirt') return '👕';
   if (item.kind === 'shirt') return '▤';
   if (item.kind === 'sweatshirt' || item.kind === 'hoodie' || /Jacket$/.test(item.kind)) return '🧥';
-  if (item.kind === 'underwear' || item.kind === 'jeans' || item.kind === 'sportsPants' || item.kind === 'shorts') return '👖';
+  if (['underwear', 'jeans', 'thinJeans', 'thickJeans', 'sportsPants', 'shorts'].includes(item.kind)) return '👖';
   if (item.kind === 'shortSocks' || item.kind === 'longSocks') return '🧦';
   if (item.kind === 'shoes' || item.kind === 'waterproofShoes') return '👟';
   if (item.kind === 'boots') return '🥾';
@@ -162,7 +168,7 @@ function avatarItemShortName(item) {
     underwear: 'Трусы', thermalTop: 'Термоверх', thermalBottom: 'Термониз', tee: 'Футболка',
     shortShirt: 'Рубашка', shirt: 'Рубашка', sweatshirt: 'Свитшот',
     hoodie: 'Худи', lightJacket: 'Лёгкая куртка', midJacket: 'Пуховик', winterJacket: 'Зимняя куртка',
-    jeans: 'Джинсы', sportsPants: 'Спорт. штаны', shorts: 'Шорты',
+    jeans: 'Джинсы', thinJeans: 'Тонкие джинсы', thickJeans: 'Толстые джинсы', sportsPants: 'Спорт. штаны', shorts: 'Шорты',
     shortSocks: 'Короткие носки', longSocks: 'Длинные носки', cap: 'Кепка', thinHat: 'Тонкая шапка', thickHat: 'Толстая шапка',
     scarf: 'Снуд', thinGloves: 'Тонкие перчатки', thickGloves: 'Толстые перчатки', spikes: 'Шипы',
   };
@@ -609,6 +615,18 @@ ui.modes.forEach((button) => button.addEventListener('click', () => {
   renderRecommendation();
 }));
 
+ui.baseModel.addEventListener('toggle', () => {
+  if (!ui.baseModel.open || state.baseAvatarRenderer) return;
+  try {
+    state.baseAvatarRenderer = window.WeatherStreetAvatar?.create(ui.baseAvatarCanvas, ui.baseAvatarFallback) || null;
+    state.baseAvatarRenderer?.setItems([]);
+    if (!state.baseAvatarRenderer) ui.baseAvatarFallback.hidden = false;
+  } catch (error) {
+    ui.baseAvatarCanvas.hidden = true;
+    ui.baseAvatarFallback.hidden = false;
+  }
+});
+
 window.addEventListener('beforeinstallprompt', (event) => {
   event.preventDefault();
   state.installPrompt = event;
@@ -660,4 +678,3 @@ async function startApp() {
 }
 
 startApp();
-
