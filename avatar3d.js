@@ -1,7 +1,7 @@
 (() => {
   const THREE = window.THREE;
 
-  function create(canvas, fallback) {
+  function create(canvas, fallback, options = {}) {
     if (!THREE?.GLTFLoader) throw new Error('Three.js and GLTFLoader are not available.');
 
     const stage = canvas.parentElement;
@@ -101,10 +101,18 @@
       }
     }
 
-    loader.load('./assets/avatar-meshy-modular.glb', (gltf) => {
+    loader.load(options.modelUrl || './assets/avatar-meshy-modular.glb', (gltf) => {
       state.root = gltf.scene;
       state.root.rotation.y = state.rotation;
       state.root.traverse((object) => {
+        // GLTFLoader can represent a named glTF node as a Group with a mesh
+        // below it. Match the node before filtering for meshes so a wardrobe
+        // slot hides the complete garment in either representation.
+        const match = object.name.match(/^Avatar\.(top|bottom|footwear|slot)\.([^\.]+)/);
+        if (match) {
+          object.visible = false;
+          addWearable(match[2], object);
+        }
         if (object.isBone && object.name.includes('mixamorig:')) {
           const shortName = object.name.split(':').pop();
           if (['Head', 'Spine', 'Spine1', 'Spine2'].includes(shortName)) state.bones[shortName] = { bone: object, base: object.rotation.clone() };
@@ -118,12 +126,6 @@
             if (name.includes('footwear underlay')) state.footwearUnderlayMaterials.push({ material, transparent: material.transparent, opacity: material.opacity, depthWrite: material.depthWrite });
           }
         }
-        if (!object.isMesh) return;
-        const match = object.name.match(/^Avatar\.(top|bottom|footwear|slot)\.([^\.]+)/);
-        if (!match) return;
-        const kind = match[1] === 'footwear' || match[1] === 'slot' ? match[2] : match[2];
-        object.visible = false;
-        addWearable(kind, object);
       });
       scene.add(state.root);
       applyItems(state.active || []);
@@ -171,3 +173,4 @@
 
   window.WeatherStreetAvatar = { create };
 })();
+
