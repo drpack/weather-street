@@ -98,19 +98,24 @@
         new THREE.GLTFLoader().load('../assets/avatar-meshy-modular.glb?v=underwear-preview-1', (gltf) => {
           root = gltf.scene;
           const keep = ['Avatar.Body', 'Avatar.Hair.LongPonytail', 'Avatar.bottom.underwear'];
+          function belongsToKeptPart(object) {
+            for (let current = object; current && current !== root; current = current.parent) {
+              if (keep.includes(current.name)) return true;
+            }
+            return false;
+          }
           root.traverse((object) => {
-            const isKept = keep.some((name) => object.name === name || object.name.startsWith(`${name}.`));
+            const isUnderwear = object.name === 'Avatar.bottom.underwear' || object.name.startsWith('Avatar.bottom.underwear.');
             const wardrobe = /^Avatar\.(top|bottom|footwear|slot)\./.test(object.name);
-            if (object.isMesh || wardrobe) object.visible = isKept;
+            if (wardrobe) object.visible = isUnderwear;
+            else if (object.isMesh) object.visible = belongsToKeptPart(object);
           });
 
-          const bounds = new THREE.Box3().setFromObject(root);
-          const center = bounds.getCenter(new THREE.Vector3());
-          const size = bounds.getSize(new THREE.Vector3());
-          const halfFov = THREE.MathUtils.degToRad(camera.fov * 0.5);
-          const distance = Math.max(2.7, (size.y * 0.53) / Math.tan(halfFov) * 1.04);
-          camera.position.set(center.x, center.y + size.y * 0.015, center.z + distance);
-          camera.lookAt(center.x, center.y, center.z);
+          // The GLB uses real-world metres and its stance is centered around y=0.98.
+          // Keep the known working avatar framing instead of letting hidden wardrobe meshes
+          // change the camera bounds.
+          camera.position.set(0, 1.02, 4.25);
+          camera.lookAt(0, 0.98, 0);
           scene.add(root);
           status.hidden = true;
           resize();
