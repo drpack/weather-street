@@ -39,8 +39,8 @@ checked against this exact baseline before updating the published page.
   is scaled vertically to a shorter inseam while keeping its waistband position.
 - `assets/wardrobe-v2/parts.json` records exact file sizes and chunk names so the
   GitHub Pages build can reconstruct the GLBs from repository-safe binary chunks.
-- The underpants toggle overlays a skin-tone texture on the boxer area and a small
-  leaf on the front when switched off. The approved avatar file itself is untouched.
+- The underwear toggle overlays skin tone over the boxer area when switched off.
+  No leaf or other cover object is added, and the approved avatar file is untouched.
 
 ## Meshy wardrobe v3
 
@@ -52,10 +52,13 @@ checked against this exact baseline before updating the published page.
 - The clothes keep the original modular garment topology, UVs, coordinates, and node
   transforms so each item stays at its established fit position. Meshy supplies the
   fabric appearance; it does not regenerate the fit geometry.
+- The modular garment source and approved avatar are both 1.95 m tall. Sampled body
+  width/depth bounds at 10 cm height intervals differ by at most about 3 mm. Garment
+  meshes remain in that shared coordinate system. Clothing size guide: M Tall for
+  tall garments, M for underwear and short-inseam shorts.
 - `parts.json` and `chunks/` are the deployable binary form used to rebuild each GLB
   in the GitHub Pages workflow. The site source continues to keep the underwear toggle
-  separate: when switched off, the boxer texture is recolored to skin tone and a small
-  leaf is shown over it.
+  separate: when switched off, only the boxer area is recolored to sampled skin tone.
 
 ## Older source, not the approved best version
 

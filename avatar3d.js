@@ -23,7 +23,7 @@
 
     const loader = new THREE.GLTFLoader();
     const wearables = new Map();
-      const state = { root: new THREE.Group(), bones: {}, rotation: 0, startX: 0, startRotation: 0, dragging: false, baseLoaded: false, wardrobeLoads: 0, underwearWorn: true, underwearMaterials: [], underwearBlend: null, underwearLeaf: null, underwearVein: null, footMeshes: [] };
+      const state = { root: new THREE.Group(), bones: {}, rotation: 0, startX: 0, startRotation: 0, dragging: false, baseLoaded: false, wardrobeLoads: 0, underwearWorn: false, underwearMaterials: [], underwearBlend: null, footMeshes: [] };
     let baseBounds = null;
     const aliases = { shirt: 'longShirt', pants: 'sportsPants', jacket: 'midJacket' };
     const wearableKinds = ['thermalBottom', 'thermalTop', 'waterproofShoes', 'shortShirt', 'longShirt', 'sweatshirt', 'lightJacket', 'midJacket', 'winterJacket', 'thinJeans', 'thickJeans', 'sportsPants', 'shortSocks', 'longSocks', 'thinGloves', 'thickGloves', 'thinHat', 'thickHat', 'underwear', 'shorts', 'shoes', 'boots', 'tee', 'jeans', 'hoodie', 'cap', 'scarf', 'spikes'];
@@ -109,14 +109,12 @@
       // The skin-tone overlay is only for the underwear-off view. Outer
       // bottoms must stay in front and must never be covered by that overlay.
       const showSkinTone = !hasOuterBottom && !state.underwearWorn;
-      updateUnderwearCover(showSkinTone, showSkinTone, hasOuterBottom);
+      updateUnderwearCover(showSkinTone, hasOuterBottom);
     }
 
-    function updateUnderwearCover(showSkinColor, showLeaf = showSkinColor, blendUnderShorts = false) {
+    function updateUnderwearCover(showSkinColor, blendUnderShorts = false) {
       for (const entry of state.underwearMaterials) entry.mesh.visible = showSkinColor;
       if (state.underwearBlend) state.underwearBlend.visible = blendUnderShorts;
-      if (state.underwearLeaf) state.underwearLeaf.visible = showLeaf;
-      if (state.underwearVein) state.underwearVein.visible = showLeaf;
     }
 
     function makeSkinColorUnderwearOverlay(bodyMesh) {
@@ -322,28 +320,6 @@
         state.underwearBlend = seamOverlay;
       }
 
-      const leaf = new THREE.Shape();
-      leaf.moveTo(0, -0.105);
-      leaf.bezierCurveTo(-0.058, -0.045, -0.052, 0.05, 0, 0.085);
-      leaf.bezierCurveTo(0.052, 0.05, 0.058, -0.045, 0, -0.105);
-      const leafGeometry = new THREE.ShapeGeometry(leaf, 18);
-      const leafMaterial = new THREE.MeshStandardMaterial({ color: 0x597c3e, roughness: 0.92, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 });
-      const leafMesh = new THREE.Mesh(leafGeometry, leafMaterial);
-      leafMesh.position.set(0, 0.90, 0.13);
-      leafMesh.renderOrder = 9;
-      leafMesh.visible = false;
-      state.root.add(leafMesh);
-      const veinGeometry = new THREE.BufferGeometry().setFromPoints([
-        new THREE.Vector3(0, 0.795, 0.132), new THREE.Vector3(0, 0.985, 0.132),
-        new THREE.Vector3(-0.025, 0.86, 0.133), new THREE.Vector3(0, 0.90, 0.133),
-        new THREE.Vector3(0, 0.90, 0.133), new THREE.Vector3(0.025, 0.94, 0.133),
-      ]);
-      const vein = new THREE.LineSegments(veinGeometry, new THREE.LineBasicMaterial({ color: 0x354f2a, transparent: true, opacity: 0.7 }));
-      vein.renderOrder = 10;
-      vein.visible = false;
-      state.root.add(vein);
-      state.underwearLeaf = leafMesh;
-      state.underwearVein = vein;
       updateUnderwearCover(!state.underwearWorn);
     }
 

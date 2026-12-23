@@ -50,7 +50,7 @@ button { -webkit-tap-highlight-color: transparent; }
 .avatar-canvas:active { cursor: grabbing; }
   .avatar-canvas[hidden] { display: none; }
 .avatar-fallback { position: absolute; z-index: 1; top: 50%; left: 50%; width: auto; height: 91%; transform: translate(-50%, -50%); pointer-events: none; }
-.avatar-slots { position: absolute; z-index: 2; top: 10px; bottom: 10px; display: flex; width: 78px; flex-direction: column; gap: 5px; pointer-events: none; }
+.avatar-slots { position: absolute; z-index: 2; top: 10px; bottom: 10px; display: flex; overflow-x: hidden; overflow-y: auto; width: 78px; flex-direction: column; gap: 5px; overscroll-behavior: contain; scrollbar-width: thin; pointer-events: auto; touch-action: pan-y; }
 .avatar-slots-left { left: 0; align-items: flex-start; }
 .avatar-slots-right { right: 0; align-items: flex-end; }
 .avatar-slot { display: grid; overflow: hidden; grid-template-columns: 19px minmax(0, 1fr) 11px; align-items: center; gap: 3px; width: 76px; min-height: 43px; border: 1px solid rgba(229, 239, 218, .18); border-radius: 11px; padding: 4px; color: #9aa99e; background: rgba(13, 23, 22, .76); box-shadow: 0 4px 11px rgba(0, 0, 0, .13); text-align: left; pointer-events: auto; transition: color .16s ease, border-color .16s ease, background .16s ease, transform .16s ease; }

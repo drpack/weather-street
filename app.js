@@ -57,7 +57,7 @@ function avatarItemKind(label, zone = '') {
   if (/трусы/.test(text)) return 'underwear';
   if (/термобель/.test(text)) return zone === 'low' ? 'thermalBottom' : 'thermalTop';
   if (/футболка/.test(text)) return 'tee';
-  if (/рубашка/.test(text)) return text.includes('коротк') ? 'shortShirt' : 'shirt';
+  if (/рубашка/.test(text)) return text.includes('коротк') ? 'shortShirt' : 'longShirt';
   if (/свитшот/.test(text)) return 'sweatshirt';
   if (/худи|кофта/.test(text)) return 'hoodie';
   if (/летняя куртк/.test(text)) return 'lightJacket';
@@ -113,16 +113,16 @@ function renderAvatarWardrobe(outfitText) {
     label,
     zone: itemZone,
     kind: avatarItemKind(label, itemZone),
-    // On a fresh recommendation the whole suggested outfit is already on.
-    // Keep an explicit toggle choice if the user has changed it before.
-    worn: previousWorn.get(label.toLowerCase()) ?? true,
+    // Every wardrobe slot starts empty. Weather recommendations are shown
+    // separately so users can try garments one at a time.
+    worn: previousWorn.get(label.toLowerCase()) ?? false,
   }));
   if (!parsedItems.some((item) => item.kind === 'underwear')) {
     parsedItems.unshift({
       label: 'Трусы',
       zone: 'low',
       kind: 'underwear',
-      worn: previousWorn.get('трусы') ?? true,
+      worn: previousWorn.get('трусы') ?? false,
     });
   }
   state.avatarItems = parsedItems;
@@ -164,7 +164,7 @@ function renderAvatarWardrobe(outfitText) {
 function avatarItemIcon(item) {
   if (item.kind === 'thermalTop' || item.kind === 'thermalBottom') return '◒';
   if (item.kind === 'tee' || item.kind === 'shortShirt') return '👕';
-  if (item.kind === 'shirt') return '▤';
+  if (item.kind === 'shirt' || item.kind === 'longShirt') return '▤';
   if (item.kind === 'sweatshirt' || item.kind === 'hoodie' || /Jacket$/.test(item.kind)) return '🧥';
   if (item.kind === 'underwear') return '🩲';
   if (['jeans', 'thinJeans', 'thickJeans', 'sportsPants', 'shorts'].includes(item.kind)) return '👖';
@@ -182,7 +182,7 @@ function avatarItemIcon(item) {
 function avatarItemShortName(item) {
   const names = {
     underwear: 'Трусы', thermalTop: 'Термоверх', thermalBottom: 'Термониз', tee: 'Футболка',
-    shortShirt: 'Рубашка', shirt: 'Рубашка', sweatshirt: 'Свитшот',
+    shortShirt: 'Короткая рубашка', longShirt: 'Длинная рубашка', shirt: 'Рубашка', sweatshirt: 'Свитшот',
     hoodie: 'Худи', lightJacket: 'Лёгкая куртка', midJacket: 'Пуховик', winterJacket: 'Зимняя куртка',
     jeans: 'Джинсы', thinJeans: 'Тонкие джинсы', thickJeans: 'Толстые джинсы', sportsPants: 'Спорт. штаны', shorts: 'Шорты',
     shortSocks: 'Короткие носки', longSocks: 'Длинные носки', cap: 'Кепка', thinHat: 'Тонкая шапка', thickHat: 'Толстая шапка',
@@ -248,6 +248,29 @@ async function loadClothingTable() {
       state.rules.push(record);
     }
   }
+}
+
+function allWardrobeItems() {
+  const entries = [
+    ['Трусы', 'low'], ['Термобельё низ', 'low'], ['Спортивные штаны', 'low'],
+    ['Тонкие джинсы', 'low'], ['Толстые джинсы', 'low'], ['Шорты', 'low'],
+    ['Термобельё верх', 'top'], ['Футболка', 'top'], ['Рубашка с коротким рукавом', 'top'],
+    ['Рубашка с длинным рукавом', 'top'], ['Свитшот', 'top'], ['Кофта/худи', 'top'],
+    ['Длинные носки', 'low'], ['Короткие носки', 'low'], ['Кроссовки', 'low'],
+    ['Непромокаемые кроссовки', 'low'], ['Сапоги', 'low'], ['Кепка', 'top'],
+    ['Снуд', 'top'], ['Тонкая шапка', 'top'], ['Толстая шапка', 'top'],
+    ['Тонкие перчатки', 'top'], ['Толстые перчатки', 'top'], ['Летняя куртка', 'top'],
+    ['Весенне-осенняя куртка', 'top'], ['Зимняя куртка', 'top'], ['Шипы', 'low'],
+  ];
+  return entries.map(([label, zone]) => ({ label, zone, kind: avatarItemKind(label, zone), worn: false }));
+}
+
+function renderAllAvatarWardrobe() {
+  const lowerKinds = new Set(['underwear', 'thermalBottom', 'sportsPants', 'jeans', 'thinJeans', 'thickJeans', 'shorts', 'shortSocks', 'longSocks', 'shoes', 'waterproofShoes', 'boots', 'spikes']);
+  const items = allWardrobeItems();
+  const lower = items.filter((item) => lowerKinds.has(item.kind)).map((item) => `низ: ${item.label}`);
+  const upper = items.filter((item) => !lowerKinds.has(item.kind)).map((item) => `верх: ${item.label}`);
+  renderAvatarWardrobe([...lower, ...upper].join('; '));
 }
 
 function getRule(category, conditionPart) {
@@ -457,7 +480,6 @@ function renderRecommendation() {
   if (weather.demo) notes.push('Сейчас включён демонстрационный пример. Нажми «Определить местоположение», чтобы запросить реальную погоду.');
   ui.outdoor.hidden = notes.length === 0;
   ui.outdoor.textContent = notes.join(' ');
-  renderAvatarWardrobe(outfitText);
 }
 
 async function loadWeather(latitude, longitude, placeLabel = '') {
@@ -655,8 +677,7 @@ async function startApp() {
   try {
     await loadClothingTable();
     const preview = new URLSearchParams(location.search).get('preview') === '1';
-    const defaultOutfit = state.outfits.get(20)?.комплект_пешком_полный;
-    if (defaultOutfit) renderAvatarWardrobe(defaultOutfit);
+    renderAllAvatarWardrobe();
     if (preview) {
       document.documentElement.classList.add('phone-preview');
       activateDemoPreview();
@@ -677,7 +698,15 @@ async function startApp() {
     showStatus('Таблица одежды не загрузилась. Перезагрузи приложение.', true);
   }
   if ('serviceWorker' in navigator && window.isSecureContext) {
-    navigator.serviceWorker.register('./service-worker.js?v=25').catch(() => {});
+    let updateReloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (updateReloaded) return;
+      updateReloaded = true;
+      location.reload();
+    });
+    navigator.serviceWorker.register('./service-worker.js?v=40', { updateViaCache: 'none' })
+      .then((registration) => registration.update().catch(() => {}))
+      .catch(() => {});
   }
 }
 

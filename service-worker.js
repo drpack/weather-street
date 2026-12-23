@@ -1,12 +1,12 @@
-const CACHE_NAME = 'weather-street-v36-underwear-seam';
+const CACHE_NAME = 'weather-street-v40-m-tall-wardrobe';
 const APP_FILES = [
   './',
   './index.html',
-  './styles.css?v=23',
-  './avatar3d.js?v=35',
+  './styles.css?v=25',
+  './avatar3d.js?v=37',
   './vendor/three/three.min.js',
   './vendor/three/GLTFLoader.js',
-  './app.js?v=23',
+  './app.js?v=25',
   './manifest.webmanifest',
   './assets/icon.svg',
   './assets/icon-192.png',
@@ -27,12 +27,19 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (event.request.method !== 'GET' || url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
-  event.respondWith(fetch(event.request).then((response) => {
-    if (response.ok) {
-      const copy = response.clone();
-      caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+  const isAppShell = event.request.mode === 'navigate' || /\.(html|js|css|csv|webmanifest)$/i.test(url.pathname);
+  const request = isAppShell ? new Request(event.request, { cache: 'no-store' }) : event.request;
+  event.respondWith((async () => {
+    try {
+      const response = await fetch(request);
+      if (response.ok) {
+        const cache = await caches.open(CACHE_NAME);
+        await cache.put(event.request, response.clone());
+      }
+      return response;
+    } catch {
+      return (await caches.match(event.request)) || Response.error();
     }
-    return response;
-  }).catch(async () => (await caches.match(event.request)) || Response.error()));
+  })());
 });
 

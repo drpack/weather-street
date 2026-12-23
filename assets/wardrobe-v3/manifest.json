@@ -8,11 +8,23 @@
   },
   "fit": {
     "source": "assets/avatar-meshy-modular.glb",
-    "processing": "reused source garment topology, UVs, vertex coordinates, node transforms, and fit positions; only Meshy material textures were retained"
+    "processing": "reused source garment topology, UVs, vertex coordinates, node transforms, and fit positions; only Meshy material textures were retained",
+    "targetAvatar": {
+      "heightMeters": 1.95,
+      "weightKg": 82,
+      "approvedModelSha256": "FCCE27580ABD4D9AC129D2CDA11FA587AEDC1A4811862318F878FAB34A9B8588",
+      "oldNavyClothingSizes": {
+        "tallGarments": "M Tall",
+        "shorts": "M",
+        "underwear": "M"
+      },
+      "shortsReference": "Old Navy-inspired short cotton jogger shorts with a 5-inch regular inseam, size M"
+    },
+    "silhouetteCheck": "The modular garment source and approved avatar share a 1.95 m coordinate system. Sampled body width and depth at 10 cm height intervals differ by at most about 3 mm."
   },
   "underwear": {
     "source": "part of the approved base avatar",
-    "onToggleOff": "recolor boxer-area texture to sampled skin tone and display a small leaf overlay"
+    "onToggleOff": "recolor the boxer area to sampled skin tone; add no leaf or other cover geometry"
   },
   "oldNavyReferences": [
     "https://oldnavy.gap.com/browse/product.do?pid=872102022",
