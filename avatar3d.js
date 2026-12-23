@@ -23,7 +23,7 @@
 
     const loader = new THREE.GLTFLoader();
     const wearables = new Map();
-      const state = { root: new THREE.Group(), bones: {}, rotation: 0, startX: 0, startRotation: 0, dragging: false, baseLoaded: false, wardrobeLoads: 0, underwearWorn: true, underwearMaterials: [], underwearLeaf: null, underwearVein: null, footMeshes: [] };
+      const state = { root: new THREE.Group(), bones: {}, rotation: 0, startX: 0, startRotation: 0, dragging: false, baseLoaded: false, wardrobeLoads: 0, underwearWorn: true, underwearMaterials: [], underwearBlend: null, underwearLeaf: null, underwearVein: null, footMeshes: [] };
     let baseBounds = null;
     const aliases = { shirt: 'longShirt', pants: 'sportsPants', jacket: 'midJacket' };
     const wearableKinds = ['thermalBottom', 'thermalTop', 'waterproofShoes', 'shortShirt', 'longShirt', 'sweatshirt', 'lightJacket', 'midJacket', 'winterJacket', 'thinJeans', 'thickJeans', 'sportsPants', 'shortSocks', 'longSocks', 'thinGloves', 'thickGloves', 'thinHat', 'thickHat', 'underwear', 'shorts', 'shoes', 'boots', 'tee', 'jeans', 'hoodie', 'cap', 'scarf', 'spikes'];
@@ -109,11 +109,12 @@
       // The skin-tone overlay is only for the underwear-off view. Outer
       // bottoms must stay in front and must never be covered by that overlay.
       const showSkinTone = !hasOuterBottom && !state.underwearWorn;
-      updateUnderwearCover(showSkinTone, showSkinTone);
+      updateUnderwearCover(showSkinTone, showSkinTone, hasOuterBottom);
     }
 
-    function updateUnderwearCover(showSkinColor, showLeaf = showSkinColor) {
+    function updateUnderwearCover(showSkinColor, showLeaf = showSkinColor, blendUnderShorts = false) {
       for (const entry of state.underwearMaterials) entry.mesh.visible = showSkinColor;
+      if (state.underwearBlend) state.underwearBlend.visible = blendUnderShorts;
       if (state.underwearLeaf) state.underwearLeaf.visible = showLeaf;
       if (state.underwearVein) state.underwearVein.visible = showLeaf;
     }
@@ -251,6 +252,9 @@
       const overlayPositions = [];
       const overlayNormals = [];
       const overlayUvs = [];
+      const seamPositions = [];
+      const seamNormals = [];
+      const seamUvs = [];
       const normalAttribute = geometry.attributes.normal;
       const samples = [
         [1 / 3, 1 / 3, 1 / 3], [0.6, 0.2, 0.2], [0.2, 0.6, 0.2], [0.2, 0.2, 0.6],
@@ -280,9 +284,19 @@
           const nx = normalAttribute ? normalAttribute.getX(id) : 0;
           const ny = normalAttribute ? normalAttribute.getY(id) : 0;
           const nz = normalAttribute ? normalAttribute.getZ(id) : 1;
-          overlayPositions.push(position.getX(id) + nx * 0.0008, position.getY(id) + ny * 0.0008, position.getZ(id) + nz * 0.0008);
+          const x = position.getX(id), y = position.getY(id), z = position.getZ(id);
+          const px = x + nx * 0.0008, py = y + ny * 0.0008, pz = z + nz * 0.0008;
+          overlayPositions.push(px, py, pz);
           overlayNormals.push(nx, ny, nz);
           overlayUvs.push(uv.getX(id), uv.getY(id));
+          // A separate tiny underlay masks only the small center fabric spot
+          // that can peek through the shorts seam. It stays behind the shorts
+          // under normal depth testing and never recolours the full boxer area.
+          if (centerY >= 0.85 && centerY <= 0.95 && Math.abs(centerX) <= 0.07) {
+            seamPositions.push(px, py, pz);
+            seamNormals.push(nx, ny, nz);
+            seamUvs.push(uv.getX(id), uv.getY(id));
+          }
         }
       }
       if (!overlayPositions.length) return;
@@ -296,6 +310,17 @@
       skinOverlay.visible = false;
       bodyMesh.parent.add(skinOverlay);
       state.underwearMaterials.push({ mesh: skinOverlay });
+      if (seamPositions.length) {
+        const seamGeometry = new THREE.BufferGeometry();
+        seamGeometry.setAttribute('position', new THREE.Float32BufferAttribute(seamPositions, 3));
+        seamGeometry.setAttribute('normal', new THREE.Float32BufferAttribute(seamNormals, 3));
+        seamGeometry.setAttribute('uv', new THREE.Float32BufferAttribute(seamUvs, 2));
+        const seamOverlay = new THREE.Mesh(seamGeometry, overlayMaterial);
+        seamOverlay.renderOrder = 8;
+        seamOverlay.visible = false;
+        bodyMesh.parent.add(seamOverlay);
+        state.underwearBlend = seamOverlay;
+      }
 
       const leaf = new THREE.Shape();
       leaf.moveTo(0, -0.105);
