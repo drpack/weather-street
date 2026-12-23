@@ -1,12 +1,12 @@
-const CACHE_NAME = 'weather-street-v19-mesh-best-base';
+const CACHE_NAME = 'weather-street-v20-mesh-best-base';
 const APP_FILES = [
   './',
   './index.html',
   './styles.css',
-  './avatar3d.js',
+  './avatar3d.js?v=20',
   './vendor/three/three.min.js',
   './vendor/three/GLTFLoader.js',
-  './app.js',
+  './app.js?v=20',
   './manifest.webmanifest',
   './assets/icon.svg',
   './assets/icon-192.png',
