@@ -97,13 +97,15 @@
       if (hasJeans) {
         for (const object of wearables.get('sportsPants') || []) object.visible = false;
       }
-      updateUnderwearCover(!hasOuterBottom && !state.underwearWorn);
+      // Tint the embedded boxer area while any outer bottoms are on, too. That
+      // prevents dark fabric pixels from peeking through tiny garment seams.
+      updateUnderwearCover(hasOuterBottom || !state.underwearWorn, !hasOuterBottom && !state.underwearWorn);
     }
 
-    function updateUnderwearCover(showSkinColor) {
+    function updateUnderwearCover(showSkinColor, showLeaf = showSkinColor) {
       for (const entry of state.underwearMaterials) entry.mesh.material = showSkinColor ? entry.skin : entry.original;
-      if (state.underwearLeaf) state.underwearLeaf.visible = showSkinColor;
-      if (state.underwearVein) state.underwearVein.visible = showSkinColor;
+      if (state.underwearLeaf) state.underwearLeaf.visible = showLeaf;
+      if (state.underwearVein) state.underwearVein.visible = showLeaf;
     }
 
     function makeSkinColorUnderwearOverlay(bodyMesh) {
