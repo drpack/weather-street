@@ -374,10 +374,10 @@
     });
 
     const wardrobeUrls = options.wardrobeUrls || (options.wardrobeUrl ? [options.wardrobeUrl] : [
-      './assets/wardrobe-v3/tops-v3.glb?v=3',
-      './assets/wardrobe-v3/outerwear-v3.glb?v=3',
-      './assets/wardrobe-v3/bottoms-v3.glb?v=3',
-      './assets/wardrobe-v3/accessories-v3.glb?v=3',
+      './assets/wardrobe-v4/tops-v4.glb?v=42',
+      './assets/wardrobe-v4/outerwear-v4.glb?v=42',
+      './assets/wardrobe-v4/bottoms-v4.glb?v=42',
+      './assets/wardrobe-v4/accessories-v4.glb?v=42',
     ]);
     wardrobeUrls.forEach((wardrobeUrl) => loader.load(wardrobeUrl, (gltf) => {
       const wardrobeRoot = gltf.scene;
@@ -449,4 +449,3 @@
 
   window.WeatherStreetAvatar = { create };
 })();
-

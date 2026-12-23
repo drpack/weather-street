@@ -168,4 +168,3 @@ html.phone-preview .avatar-stage { height: 620px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
-

@@ -1,12 +1,12 @@
-const CACHE_NAME = 'weather-street-v41-underwear-toggle';
+const CACHE_NAME = 'weather-street-v43-mtall-fit';
 const APP_FILES = [
   './',
   './index.html',
-  './styles.css?v=25',
-  './avatar3d.js?v=38',
+  './styles.css?v=27',
+  './avatar3d.js?v=40',
   './vendor/three/three.min.js',
   './vendor/three/GLTFLoader.js',
-  './app.js?v=25',
+  './app.js?v=27',
   './manifest.webmanifest',
   './assets/icon.svg',
   './assets/icon-192.png',
@@ -42,4 +42,3 @@ self.addEventListener('fetch', (event) => {
     }
   })());
 });
-

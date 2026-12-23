@@ -42,10 +42,10 @@ checked against this exact baseline before updating the published page.
 - The underwear toggle overlays skin tone over the boxer area when switched off.
   No leaf or other cover object is added, and the approved avatar file is untouched.
 
-## Meshy wardrobe v3
+## Previous Meshy wardrobe v3
 
-- The main page now points at `assets/wardrobe-v3/*.glb`. The original `best_version`
-  avatar above is still the base and its file hash is unchanged.
+- The main page previously pointed at `assets/wardrobe-v3/*.glb`. The original
+  `best_version` avatar above remained the base and its file hash was unchanged.
 - Meshy generated a separate texture for every item. The task IDs, prompts, reference
   links, texture resolutions, and GLB SHA-256 values are in
   `assets/wardrobe-v3/manifest.json`.
@@ -60,9 +60,22 @@ checked against this exact baseline before updating the published page.
   in the GitHub Pages workflow. The site source continues to keep the underwear toggle
   separate: when switched off, only the boxer area is recolored to sampled skin tone.
 
+## Meshy wardrobe v4 fit pass
+
+- The main page points at `assets/wardrobe-v4/*.glb`; the approved avatar remains
+  byte-for-byte unchanged with the SHA-256 above.
+- Meshy-textured tops, outerwear, and bottoms were reprojected to the approved
+  avatar with an 8 mm target clearance. The short hem was corrected to a 5 in
+  (0.127 m) inseam, size M, based on the avatar's measured crotch plane.
+- Tall garments use M Tall. Shorts and the built-in underwear use M. The shorts
+  reference remains Old Navy's cotton-rich 5 in style.
+- Accessories reuse the v3 geometry because the fit pass distorted the simple
+  hat, glove, sock, and shoe shapes. Their item slots remain visible and start off.
+- `assets/wardrobe-v4/parts.json` and `chunks/` reconstruct the four GLBs used by
+  GitHub Pages. The v3 assets remain intact as rollback material.
+
 ## Older source, not the approved best version
 
 `assets/avatar-meshy-82kg-rigged.glb` came from task
 `01a29d56-1d8f-776a-8083-1f6fe20dadec`; it is not the user's selected `best_version`.
 Do not substitute it for the fallback.
-
