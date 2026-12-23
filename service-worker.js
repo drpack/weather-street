@@ -1,9 +1,9 @@
-const CACHE_NAME = 'weather-street-v40-m-tall-wardrobe';
+const CACHE_NAME = 'weather-street-v41-underwear-toggle';
 const APP_FILES = [
   './',
   './index.html',
   './styles.css?v=25',
-  './avatar3d.js?v=37',
+  './avatar3d.js?v=38',
   './vendor/three/three.min.js',
   './vendor/three/GLTFLoader.js',
   './app.js?v=25',
