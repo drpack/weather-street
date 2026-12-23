@@ -23,7 +23,7 @@
 
     const loader = new THREE.GLTFLoader();
     const wearables = new Map();
-      const state = { root: new THREE.Group(), bones: {}, rotation: 0, active: null, startX: 0, startRotation: 0, dragging: false, baseLoaded: false, wardrobeLoads: 0, underwearWorn: true, underwearMaterials: [], underwearLeaf: null, underwearVein: null, footMeshes: [] };
+      const state = { root: new THREE.Group(), bones: {}, rotation: 0, startX: 0, startRotation: 0, dragging: false, baseLoaded: false, wardrobeLoads: 0, underwearWorn: true, underwearMaterials: [], underwearLeaf: null, underwearVein: null, footMeshes: [], shortsPatches: [] };
     let baseBounds = null;
     const aliases = { shirt: 'longShirt', pants: 'sportsPants', jacket: 'midJacket' };
     const wearableKinds = ['thermalBottom', 'thermalTop', 'waterproofShoes', 'shortShirt', 'longShirt', 'sweatshirt', 'lightJacket', 'midJacket', 'winterJacket', 'thinJeans', 'thickJeans', 'sportsPants', 'shortSocks', 'longSocks', 'thinGloves', 'thickGloves', 'thinHat', 'thickHat', 'underwear', 'shorts', 'shoes', 'boots', 'tee', 'jeans', 'hoodie', 'cap', 'scarf', 'spikes'];
@@ -106,6 +106,8 @@
       const hasFootwear = ['shoes', 'waterproofShoes', 'boots'].some((kind) =>
         list.some((item) => item.worn && (aliases[item.kind] || item.kind) === kind));
       for (const feet of state.footMeshes) feet.visible = !hasFootwear;
+      const hasShorts = list.some((item) => item.worn && (aliases[item.kind] || item.kind) === 'shorts');
+      for (const patch of state.shortsPatches) patch.visible = hasShorts;
       // The skin-tone overlay is only for the underwear-off view. Outer
       // bottoms must stay in front and must never be covered by that overlay.
       const showSkinTone = !hasOuterBottom && !state.underwearWorn;
@@ -346,6 +348,27 @@
       state.footMeshes.push(footMesh);
     }
 
+    function createShortsCrotchCover() {
+      if (state.shortsPatches.length) return;
+      // The short mesh has a small opening at the front and back crotch. A
+      // narrow denim gusset hides the dark base-model boxer texture there.
+      const shape = new THREE.Shape();
+      shape.moveTo(0, -0.042);
+      shape.bezierCurveTo(-0.027, -0.015, -0.032, 0.022, -0.027, 0.039);
+      shape.bezierCurveTo(-0.015, 0.050, 0.015, 0.050, 0.027, 0.039);
+      shape.bezierCurveTo(0.032, 0.022, 0.027, -0.015, 0, -0.042);
+      const geometry = new THREE.ShapeGeometry(shape, 16);
+      const material = new THREE.MeshStandardMaterial({ color: 0x263e62, roughness: 0.94, metalness: 0, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3 });
+      for (const z of [0.154, -0.154]) {
+        const patch = new THREE.Mesh(geometry, material);
+        patch.position.set(0, 0.885, z);
+        patch.renderOrder = 7;
+        patch.visible = false;
+        state.root.add(patch);
+        state.shortsPatches.push(patch);
+      }
+    }
+
     scene.add(state.root);
 
     loader.load(options.modelUrl || './assets/avatar-meshy-best-version.glb?v=3', (gltf) => {
@@ -386,6 +409,7 @@
         if (kind) {
           object.visible = false;
           addWearable(kind, object);
+          if (kind === 'shorts') createShortsCrotchCover();
         } else if (isDuplicateBodyOrHair(object.name)) {
           // The exact best-version mesh supplies the body, glasses, and hair.
           object.visible = false;
