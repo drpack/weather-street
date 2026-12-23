@@ -27,6 +27,7 @@
     const wearables = new Map();
     const state = { root: new THREE.Group(), bones: {}, jacketUnderlayMaterials: [], footwearUnderlayMaterials: [], rotation: 0, active: null, startY: 0, startRotation: 0, dragging: false, baseLoaded: false, wardrobeLoaded: false };
     const aliases = { shirt: 'longShirt', pants: 'sportsPants', jacket: 'midJacket' };
+    const wearableKinds = ['thermalBottom', 'thermalTop', 'waterproofShoes', 'shortShirt', 'longShirt', 'sweatshirt', 'lightJacket', 'midJacket', 'winterJacket', 'thinJeans', 'thickJeans', 'sportsPants', 'shortSocks', 'longSocks', 'thinGloves', 'thickGloves', 'thinHat', 'thickHat', 'underwear', 'shorts', 'shoes', 'boots', 'tee', 'jeans', 'hoodie', 'cap', 'scarf', 'spikes'];
     const debugAvatar = new URLSearchParams(window.location.search).get('debugAvatar') === '1';
 
     function updateDebugState() {
@@ -53,10 +54,23 @@
       wearables.get(kind).add(object);
     }
 
+    function getWearableKind(name) {
+      const normalized = String(name || '').replace(/[^a-z0-9]/gi, '');
+      const match = normalized.match(/^Avatar(?:Top|Bottom|Footwear|Slot)(.+)$/i);
+      if (!match) return null;
+      const suffix = match[1].toLowerCase();
+      return wearableKinds.find((kind) => suffix.startsWith(kind.toLowerCase())) || null;
+    }
+
+    function isDuplicateBodyOrHair(name) {
+      const normalized = String(name || '').replace(/[^a-z0-9]/gi, '');
+      return /^Avatar(?:Body|Hair)/i.test(normalized);
+    }
+
     function hasWearableAncestor(object) {
       let parent = object.parent;
       while (parent) {
-        if (/^Avatar\.(top|bottom|footwear|slot)\./.test(parent.name)) return true;
+        if (getWearableKind(parent.name)) return true;
         parent = parent.parent;
       }
       return false;
@@ -136,14 +150,14 @@
         // GLTFLoader can represent a named glTF node as a Group with a mesh
         // below it. Match the node before filtering for meshes so a wardrobe
         // slot hides the complete garment in either representation.
-        const match = object.name.match(/^Avatar\.(top|bottom|footwear|slot)\.([^\.]+)/);
-        if (match) {
+        const kind = getWearableKind(object.name);
+        if (kind) {
           object.visible = false;
-          addWearable(match[2], object);
-        } else if (object.isMesh && /^Avatar\.(Body|Hair)(\.|$)/.test(object.name)) {
+          addWearable(kind, object);
+        } else if (isDuplicateBodyOrHair(object.name)) {
           // The exact best-version mesh supplies the body, glasses, and hair.
           object.visible = false;
-        } else if (object.isMesh && !/Avatar\.(Body|Hair)/.test(object.name)) {
+        } else if (object.isMesh) {
           // Keep meshes under a wearable parent visible when that slot is
           // enabled. The old blanket hide left several garment child meshes
           // invisible even after their parent slot was turned on.
