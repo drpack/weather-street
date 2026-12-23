@@ -196,7 +196,7 @@
       texture.flipY = baseMap.flipY;
       texture.encoding = THREE.sRGBEncoding;
       texture.needsUpdate = true;
-      const overlayMaterial = new THREE.MeshStandardMaterial({ map: texture, transparent: true, alphaTest: 0.01, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, roughness: 0.88, metalness: 0, side: THREE.DoubleSide });
+      const overlayMaterial = new THREE.MeshStandardMaterial({ map: texture, transparent: true, alphaTest: 0.01, depthTest: false, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, roughness: 0.88, metalness: 0, side: THREE.DoubleSide });
       const overlay = bodyMesh.clone();
       // The reference texture and the avatar surface contain the boxer color at
       // the same depth. Give the separate overlay a tiny outward offset so the
