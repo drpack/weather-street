@@ -6,26 +6,25 @@
 
     const stage = canvas.parentElement;
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(29, 1, 0.1, 40);
-    camera.position.set(0, 1.02, 4.25);
-    camera.lookAt(0, 0.98, 0);
+    const camera = new THREE.PerspectiveCamera(32, 1, 0.05, 100);
     const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'low-power' });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.7));
     renderer.outputEncoding = THREE.sRGBEncoding;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.05;
     renderer.setClearColor(0x000000, 0);
-    scene.add(new THREE.HemisphereLight(0xe4f0ff, 0x3c3028, 1.45));
-    const key = new THREE.DirectionalLight(0xffead9, 2.0);
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x777777, 1.8));
+    const key = new THREE.DirectionalLight(0xffffff, 2.1);
     key.position.set(-2.8, 3.8, 3.8);
     scene.add(key);
-    const fill = new THREE.DirectionalLight(0xb9d7ff, 0.8);
+    const fill = new THREE.DirectionalLight(0xffffff, 0.7);
     fill.position.set(3.2, 1.8, 2.4);
     scene.add(fill);
 
     const loader = new THREE.GLTFLoader();
     const wearables = new Map();
-    const state = { root: new THREE.Group(), bones: {}, jacketUnderlayMaterials: [], footwearUnderlayMaterials: [], rotation: 0, active: null, startY: 0, startRotation: 0, dragging: false, baseLoaded: false, wardrobeLoaded: false };
+    const state = { root: new THREE.Group(), bones: {}, jacketUnderlayMaterials: [], footwearUnderlayMaterials: [], rotation: 0, active: null, startX: 0, startRotation: 0, dragging: false, baseLoaded: false, wardrobeLoaded: false };
+    let baseBounds = null;
     const aliases = { shirt: 'longShirt', pants: 'sportsPants', jacket: 'midJacket' };
     const wearableKinds = ['thermalBottom', 'thermalTop', 'waterproofShoes', 'shortShirt', 'longShirt', 'sweatshirt', 'lightJacket', 'midJacket', 'winterJacket', 'thinJeans', 'thickJeans', 'sportsPants', 'shortSocks', 'longSocks', 'thinGloves', 'thickGloves', 'thinHat', 'thickHat', 'underwear', 'shorts', 'shoes', 'boots', 'tee', 'jeans', 'hoodie', 'cap', 'scarf', 'spikes'];
 
@@ -33,9 +32,21 @@
       const width = Math.max(1, stage.clientWidth);
       const height = Math.max(1, stage.clientHeight);
       camera.aspect = width / height;
-      camera.fov = width < 410 ? 28 : 30;
+      camera.fov = 32;
       camera.updateProjectionMatrix();
       renderer.setSize(width, height, false);
+      fitCamera();
+    }
+
+    function fitCamera() {
+      if (!baseBounds) return;
+      const size = baseBounds.getSize(new THREE.Vector3());
+      const center = baseBounds.getCenter(new THREE.Vector3());
+      const verticalDistance = size.y * 0.52 / Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5));
+      const horizontalDistance = size.x * 0.65 / (Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5)) * camera.aspect);
+      const distance = Math.max(1, verticalDistance, horizontalDistance);
+      camera.position.set(center.x, center.y, center.z + distance);
+      camera.lookAt(center);
     }
 
     function addWearable(kind, object) {
@@ -119,6 +130,7 @@
       // Keep the accepted Meshy reference as the visible base. It is a single
       // intact mesh in boxer briefs, so the character and likeness stay exact.
       state.root.add(gltf.scene);
+      baseBounds = new THREE.Box3().setFromObject(gltf.scene);
       state.root.rotation.y = state.rotation;
       state.baseLoaded = true;
       canvas.hidden = false;
@@ -184,18 +196,20 @@
     else window.addEventListener('resize', resize);
 
     canvas.addEventListener('pointerdown', (event) => {
+      event.preventDefault();
       state.dragging = true;
-      state.startY = event.clientX;
+      state.startX = event.clientX;
       state.startRotation = state.rotation;
       canvas.setPointerCapture(event.pointerId);
     });
     canvas.addEventListener('pointermove', (event) => {
       if (!state.dragging) return;
-      state.rotation = state.startRotation + (event.clientX - state.startY) * 0.012;
+      state.rotation = state.startRotation + (event.clientX - state.startX) * 0.012;
     });
     const endDrag = () => { state.dragging = false; };
     canvas.addEventListener('pointerup', endDrag);
     canvas.addEventListener('pointercancel', endDrag);
+    canvas.addEventListener('lostpointercapture', endDrag);
 
     return { setItems(items) { state.active = items; applyItems(items); } };
   }
