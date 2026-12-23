@@ -112,7 +112,7 @@ function renderAvatarWardrobe(outfitText) {
     zone: itemZone,
     kind: avatarItemKind(label, itemZone),
     worn: previousWorn.get(label.toLowerCase()) ?? false,
-  }));
+  })).filter((item) => item.kind !== 'underwear'); // Best-version base mesh already includes boxer briefs.
 
   ui.avatarSlotsLeft.replaceChildren();
   ui.avatarSlotsRight.replaceChildren();
@@ -668,3 +668,4 @@ async function startApp() {
 }
 
 startApp();
+

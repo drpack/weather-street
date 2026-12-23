@@ -1,28 +1,35 @@
 # Character model baseline
 
-## Keep this original Meshy source unchanged
+## Approved fallback: Meshy `best_version`
 
-- Source: `assets/avatar-meshy-82kg-rigged.glb`
-- Source preview: `assets/avatar-meshy-82kg-preview.png`
-- Meshy rigging task: `01a29d56-1d8f-776a-8083-1f6fe20dadec`
-- Meshy source task: `01a29d53-74b0-73f7-a637-2ca8f4542ad1`
-- Intended scale: 1.95 m; user's stated weight: 82 kg.
-- Recognizable details retained: face, glasses, brown hair, relaxed arms.
+Keep this exact model unchanged as the rollback point.
 
-This is the best likeness source. Do not replace it with
-`assets/avatar-meshy-basesuit-rigged.glb`; that alternative has a worse likeness.
+- Meshy task ID: `01a29d54-7a0b-7507-acfa-37b8fe158d4d`
+- Meshy task type: `retexture` (SUCCEEDED)
+- Original downloaded GLB: `assets/avatar-meshy-best-version.glb`
+- File size: 40,395,640 bytes
+- SHA-256: `FCCE27580ABD4D9AC129D2CDA11FA587AEDC1A4811862318F878FAB34A9B8588`
+- Meshy dimensions: 0.53956 × 1.95000 × 0.30292 m
+- Mesh density recorded for this version: about 30,000 faces and 19,100 vertices
+- User approved the visible likeness and asked to preserve this as the fallback.
+- Verified published page: https://drpack.github.io/weather-street/model/
+- Published fallback commit: `d952fa116bf27ffbe34fa1b4b08c4753322d4c07`
 
-## Current app build
+Do not replace this file or task. Any trial edit must be saved separately and visually
+checked against this exact baseline before updating the published page.
 
-- App model: `assets/avatar-meshy-modular.glb`
-- It is derived from the source above. Wardrobe pieces are separate GLB objects and
-  default to hidden. The face and neck retain the Meshy source texture; body polygons
-  use a skin material so old clothing colors do not show when slots are empty.
-- Body-only and clothed renders are in `.tools/verify-naked-clean.png` and
-  `.tools/verify-worn-slots-clean.png`.
-- The source mesh still has shallow creases around the pelvis and thighs. Meshy refused
-  a new bare-body generation, so this build preserves the known face and removes the
-  baked clothing colors locally. Do not replace the source while addressing those creases.
+## Main page clothing trial
 
-When rebuilding wardrobe meshes, start from the original rigged source above, then
-inspect the body-only render and a worn-outfit render before publishing.
+- The main page uses the exact same `assets/avatar-meshy-best-version.glb` as its
+  visible base. The accepted GLB remains unchanged, with the SHA-256 listed above.
+- The modular GLB is loaded only to supply separate wardrobe meshes. Its duplicate
+  body and hair stay hidden; the reference model's boxer briefs remain on.
+- Keep `model/index.html` as the direct rollback and comparison view at
+  `/model/?v=mesh-best`.
+
+## Older source, not the approved best version
+
+`assets/avatar-meshy-82kg-rigged.glb` came from task
+`01a29d56-1d8f-776a-8083-1f6fe20dadec`; it is not the user's selected `best_version`.
+Do not substitute it for the fallback.
+

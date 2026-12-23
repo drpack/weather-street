@@ -25,7 +25,7 @@
 
     const loader = new THREE.GLTFLoader();
     const wearables = new Map();
-    const state = { root: null, bones: {}, jacketUnderlayMaterials: [], footwearUnderlayMaterials: [], rotation: 0, active: null, startY: 0, startRotation: 0, dragging: false };
+    const state = { root: new THREE.Group(), bones: {}, jacketUnderlayMaterials: [], footwearUnderlayMaterials: [], rotation: 0, active: null, startY: 0, startRotation: 0, dragging: false };
     const aliases = { shirt: 'longShirt', pants: 'sportsPants', jacket: 'midJacket' };
 
     function resize() {
@@ -40,6 +40,15 @@
     function addWearable(kind, object) {
       if (!wearables.has(kind)) wearables.set(kind, new Set());
       wearables.get(kind).add(object);
+    }
+
+    function hasWearableAncestor(object) {
+      let parent = object.parent;
+      while (parent) {
+        if (/^Avatar\.(top|bottom|footwear|slot)\./.test(parent.name)) return true;
+        parent = parent.parent;
+      }
+      return false;
     }
 
     function applyItems(items) {
@@ -90,10 +99,24 @@
       }
     }
 
-    loader.load(options.modelUrl || './assets/avatar-meshy-modular.glb?v=18', (gltf) => {
-      state.root = gltf.scene;
+    scene.add(state.root);
+
+    loader.load(options.modelUrl || './assets/avatar-meshy-best-version.glb?v=3', (gltf) => {
+      // Keep the accepted Meshy reference as the visible base. It is a single
+      // intact mesh in boxer briefs, so the character and likeness stay exact.
+      state.root.add(gltf.scene);
       state.root.rotation.y = state.rotation;
-      state.root.traverse((object) => {
+      canvas.hidden = false;
+      fallback.hidden = true;
+      resize();
+    }, undefined, () => {
+      canvas.hidden = true;
+      fallback.hidden = false;
+    });
+
+    loader.load(options.wardrobeUrl || './assets/avatar-meshy-modular.glb?v=19', (gltf) => {
+      const wardrobeRoot = gltf.scene;
+      wardrobeRoot.traverse((object) => {
         // GLTFLoader can represent a named glTF node as a Group with a mesh
         // below it. Match the node before filtering for meshes so a wardrobe
         // slot hides the complete garment in either representation.
@@ -101,11 +124,14 @@
         if (match) {
           object.visible = false;
           addWearable(match[2], object);
-        } else if (object.isMesh && !/Avatar\.(Body|Hair)/.test(object.name)) {
-          // Hide orphan meshes from the source/import templates as well. A
-          // model node without a wardrobe prefix must never show up outside a
-          // slot and make the avatar look dressed while every slot is empty.
+        } else if (object.isMesh && /^Avatar\.(Body|Hair)(\.|$)/.test(object.name)) {
+          // The exact best-version mesh supplies the body, glasses, and hair.
           object.visible = false;
+        } else if (object.isMesh && !/Avatar\.(Body|Hair)/.test(object.name)) {
+          // Keep meshes under a wearable parent visible when that slot is
+          // enabled. The old blanket hide left several garment child meshes
+          // invisible even after their parent slot was turned on.
+          if (!hasWearableAncestor(object)) object.visible = false;
         }
         if (object.isBone && object.name.includes('mixamorig:')) {
           const shortName = object.name.split(':').pop();
@@ -120,15 +146,9 @@
           }
         }
       });
-      scene.add(state.root);
+      state.root.add(wardrobeRoot);
       applyItems(state.active || []);
-      canvas.hidden = false;
-      fallback.hidden = true;
-      resize();
-    }, undefined, () => {
-      canvas.hidden = true;
-      fallback.hidden = false;
-    });
+    }, undefined, () => {});
 
     const clock = new THREE.Clock();
     function frame() {
@@ -166,3 +186,4 @@
 
   window.WeatherStreetAvatar = { create };
 })();
+
