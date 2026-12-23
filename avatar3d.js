@@ -23,7 +23,7 @@
 
     const loader = new THREE.GLTFLoader();
     const wearables = new Map();
-      const state = { root: new THREE.Group(), bones: {}, rotation: 0, active: null, startX: 0, startRotation: 0, dragging: false, baseLoaded: false, wardrobeLoads: 0, underwearWorn: true, underwearMaterials: [], underwearLeaf: null, underwearVein: null };
+      const state = { root: new THREE.Group(), bones: {}, rotation: 0, active: null, startX: 0, startRotation: 0, dragging: false, baseLoaded: false, wardrobeLoads: 0, underwearWorn: true, underwearMaterials: [], underwearLeaf: null, underwearVein: null, footMeshes: [] };
     let baseBounds = null;
     const aliases = { shirt: 'longShirt', pants: 'sportsPants', jacket: 'midJacket' };
     const wearableKinds = ['thermalBottom', 'thermalTop', 'waterproofShoes', 'shortShirt', 'longShirt', 'sweatshirt', 'lightJacket', 'midJacket', 'winterJacket', 'thinJeans', 'thickJeans', 'sportsPants', 'shortSocks', 'longSocks', 'thinGloves', 'thickGloves', 'thinHat', 'thickHat', 'underwear', 'shorts', 'shoes', 'boots', 'tee', 'jeans', 'hoodie', 'cap', 'scarf', 'spikes'];
@@ -103,6 +103,9 @@
       if (hasJeans) {
         for (const object of wearables.get('sportsPants') || []) object.visible = false;
       }
+      const hasFootwear = ['shoes', 'waterproofShoes', 'boots'].some((kind) =>
+        list.some((item) => item.worn && (aliases[item.kind] || item.kind) === kind));
+      for (const feet of state.footMeshes) feet.visible = !hasFootwear;
       // Tint the embedded boxer area while any outer bottoms are on, too. That
       // prevents dark fabric pixels from peeking through tiny garment seams.
       updateUnderwearCover(hasOuterBottom || !state.underwearWorn, !hasOuterBottom && !state.underwearWorn);
@@ -318,6 +321,30 @@
       updateUnderwearCover(!state.underwearWorn);
     }
 
+    function separateAvatarFeet(bodyMesh) {
+      const geometry = bodyMesh.geometry;
+      const position = geometry.attributes.position;
+      const index = geometry.index;
+      if (!position || !index) return;
+      const bodyIndices = [];
+      const footIndices = [];
+      for (let triangle = 0; triangle < index.count; triangle += 3) {
+        const ids = [index.getX(triangle), index.getX(triangle + 1), index.getX(triangle + 2)];
+        const centerY = (position.getY(ids[0]) + position.getY(ids[1]) + position.getY(ids[2])) / 3;
+        (centerY < 0.22 ? footIndices : bodyIndices).push(...ids);
+      }
+      if (!footIndices.length || !bodyIndices.length) return;
+      const footMesh = bodyMesh.clone();
+      footMesh.geometry = geometry.clone();
+      footMesh.geometry.setIndex(footIndices);
+      footMesh.name = `${bodyMesh.name || 'AvatarBody'}.feetForFootwear`;
+      footMesh.visible = false;
+      bodyMesh.parent.add(footMesh);
+      bodyMesh.geometry = geometry.clone();
+      bodyMesh.geometry.setIndex(bodyIndices);
+      state.footMeshes.push(footMesh);
+    }
+
     scene.add(state.root);
 
     loader.load(options.modelUrl || './assets/avatar-meshy-best-version.glb?v=3', (gltf) => {
@@ -327,7 +354,12 @@
       baseBounds = new THREE.Box3().setFromObject(gltf.scene);
       state.root.rotation.y = state.rotation;
       state.baseLoaded = true;
-      gltf.scene.traverse((object) => { if (object.isMesh && object.geometry?.attributes?.uv) makeSkinColorUnderwearOverlay(object); });
+      const bodyMeshes = [];
+      gltf.scene.traverse((object) => { if (object.isMesh && object.geometry?.attributes?.uv) bodyMeshes.push(object); });
+      for (const object of bodyMeshes) {
+        separateAvatarFeet(object);
+        makeSkinColorUnderwearOverlay(object);
+      }
       canvas.hidden = false;
       fallback.hidden = true;
       resize();
