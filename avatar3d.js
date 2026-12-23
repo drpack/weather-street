@@ -130,7 +130,9 @@
 
     loader.load(options.wardrobeUrl || './assets/avatar-meshy-modular.glb?v=19', (gltf) => {
       const wardrobeRoot = gltf.scene;
+      const observedNames = [];
       wardrobeRoot.traverse((object) => {
+        if (debugAvatar && object.name) observedNames.push(`${object.type}:${object.name}`);
         // GLTFLoader can represent a named glTF node as a Group with a mesh
         // below it. Match the node before filtering for meshes so a wardrobe
         // slot hides the complete garment in either representation.
@@ -162,6 +164,7 @@
       });
       state.root.add(wardrobeRoot);
       state.wardrobeLoaded = true;
+      if (debugAvatar) canvas.dataset.observedNames = observedNames.join('|');
       applyItems(state.active || []);
     }, undefined, () => {});
 
