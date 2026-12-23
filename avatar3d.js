@@ -23,7 +23,7 @@
 
     const loader = new THREE.GLTFLoader();
     const wearables = new Map();
-    const state = { root: new THREE.Group(), bones: {}, rotation: 0, active: null, startX: 0, startRotation: 0, dragging: false, baseLoaded: false, wardrobeLoads: 0, underwearWorn: true, underwearOverlay: null, underwearLeaf: null, underwearVein: null };
+      const state = { root: new THREE.Group(), bones: {}, rotation: 0, active: null, startX: 0, startRotation: 0, dragging: false, baseLoaded: false, wardrobeLoads: 0, underwearWorn: true, underwearMaterials: [], underwearLeaf: null, underwearVein: null };
     let baseBounds = null;
     const aliases = { shirt: 'longShirt', pants: 'sportsPants', jacket: 'midJacket' };
     const wearableKinds = ['thermalBottom', 'thermalTop', 'waterproofShoes', 'shortShirt', 'longShirt', 'sweatshirt', 'lightJacket', 'midJacket', 'winterJacket', 'thinJeans', 'thickJeans', 'sportsPants', 'shortSocks', 'longSocks', 'thinGloves', 'thickGloves', 'thinHat', 'thickHat', 'underwear', 'shorts', 'shoes', 'boots', 'tee', 'jeans', 'hoodie', 'cap', 'scarf', 'spikes'];
@@ -101,7 +101,7 @@
     }
 
     function updateUnderwearCover(showSkinColor) {
-      if (state.underwearOverlay) state.underwearOverlay.visible = showSkinColor;
+      for (const entry of state.underwearMaterials) entry.mesh.material = showSkinColor ? entry.skin : entry.original;
       if (state.underwearLeaf) state.underwearLeaf.visible = showSkinColor;
       if (state.underwearVein) state.underwearVein.visible = showSkinColor;
     }
@@ -172,55 +172,48 @@
       }
       if (!darkCounts.some(Boolean)) return;
       const skin = skinSamples ? [rSum / skinSamples, gSum / skinSamples, bSum / skinSamples] : [160, 111, 92];
-      const overlayCanvas = document.createElement('canvas');
-      overlayCanvas.width = width;
-      overlayCanvas.height = height;
-      const overlayContext = overlayCanvas.getContext('2d');
-      const overlayPixels = overlayContext.createImageData(width, height);
+      const skinCanvas = document.createElement('canvas');
+      skinCanvas.width = width;
+      skinCanvas.height = height;
+      const skinContext = skinCanvas.getContext('2d');
+      const skinImage = skinContext.createImageData(width, height);
+      skinImage.data.set(sourcePixels);
       let changed = 0;
       for (let p = 0; p < width * height; p++) {
         const i = p * 4;
         const alpha = selectedMask[i + 3] / 255;
         const r = sourcePixels[i], g = sourcePixels[i + 1], b = sourcePixels[i + 2];
         if (alpha && isBoxerFabric(r, g, b)) {
-          overlayPixels[i] = Math.round(skin[0]);
-          overlayPixels[i + 1] = Math.round(skin[1]);
-          overlayPixels[i + 2] = Math.round(skin[2]);
-          overlayPixels[i + 3] = 255;
+          skinImage.data[i] = Math.round(skin[0]);
+          skinImage.data[i + 1] = Math.round(skin[1]);
+          skinImage.data[i + 2] = Math.round(skin[2]);
           changed++;
         }
       }
       if (!changed) return;
-      overlayContext.putImageData(overlayPixels, 0, 0);
-      const texture = new THREE.CanvasTexture(overlayCanvas);
+      skinContext.putImageData(skinImage, 0, 0);
+      const texture = new THREE.CanvasTexture(skinCanvas);
       texture.flipY = baseMap.flipY;
-      texture.encoding = THREE.sRGBEncoding;
+      texture.encoding = baseMap.encoding;
+      texture.wrapS = baseMap.wrapS;
+      texture.wrapT = baseMap.wrapT;
+      texture.repeat.copy(baseMap.repeat);
+      texture.offset.copy(baseMap.offset);
+      texture.center.copy(baseMap.center);
+      texture.rotation = baseMap.rotation;
       texture.needsUpdate = true;
-      const overlayMaterial = new THREE.MeshStandardMaterial({ map: texture, transparent: true, alphaTest: 0.01, depthTest: false, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, roughness: 0.88, metalness: 0, side: THREE.DoubleSide });
-      const overlay = bodyMesh.clone();
-      // The reference texture and the avatar surface contain the boxer color at
-      // the same depth. Give the separate overlay a tiny outward offset so the
-      // skin tint wins the depth test without editing the original avatar.
-      overlay.geometry = geometry.clone();
-      const overlayPosition = overlay.geometry.attributes.position;
-      const overlayNormal = overlay.geometry.attributes.normal;
-      if (overlayNormal) {
-        for (let vertex = 0; vertex < overlayPosition.count; vertex++) {
-          overlayPosition.setXYZ(
-            vertex,
-            overlayPosition.getX(vertex) + overlayNormal.getX(vertex) * 0.0015,
-            overlayPosition.getY(vertex) + overlayNormal.getY(vertex) * 0.0015,
-            overlayPosition.getZ(vertex) + overlayNormal.getZ(vertex) * 0.0015,
-          );
-        }
-        overlayPosition.needsUpdate = true;
-        overlay.geometry.computeBoundingSphere();
-      }
-      overlay.material = overlayMaterial;
-      overlay.renderOrder = 8;
-      overlay.visible = false;
-      bodyMesh.parent.add(overlay);
-      state.underwearOverlay = overlay;
+      const originalMaterial = bodyMesh.material;
+      const withSkinTexture = (material) => {
+        if (material.map !== baseMap) return material;
+        const clone = material.clone();
+        clone.map = texture;
+        clone.needsUpdate = true;
+        return clone;
+      };
+      const skinMaterial = Array.isArray(originalMaterial)
+        ? originalMaterial.map(withSkinTexture)
+        : withSkinTexture(originalMaterial);
+      state.underwearMaterials.push({ mesh: bodyMesh, original: originalMaterial, skin: skinMaterial });
 
       const leaf = new THREE.Shape();
       leaf.moveTo(0, -0.105);
