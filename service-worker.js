@@ -1,9 +1,9 @@
-const CACHE_NAME = 'weather-street-v32-footwear-fit';
+const CACHE_NAME = 'weather-street-v33-underwear-layering';
 const APP_FILES = [
   './',
   './index.html',
   './styles.css?v=23',
-  './avatar3d.js?v=31',
+  './avatar3d.js?v=32',
   './vendor/three/three.min.js',
   './vendor/three/GLTFLoader.js',
   './app.js?v=23',

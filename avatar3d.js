@@ -106,9 +106,10 @@
       const hasFootwear = ['shoes', 'waterproofShoes', 'boots'].some((kind) =>
         list.some((item) => item.worn && (aliases[item.kind] || item.kind) === kind));
       for (const feet of state.footMeshes) feet.visible = !hasFootwear;
-      // Tint the embedded boxer area while any outer bottoms are on, too. That
-      // prevents dark fabric pixels from peeking through tiny garment seams.
-      updateUnderwearCover(hasOuterBottom || !state.underwearWorn, !hasOuterBottom && !state.underwearWorn);
+      // The skin-tone overlay is only for the underwear-off view. Outer
+      // bottoms must stay in front and must never be covered by that overlay.
+      const showSkinTone = !hasOuterBottom && !state.underwearWorn;
+      updateUnderwearCover(showSkinTone, showSkinTone);
     }
 
     function updateUnderwearCover(showSkinColor, showLeaf = showSkinColor) {
