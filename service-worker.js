@@ -1,9 +1,9 @@
-const CACHE_NAME = 'weather-street-v30-per-garment-meshy';
+const CACHE_NAME = 'weather-street-v31-fit-and-underwear-overlay';
 const APP_FILES = [
   './',
   './index.html',
   './styles.css?v=23',
-  './avatar3d.js?v=29',
+  './avatar3d.js?v=30',
   './vendor/three/three.min.js',
   './vendor/three/GLTFLoader.js',
   './app.js?v=23',

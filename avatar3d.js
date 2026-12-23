@@ -50,6 +50,12 @@
     }
 
     function addWearable(kind, object) {
+      // The footwear GLBs were authored at a scale that made the shoes look
+      // cartoonishly oversized against the approved 1.95 m avatar. Keep the
+      // avatar untouched and fit only these wearable nodes around its feet.
+      if (['shoes', 'waterproofShoes', 'boots'].includes(kind)) {
+        object.scale.multiply(new THREE.Vector3(0.82, 0.72, 0.58));
+      }
       if (!wearables.has(kind)) wearables.set(kind, new Set());
       wearables.get(kind).add(object);
     }
@@ -103,7 +109,7 @@
     }
 
     function updateUnderwearCover(showSkinColor, showLeaf = showSkinColor) {
-      for (const entry of state.underwearMaterials) entry.mesh.material = showSkinColor ? entry.skin : entry.original;
+      for (const entry of state.underwearMaterials) entry.mesh.visible = showSkinColor;
       if (state.underwearLeaf) state.underwearLeaf.visible = showLeaf;
       if (state.underwearVein) state.underwearVein.visible = showLeaf;
     }
@@ -163,7 +169,8 @@
         }
         return count;
       });
-      const selectedMask = maskData[darkCounts[1] > darkCounts[0] ? 1 : 0];
+      const selectedFlip = darkCounts[1] > darkCounts[0];
+      const selectedMask = maskData[selectedFlip ? 1 : 0];
       let rSum = 0, gSum = 0, bSum = 0, skinSamples = 0;
       for (let p = 0; p < width * height; p++) {
         const i = p * 4;
@@ -174,25 +181,53 @@
       }
       if (!darkCounts.some(Boolean)) return;
       const skin = skinSamples ? [rSum / skinSamples, gSum / skinSamples, bSum / skinSamples] : [160, 111, 92];
+      // Expand the detected cloth pixels a couple of texels. That also covers
+      // dark seam lines and avoids a visible fabric outline after recolouring.
+      const fabricPixels = new Uint8Array(width * height);
+      for (let p = 0; p < width * height; p++) {
+        const i = p * 4;
+        if (selectedMask[i + 3] && isBoxerFabric(sourcePixels[i], sourcePixels[i + 1], sourcePixels[i + 2])) fabricPixels[p] = 1;
+      }
+      const coverPixels = new Uint8Array(fabricPixels);
+      for (let p = 0; p < fabricPixels.length; p++) {
+        if (!fabricPixels[p]) continue;
+        const x = p % width;
+        const y = Math.floor(p / width);
+        for (let dy = -2; dy <= 2; dy++) {
+          const ny = y + dy;
+          if (ny < 0 || ny >= height) continue;
+          for (let dx = -2; dx <= 2; dx++) {
+            const nx = x + dx;
+            if (nx < 0 || nx >= width) continue;
+            const next = ny * width + nx;
+            if (selectedMask[next * 4 + 3]) coverPixels[next] = 1;
+          }
+        }
+      }
+      const coverMaskCanvas = document.createElement('canvas');
+      coverMaskCanvas.width = width;
+      coverMaskCanvas.height = height;
+      const coverMaskContext = coverMaskCanvas.getContext('2d');
+      const coverMaskImage = coverMaskContext.createImageData(width, height);
+      for (let p = 0; p < coverPixels.length; p++) {
+        if (coverPixels[p]) coverMaskImage.data[p * 4 + 3] = 255;
+      }
+      coverMaskContext.putImageData(coverMaskImage, 0, 0);
+
       const skinCanvas = document.createElement('canvas');
       skinCanvas.width = width;
       skinCanvas.height = height;
       const skinContext = skinCanvas.getContext('2d');
       const skinImage = skinContext.createImageData(width, height);
       skinImage.data.set(sourcePixels);
-      let changed = 0;
       for (let p = 0; p < width * height; p++) {
         const i = p * 4;
-        const alpha = selectedMask[i + 3] / 255;
-        const r = sourcePixels[i], g = sourcePixels[i + 1], b = sourcePixels[i + 2];
-        if (alpha && isBoxerFabric(r, g, b)) {
+        if (coverPixels[p]) {
           skinImage.data[i] = Math.round(skin[0]);
           skinImage.data[i + 1] = Math.round(skin[1]);
           skinImage.data[i + 2] = Math.round(skin[2]);
-          changed++;
         }
       }
-      if (!changed) return;
       skinContext.putImageData(skinImage, 0, 0);
       const texture = new THREE.CanvasTexture(skinCanvas);
       texture.flipY = baseMap.flipY;
@@ -204,18 +239,59 @@
       texture.center.copy(baseMap.center);
       texture.rotation = baseMap.rotation;
       texture.needsUpdate = true;
-      const originalMaterial = bodyMesh.material;
-      const withSkinTexture = (material) => {
-        if (material.map !== baseMap) return material;
-        const clone = material.clone();
-        clone.map = texture;
-        clone.needsUpdate = true;
-        return clone;
+
+      // Draw a skin-coloured overlay only over faces whose UVs land on the
+      // boxer fabric. This leaves the approved avatar's material and all face,
+      // hair and skin texture detail intact, and removes the cloth normal-map
+      // seams that remained visible when only the colour pixels were changed.
+      const overlayPositions = [];
+      const overlayNormals = [];
+      const overlayUvs = [];
+      const normalAttribute = geometry.attributes.normal;
+      const samples = [
+        [1 / 3, 1 / 3, 1 / 3], [0.6, 0.2, 0.2], [0.2, 0.6, 0.2], [0.2, 0.2, 0.6],
+        [0.5, 0.5, 0], [0, 0.5, 0.5], [0.5, 0, 0.5],
+      ];
+      const isFabricUv = (u, v) => {
+        const x = Math.max(0, Math.min(width - 1, Math.floor(u * width)));
+        const y = Math.max(0, Math.min(height - 1, Math.floor((selectedFlip ? v : 1 - v) * height)));
+        const i = (y * width + x) * 4;
+        return selectedMask[i + 3] && isBoxerFabric(sourcePixels[i], sourcePixels[i + 1], sourcePixels[i + 2]);
       };
-      const skinMaterial = Array.isArray(originalMaterial)
-        ? originalMaterial.map(withSkinTexture)
-        : withSkinTexture(originalMaterial);
-      state.underwearMaterials.push({ mesh: bodyMesh, original: originalMaterial, skin: skinMaterial });
+      for (let triangle = 0; triangle < index.count; triangle += 3) {
+        const ids = [index.getX(triangle), index.getX(triangle + 1), index.getX(triangle + 2)];
+        const ys = ids.map((id) => position.getY(id));
+        const xs = ids.map((id) => position.getX(id));
+        const centerY = (ys[0] + ys[1] + ys[2]) / 3;
+        const centerX = (xs[0] + xs[1] + xs[2]) / 3;
+        if (centerY < 0.70 || centerY > 1.20 || Math.abs(centerX) > 0.23) continue;
+        let fabricHits = 0;
+        for (const weights of samples) {
+          const u = ids.reduce((sum, id, i) => sum + uv.getX(id) * weights[i], 0);
+          const v = ids.reduce((sum, id, i) => sum + uv.getY(id) * weights[i], 0);
+          if (isFabricUv(u, v)) fabricHits++;
+        }
+        if (fabricHits < 2) continue;
+        for (const id of ids) {
+          const nx = normalAttribute ? normalAttribute.getX(id) : 0;
+          const ny = normalAttribute ? normalAttribute.getY(id) : 0;
+          const nz = normalAttribute ? normalAttribute.getZ(id) : 1;
+          overlayPositions.push(position.getX(id) + nx * 0.0008, position.getY(id) + ny * 0.0008, position.getZ(id) + nz * 0.0008);
+          overlayNormals.push(nx, ny, nz);
+          overlayUvs.push(uv.getX(id), uv.getY(id));
+        }
+      }
+      if (!overlayPositions.length) return;
+      const overlayGeometry = new THREE.BufferGeometry();
+      overlayGeometry.setAttribute('position', new THREE.Float32BufferAttribute(overlayPositions, 3));
+      overlayGeometry.setAttribute('normal', new THREE.Float32BufferAttribute(overlayNormals, 3));
+      overlayGeometry.setAttribute('uv', new THREE.Float32BufferAttribute(overlayUvs, 2));
+      const overlayMaterial = new THREE.MeshStandardMaterial({ map: texture, roughness: 0.88, metalness: 0, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 });
+      const skinOverlay = new THREE.Mesh(overlayGeometry, overlayMaterial);
+      skinOverlay.renderOrder = 8;
+      skinOverlay.visible = false;
+      bodyMesh.parent.add(skinOverlay);
+      state.underwearMaterials.push({ mesh: skinOverlay });
 
       const leaf = new THREE.Shape();
       leaf.moveTo(0, -0.105);
