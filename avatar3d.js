@@ -25,8 +25,19 @@
 
     const loader = new THREE.GLTFLoader();
     const wearables = new Map();
-    const state = { root: new THREE.Group(), bones: {}, jacketUnderlayMaterials: [], footwearUnderlayMaterials: [], rotation: 0, active: null, startY: 0, startRotation: 0, dragging: false };
+    const state = { root: new THREE.Group(), bones: {}, jacketUnderlayMaterials: [], footwearUnderlayMaterials: [], rotation: 0, active: null, startY: 0, startRotation: 0, dragging: false, baseLoaded: false, wardrobeLoaded: false };
     const aliases = { shirt: 'longShirt', pants: 'sportsPants', jacket: 'midJacket' };
+    const debugAvatar = new URLSearchParams(window.location.search).get('debugAvatar') === '1';
+
+    function updateDebugState() {
+      if (!debugAvatar) return;
+      canvas.dataset.baseLoaded = String(state.baseLoaded);
+      canvas.dataset.wardrobeLoaded = String(state.wardrobeLoaded);
+      canvas.dataset.wearableKinds = [...wearables.keys()].join(',');
+      canvas.dataset.visibleWearableKinds = [...wearables.entries()]
+        .filter(([, objects]) => [...objects].some((object) => object.visible))
+        .map(([kind]) => kind).join(',');
+    }
 
     function resize() {
       const width = Math.max(1, stage.clientWidth);
@@ -97,6 +108,7 @@
         entry.material.depthWrite = hasFootwear ? false : entry.depthWrite;
         entry.material.needsUpdate = true;
       }
+      updateDebugState();
     }
 
     scene.add(state.root);
@@ -106,9 +118,11 @@
       // intact mesh in boxer briefs, so the character and likeness stay exact.
       state.root.add(gltf.scene);
       state.root.rotation.y = state.rotation;
+      state.baseLoaded = true;
       canvas.hidden = false;
       fallback.hidden = true;
       resize();
+      updateDebugState();
     }, undefined, () => {
       canvas.hidden = true;
       fallback.hidden = false;
@@ -147,6 +161,7 @@
         }
       });
       state.root.add(wardrobeRoot);
+      state.wardrobeLoaded = true;
       applyItems(state.active || []);
     }, undefined, () => {});
 

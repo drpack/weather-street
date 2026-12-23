@@ -94,7 +94,7 @@ function updateAvatarVisual() {
 function renderAvatarWardrobe(outfitText) {
   const previousWorn = new Map(state.avatarItems.map((item) => [item.label.toLowerCase(), item.worn]));
   let zone = '';
-  const labels = outfitText.split(/[;→,]/).flatMap((part) => part.split(/\s+и\s+(?=(?:(?:длинные|толстые|тёплые|теплые)\s+)?(?:носк|сапог|кроссов))/i)).map((part) => {
+  const labels = outfitText.split(/[;→,]/).flatMap((part) => part.split(/\s+и\s+(?=(?:(?:длинные|толстые|тёплые|теплые|тонкие|короткие)\s+)?(?:трус|джинс|штаны|шорт|футболк|рубашк|свитшот|худи|кофт|куртк|сапог|кроссов|носк|кепк|шапк|снуд|перчат|шип))/i)).map((part) => {
     let label = part.trim().replace(/[.!]+$/, '');
     if (/^низ:/i.test(label)) zone = 'low';
     if (/^верх:/i.test(label)) zone = 'top';
