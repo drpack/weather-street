@@ -1,19 +1,18 @@
-const CACHE_NAME = 'weather-street-v24-mesh-best-base';
+const CACHE_NAME = 'weather-street-v25-meshy-wardrobe';
 const APP_FILES = [
   './',
   './index.html',
   './styles.css?v=23',
-  './avatar3d.js?v=23',
+  './avatar3d.js?v=24',
   './vendor/three/three.min.js',
   './vendor/three/GLTFLoader.js',
-  './app.js?v=22',
+  './app.js?v=23',
   './manifest.webmanifest',
   './assets/icon.svg',
   './assets/icon-192.png',
   './assets/icon-512.png',
   './assets/avatar-front.png',
   './assets/avatar-back.png',
-  './assets/avatar-meshy-modular.glb?v=19',
   './odezhda_po_pogode.csv',
 ].map((resource) => new URL(resource, self.registration.scope));
 

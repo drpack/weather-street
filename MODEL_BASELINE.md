@@ -27,6 +27,21 @@ checked against this exact baseline before updating the published page.
 - Keep `model/index.html` as the direct rollback and comparison view at
   `/model/?v=mesh-best`.
 
+## Meshy wardrobe v2
+
+- Four wardrobe-only Meshy retexture tasks (SUCCEEDED), all kept separate from the
+  approved body: tops `01a2a1d6-6e0a-7793-a6d5-11907548d268`, outerwear
+  `01a2a1d6-8b43-7367-9cc8-19551ec933ea`, bottoms
+  `01a2a1d6-b5a1-766e-ace0-49295f97c0e2`, and accessories
+  `01a2a1d6-a02a-7026-9d07-fe6fa2bc4d7c`.
+- The four outputs are `assets/wardrobe-v2/{tops,outerwear,bottoms,accessories}-v2.glb`.
+  Their separate garment nodes retain the common fit coordinates; the short garment
+  is scaled vertically to a shorter inseam while keeping its waistband position.
+- `assets/wardrobe-v2/parts.json` records exact file sizes and chunk names so the
+  GitHub Pages build can reconstruct the GLBs from repository-safe binary chunks.
+- The underpants toggle overlays a skin-tone texture on the boxer area and a small
+  leaf on the front when switched off. The approved avatar file itself is untouched.
+
 ## Older source, not the approved best version
 
 `assets/avatar-meshy-82kg-rigged.glb` came from task

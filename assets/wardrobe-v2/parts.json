@@ -1,0 +1,98 @@
+{
+  "tops-v2.glb": {
+    "bytes": 16750464,
+    "parts": [
+      "chunks/tops-v2.glb.part000",
+      "chunks/tops-v2.glb.part001",
+      "chunks/tops-v2.glb.part002",
+      "chunks/tops-v2.glb.part003",
+      "chunks/tops-v2.glb.part004",
+      "chunks/tops-v2.glb.part005",
+      "chunks/tops-v2.glb.part006",
+      "chunks/tops-v2.glb.part007",
+      "chunks/tops-v2.glb.part008",
+      "chunks/tops-v2.glb.part009",
+      "chunks/tops-v2.glb.part010",
+      "chunks/tops-v2.glb.part011",
+      "chunks/tops-v2.glb.part012",
+      "chunks/tops-v2.glb.part013",
+      "chunks/tops-v2.glb.part014",
+      "chunks/tops-v2.glb.part015",
+      "chunks/tops-v2.glb.part016",
+      "chunks/tops-v2.glb.part017",
+      "chunks/tops-v2.glb.part018",
+      "chunks/tops-v2.glb.part019",
+      "chunks/tops-v2.glb.part020",
+      "chunks/tops-v2.glb.part021",
+      "chunks/tops-v2.glb.part022",
+      "chunks/tops-v2.glb.part023",
+      "chunks/tops-v2.glb.part024",
+      "chunks/tops-v2.glb.part025",
+      "chunks/tops-v2.glb.part026",
+      "chunks/tops-v2.glb.part027",
+      "chunks/tops-v2.glb.part028"
+    ]
+  },
+  "outerwear-v2.glb": {
+    "bytes": 9191076,
+    "parts": [
+      "chunks/outerwear-v2.glb.part000",
+      "chunks/outerwear-v2.glb.part001",
+      "chunks/outerwear-v2.glb.part002",
+      "chunks/outerwear-v2.glb.part003",
+      "chunks/outerwear-v2.glb.part004",
+      "chunks/outerwear-v2.glb.part005",
+      "chunks/outerwear-v2.glb.part006",
+      "chunks/outerwear-v2.glb.part007",
+      "chunks/outerwear-v2.glb.part008",
+      "chunks/outerwear-v2.glb.part009",
+      "chunks/outerwear-v2.glb.part010",
+      "chunks/outerwear-v2.glb.part011",
+      "chunks/outerwear-v2.glb.part012"
+    ]
+  },
+  "bottoms-v2.glb": {
+    "bytes": 12896220,
+    "parts": [
+      "chunks/bottoms-v2.glb.part000",
+      "chunks/bottoms-v2.glb.part001",
+      "chunks/bottoms-v2.glb.part002",
+      "chunks/bottoms-v2.glb.part003",
+      "chunks/bottoms-v2.glb.part004",
+      "chunks/bottoms-v2.glb.part005",
+      "chunks/bottoms-v2.glb.part006",
+      "chunks/bottoms-v2.glb.part007",
+      "chunks/bottoms-v2.glb.part008",
+      "chunks/bottoms-v2.glb.part009",
+      "chunks/bottoms-v2.glb.part010",
+      "chunks/bottoms-v2.glb.part011",
+      "chunks/bottoms-v2.glb.part012",
+      "chunks/bottoms-v2.glb.part013",
+      "chunks/bottoms-v2.glb.part014",
+      "chunks/bottoms-v2.glb.part015",
+      "chunks/bottoms-v2.glb.part016",
+      "chunks/bottoms-v2.glb.part017"
+    ]
+  },
+  "accessories-v2.glb": {
+    "bytes": 11938756,
+    "parts": [
+      "chunks/accessories-v2.glb.part000",
+      "chunks/accessories-v2.glb.part001",
+      "chunks/accessories-v2.glb.part002",
+      "chunks/accessories-v2.glb.part003",
+      "chunks/accessories-v2.glb.part004",
+      "chunks/accessories-v2.glb.part005",
+      "chunks/accessories-v2.glb.part006",
+      "chunks/accessories-v2.glb.part007",
+      "chunks/accessories-v2.glb.part008",
+      "chunks/accessories-v2.glb.part009",
+      "chunks/accessories-v2.glb.part010",
+      "chunks/accessories-v2.glb.part011",
+      "chunks/accessories-v2.glb.part012",
+      "chunks/accessories-v2.glb.part013",
+      "chunks/accessories-v2.glb.part014",
+      "chunks/accessories-v2.glb.part015"
+    ]
+  }
+}

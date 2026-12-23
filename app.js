@@ -89,6 +89,8 @@ function avatarItemKind(label, zone = '') {
 
 function updateAvatarVisual() {
   state.avatarRenderer?.setItems(state.avatarItems);
+  const underwear = state.avatarItems.find((item) => item.kind === 'underwear');
+  state.avatarRenderer?.setUnderwearState(underwear?.worn ?? true);
 }
 
 function renderAvatarWardrobe(outfitText) {
@@ -102,7 +104,7 @@ function renderAvatarWardrobe(outfitText) {
     return { label, zone };
   }).filter((part) => part.label);
   const seen = new Set();
-  state.avatarItems = labels.filter(({ label }) => {
+  const parsedItems = labels.filter(({ label }) => {
     const key = label.toLowerCase();
     if (!key || seen.has(key)) return false;
     seen.add(key);
@@ -111,8 +113,19 @@ function renderAvatarWardrobe(outfitText) {
     label,
     zone: itemZone,
     kind: avatarItemKind(label, itemZone),
-    worn: previousWorn.get(label.toLowerCase()) ?? false,
-  })).filter((item) => item.kind !== 'underwear'); // Best-version base mesh already includes boxer briefs.
+    // On a fresh recommendation the whole suggested outfit is already on.
+    // Keep an explicit toggle choice if the user has changed it before.
+    worn: previousWorn.get(label.toLowerCase()) ?? true,
+  }));
+  if (!parsedItems.some((item) => item.kind === 'underwear')) {
+    parsedItems.unshift({
+      label: 'Трусы',
+      zone: 'low',
+      kind: 'underwear',
+      worn: previousWorn.get('трусы') ?? true,
+    });
+  }
+  state.avatarItems = parsedItems;
 
   ui.avatarSlotsLeft.replaceChildren();
   ui.avatarSlotsRight.replaceChildren();
@@ -153,7 +166,8 @@ function avatarItemIcon(item) {
   if (item.kind === 'tee' || item.kind === 'shortShirt') return '👕';
   if (item.kind === 'shirt') return '▤';
   if (item.kind === 'sweatshirt' || item.kind === 'hoodie' || /Jacket$/.test(item.kind)) return '🧥';
-  if (['underwear', 'jeans', 'thinJeans', 'thickJeans', 'sportsPants', 'shorts'].includes(item.kind)) return '👖';
+  if (item.kind === 'underwear') return '🩲';
+  if (['jeans', 'thinJeans', 'thickJeans', 'sportsPants', 'shorts'].includes(item.kind)) return '👖';
   if (item.kind === 'shortSocks' || item.kind === 'longSocks') return '🧦';
   if (item.kind === 'shoes' || item.kind === 'waterproofShoes') return '👟';
   if (item.kind === 'boots') return '🥾';
@@ -663,7 +677,7 @@ async function startApp() {
     showStatus('Таблица одежды не загрузилась. Перезагрузи приложение.', true);
   }
   if ('serviceWorker' in navigator && window.isSecureContext) {
-    navigator.serviceWorker.register('./service-worker.js?v=18').catch(() => {});
+    navigator.serviceWorker.register('./service-worker.js?v=25').catch(() => {});
   }
 }
 
