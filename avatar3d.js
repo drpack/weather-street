@@ -28,17 +28,6 @@
     const state = { root: new THREE.Group(), bones: {}, jacketUnderlayMaterials: [], footwearUnderlayMaterials: [], rotation: 0, active: null, startY: 0, startRotation: 0, dragging: false, baseLoaded: false, wardrobeLoaded: false };
     const aliases = { shirt: 'longShirt', pants: 'sportsPants', jacket: 'midJacket' };
     const wearableKinds = ['thermalBottom', 'thermalTop', 'waterproofShoes', 'shortShirt', 'longShirt', 'sweatshirt', 'lightJacket', 'midJacket', 'winterJacket', 'thinJeans', 'thickJeans', 'sportsPants', 'shortSocks', 'longSocks', 'thinGloves', 'thickGloves', 'thinHat', 'thickHat', 'underwear', 'shorts', 'shoes', 'boots', 'tee', 'jeans', 'hoodie', 'cap', 'scarf', 'spikes'];
-    const debugAvatar = new URLSearchParams(window.location.search).get('debugAvatar') === '1';
-
-    function updateDebugState() {
-      if (!debugAvatar) return;
-      canvas.dataset.baseLoaded = String(state.baseLoaded);
-      canvas.dataset.wardrobeLoaded = String(state.wardrobeLoaded);
-      canvas.dataset.wearableKinds = [...wearables.keys()].join(',');
-      canvas.dataset.visibleWearableKinds = [...wearables.entries()]
-        .filter(([, objects]) => [...objects].some((object) => object.visible))
-        .map(([kind]) => kind).join(',');
-    }
 
     function resize() {
       const width = Math.max(1, stage.clientWidth);
@@ -122,7 +111,6 @@
         entry.material.depthWrite = hasFootwear ? false : entry.depthWrite;
         entry.material.needsUpdate = true;
       }
-      updateDebugState();
     }
 
     scene.add(state.root);
@@ -136,7 +124,6 @@
       canvas.hidden = false;
       fallback.hidden = true;
       resize();
-      updateDebugState();
     }, undefined, () => {
       canvas.hidden = true;
       fallback.hidden = false;
@@ -144,9 +131,7 @@
 
     loader.load(options.wardrobeUrl || './assets/avatar-meshy-modular.glb?v=19', (gltf) => {
       const wardrobeRoot = gltf.scene;
-      const observedNames = [];
       wardrobeRoot.traverse((object) => {
-        if (debugAvatar && object.name) observedNames.push(`${object.type}:${object.name}`);
         // GLTFLoader can represent a named glTF node as a Group with a mesh
         // below it. Match the node before filtering for meshes so a wardrobe
         // slot hides the complete garment in either representation.
@@ -178,7 +163,6 @@
       });
       state.root.add(wardrobeRoot);
       state.wardrobeLoaded = true;
-      if (debugAvatar) canvas.dataset.observedNames = observedNames.join('|');
       applyItems(state.active || []);
     }, undefined, () => {});
 
