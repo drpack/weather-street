@@ -13,20 +13,20 @@ const files = [
   'odezhda_po_pogode.csv',
 ];
 const assets = ['icon.svg', 'icon-192.png', 'icon-512.png', 'avatar-front.png', 'avatar-back.png', 'avatar-meshy-modular.glb', 'avatar-meshy-best-version.glb'];
-const wardrobeAssets = ['tops-v2.glb', 'outerwear-v2.glb', 'bottoms-v2.glb', 'accessories-v2.glb'];
+const wardrobeAssets = ['tops-v3.glb', 'outerwear-v3.glb', 'bottoms-v3.glb', 'accessories-v3.glb'];
 
 fs.mkdirSync(path.join(output, 'assets'), { recursive: true });
 for (const file of files) fs.copyFileSync(path.join(root, file), path.join(output, file));
 for (const file of assets) fs.copyFileSync(path.join(root, 'assets', file), path.join(output, 'assets', file));
-fs.mkdirSync(path.join(output, 'assets', 'wardrobe-v2'), { recursive: true });
-const wardrobeRoot = path.join(root, 'assets', 'wardrobe-v2');
+fs.mkdirSync(path.join(output, 'assets', 'wardrobe-v3'), { recursive: true });
+const wardrobeRoot = path.join(root, 'assets', 'wardrobe-v3');
 const wardrobeManifestPath = path.join(wardrobeRoot, 'parts.json');
 const wardrobeManifest = fs.existsSync(wardrobeManifestPath)
   ? JSON.parse(fs.readFileSync(wardrobeManifestPath, 'utf8'))
   : {};
 for (const file of wardrobeAssets) {
   const directPath = path.join(wardrobeRoot, file);
-  const outputPath = path.join(output, 'assets', 'wardrobe-v2', file);
+  const outputPath = path.join(output, 'assets', 'wardrobe-v3', file);
   if (fs.existsSync(directPath)) {
     fs.copyFileSync(directPath, outputPath);
     continue;

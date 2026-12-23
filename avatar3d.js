@@ -262,10 +262,10 @@
     });
 
     const wardrobeUrls = options.wardrobeUrls || (options.wardrobeUrl ? [options.wardrobeUrl] : [
-      './assets/wardrobe-v2/tops-v2.glb?v=1',
-      './assets/wardrobe-v2/outerwear-v2.glb?v=1',
-      './assets/wardrobe-v2/bottoms-v2.glb?v=1',
-      './assets/wardrobe-v2/accessories-v2.glb?v=1',
+      './assets/wardrobe-v3/tops-v3.glb?v=3',
+      './assets/wardrobe-v3/outerwear-v3.glb?v=3',
+      './assets/wardrobe-v3/bottoms-v3.glb?v=3',
+      './assets/wardrobe-v3/accessories-v3.glb?v=3',
     ]);
     wardrobeUrls.forEach((wardrobeUrl) => loader.load(wardrobeUrl, (gltf) => {
       const wardrobeRoot = gltf.scene;

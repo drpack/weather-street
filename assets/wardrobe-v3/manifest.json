@@ -1,0 +1,259 @@
+{
+  "version": "v3",
+  "source": "Meshy 3D retexture output mapped back to the original fitted garment nodes",
+  "baseAvatar": {
+    "path": "assets/avatar-meshy-best-version.glb",
+    "sha256": "FCCE27580ABD4D9AC129D2CDA11FA587AEDC1A4811862318F878FAB34A9B8588",
+    "unchanged": true
+  },
+  "fit": {
+    "source": "assets/avatar-meshy-modular.glb",
+    "processing": "reused source garment topology, UVs, vertex coordinates, node transforms, and fit positions; only Meshy material textures were retained"
+  },
+  "underwear": {
+    "source": "part of the approved base avatar",
+    "onToggleOff": "recolor boxer-area texture to sampled skin tone and display a small leaf overlay"
+  },
+  "oldNavyReferences": [
+    "https://oldnavy.gap.com/browse/product.do?pid=872102022",
+    "https://oldnavy.gap.com/browse/product.do?pid=9058910320011",
+    "https://oldnavy.gap.com/browse/product.do?pid=9006780220004"
+  ],
+  "assets": {
+    "tops-v3.glb": {
+      "bytes": 15535536,
+      "sha256": "022a2bbbb04c0e206b5301c00daa5719cc16269e055e93f04ead0c1de8a3a0b1"
+    },
+    "outerwear-v3.glb": {
+      "bytes": 6934920,
+      "sha256": "42069a58e86d166f87d6e27fa9eeea4d6f5ba20155e35c6f8da6c5f38765cf0b"
+    },
+    "bottoms-v3.glb": {
+      "bytes": 16833756,
+      "sha256": "fa9972c09eb4ff18807c57fff32f367bb1bd06820455f6b3cfd9542d0a4148d3"
+    },
+    "accessories-v3.glb": {
+      "bytes": 25640316,
+      "sha256": "e2f1c0388213bc6a2f47c369897d2c5375bee27cac6b2ae22b89bd8edd1ef528"
+    }
+  },
+  "meshTasks": [
+    {
+      "item": "cap",
+      "category": "accessories",
+      "taskId": "01a2a22d-dfbb-76ca-8ba8-5c424091859b",
+      "model": "meshy-7",
+      "textureResolution": "2K",
+      "texturePrompt": "Keep this exact men's baseball cap geometry, including crown and brim, UVs and seams. Old Navy-inspired solid warm beige cotton-twill baseball cap, visible fine cotton weave and neat stitched brim. No logo, text or extra objects."
+    },
+    {
+      "item": "waterproofShoes",
+      "category": "accessories",
+      "taskId": "01a2a22d-ce37-7113-ba9a-335c1e0835af",
+      "model": "meshy-7",
+      "textureResolution": "4K",
+      "texturePrompt": "Keep this exact pair of men's waterproof low-top shoes geometry, UVs and seams. Dark slate waterproof walking sneakers with matte water-resistant fabric, sealed-look seams and charcoal rubber outsole. No logo, text, camouflage or extra objects."
+    },
+    {
+      "item": "thickHat",
+      "category": "accessories",
+      "taskId": "01a2a22d-b782-77c6-88e8-1da57359c8f7",
+      "model": "meshy-7",
+      "textureResolution": "2K",
+      "texturePrompt": "Keep this exact men's warm beanie geometry, UVs and seams. Old Navy-inspired thick deep-navy cotton-rich knit hat, soft chunky ribbed knit, matte solid color. No logo, text or extra objects."
+    },
+    {
+      "item": "thinGloves",
+      "category": "accessories",
+      "taskId": "01a2a22d-a186-761a-acf4-446105baa72c",
+      "model": "meshy-7",
+      "textureResolution": "2K",
+      "texturePrompt": "Keep these exact paired men's thin gloves geometry, UVs and seams. Old Navy-inspired lightweight knit gloves in solid dark charcoal, matte fine cotton-blend knit, simple close fit. No logos, text or extra objects."
+    },
+    {
+      "item": "spikes",
+      "category": "accessories",
+      "taskId": "01a2a22d-9010-7224-a787-297f689bea76",
+      "model": "meshy-7",
+      "textureResolution": "2K",
+      "texturePrompt": "Keep these exact paired removable shoe traction cleats geometry and all spike details. Matte black rubber strap harness with dark steel traction studs, realistic molded rubber and metal. No logos, text or extra objects."
+    },
+    {
+      "item": "shoes",
+      "category": "accessories",
+      "taskId": "01a2a22d-7503-7512-a99e-8b9c8e63e19c",
+      "model": "meshy-7",
+      "textureResolution": "4K",
+      "texturePrompt": "Keep this exact pair of low-top men's sneakers geometry, UVs and seams. Old Navy casual everyday canvas-and-cotton sneakers in clean charcoal with cream sole and restrained navy accents, matte woven fabric and rubber sole. No logo, text, camouflage or extra objects."
+    },
+    {
+      "item": "scarf",
+      "category": "accessories",
+      "taskId": "01a2a22d-5e22-7190-bddd-8ff8f07038cf",
+      "model": "meshy-7",
+      "textureResolution": "2K",
+      "texturePrompt": "Keep this exact men's snood scarf geometry, UVs and seams. Old Navy-inspired solid dark charcoal cotton-rich knit neck warmer, soft fine ribbed texture, matte fabric. No logo, text or extra objects."
+    },
+    {
+      "item": "thinHat",
+      "category": "accessories",
+      "taskId": "01a2a22d-4cb9-71c6-b9e4-61ca7ecaf22c",
+      "model": "meshy-7",
+      "textureResolution": "2K",
+      "texturePrompt": "Keep this exact men's thin beanie geometry, UVs and seams. Old Navy-inspired lightweight charcoal cotton-blend knit beanie, fine soft matte ribbing, understated solid color. No logo, text or extra objects."
+    },
+    {
+      "item": "longSocks",
+      "category": "accessories",
+      "taskId": "01a2a22d-3023-73d9-9cf9-fd4e3eeae72a",
+      "model": "meshy-7",
+      "textureResolution": "2K",
+      "texturePrompt": "Keep these exact paired men's tall warm socks geometry, UVs and seams. Old Navy-inspired thick crew socks in solid heather charcoal, dense soft cotton-rich knit with subtle ribbing. No logo, text or extra objects."
+    },
+    {
+      "item": "shortSocks",
+      "category": "accessories",
+      "taskId": "01a2a22d-17c5-7116-b971-e2a394dec5b1",
+      "model": "meshy-7",
+      "textureResolution": "2K",
+      "texturePrompt": "Keep these exact paired men's short no-show socks geometry, UVs and seams. Old Navy everyday cotton-blend low-cut socks in solid clean white, soft matte knit with subtle ribbing. No logo, text or extra objects."
+    },
+    {
+      "item": "thickGloves",
+      "category": "accessories",
+      "taskId": "01a2a22d-002f-708e-a14d-b6d8783d9c47",
+      "model": "meshy-7",
+      "textureResolution": "2K",
+      "texturePrompt": "Keep these exact paired men's insulated winter gloves geometry, UVs and seams. Solid charcoal-gray insulated gloves with matte fabric shell and soft fleece-like lining, realistic seams. No logos, text or extra objects."
+    },
+    {
+      "item": "boots",
+      "category": "accessories",
+      "taskId": "01a2a22c-ee05-744a-b239-5e32a379c9ed",
+      "model": "meshy-7",
+      "textureResolution": "4K",
+      "texturePrompt": "Keep this exact pair of men's boots geometry, UVs and seams. Old Navy-inspired casual dark brown leather-look ankle boots with a matte finish, subtle grain, sturdy dark sole and clean laces. No logo, text, camouflage or extra objects."
+    },
+    {
+      "item": "thermalBottom",
+      "category": "bottoms",
+      "taskId": "01a2a22c-d7c1-7783-b334-69865ccbf247",
+      "model": "meshy-7",
+      "textureResolution": "4K",
+      "texturePrompt": "Keep this exact fitted men's thermal base-layer pants geometry, UVs and seams. Solid dark charcoal fine-rib knit thermal leggings, matte soft stretch fabric, subtle narrow rib texture. No graphics, logos, camouflage, or extra clothing."
+    },
+    {
+      "item": "sportsPants",
+      "category": "bottoms",
+      "taskId": "01a2a22c-c1d3-75cb-a4e8-ccb863733e8a",
+      "model": "meshy-7",
+      "textureResolution": "4K",
+      "texturePrompt": "Keep this exact men's jogger pants geometry, UVs, proportions and seams. Old Navy cotton-rich fleece joggers in heather gray, soft matte brushed fleece with ribbed cuffs and waistband, understated clean fabric. No stripes, graphics, logos, text or camouflage."
+    },
+    {
+      "item": "shorts",
+      "category": "bottoms",
+      "taskId": "01a2a22c-aad9-7090-9bec-8189aa8b7901",
+      "model": "meshy-7",
+      "textureResolution": "4K",
+      "texturePrompt": "Keep this exact short men's shorts geometry, including the short 5-inch-style inseam, UVs and seams. Old Navy-inspired cotton-blend casual jogger shorts in solid navy, matte woven cotton texture, neat waistband and pockets. Keep the legs short. No logos, text or camouflage."
+    },
+    {
+      "item": "thinJeans",
+      "category": "bottoms",
+      "taskId": "01a2a22c-8e7c-7042-939d-9d7e50632440",
+      "model": "meshy-7",
+      "textureResolution": "4K",
+      "texturePrompt": "Keep this exact lightweight men's jeans geometry, UVs, proportions and seams. Old Navy-inspired lightweight cotton denim in clean medium-light indigo blue, subtle fine twill grain, neat seams and pockets. No rips, patches, logos, text or camouflage."
+    },
+    {
+      "item": "jeans",
+      "category": "bottoms",
+      "taskId": "01a2a22c-7d67-761b-b649-5fda4ede1284",
+      "model": "meshy-7",
+      "textureResolution": "4K",
+      "texturePrompt": "Keep this exact men's jeans geometry, UVs, proportions and seams. Old Navy everyday straight-leg 100% cotton denim in classic medium indigo blue, subtle twill grain, realistic seams and pockets. No rips, patches, logos, text or camouflage."
+    },
+    {
+      "item": "thickJeans",
+      "category": "bottoms",
+      "taskId": "01a2a22c-6314-76ac-afe1-1eb3717fd030",
+      "model": "meshy-7",
+      "textureResolution": "4K",
+      "texturePrompt": "Keep this exact heavy men's jeans geometry, UVs, proportions and seams. Old Navy-inspired sturdy 100% cotton denim in deep dark indigo, subtle twill grain, realistic seams and pockets. No rips, patches, logos, text or camouflage."
+    },
+    {
+      "item": "winterJacket",
+      "category": "outerwear",
+      "taskId": "01a2a22c-46dd-73a6-aae4-90ad1a9dcc5c",
+      "model": "meshy-7",
+      "textureResolution": "4K",
+      "texturePrompt": "Keep this exact men's long winter puffer geometry, UVs and seams. Old Navy-inspired knee-length deep-navy insulated parka with a matte water-resistant shell, neat horizontal baffles and tidy zipper. Preserve shape and fit. No camouflage, logos, text or extra garments."
+    },
+    {
+      "item": "lightJacket",
+      "category": "outerwear",
+      "taskId": "01a2a22c-3370-7228-bd40-6821e1d860dc",
+      "model": "meshy-7",
+      "textureResolution": "4K",
+      "texturePrompt": "Keep this exact men's lightweight jacket geometry, UVs and seams. Old Navy-inspired casual cotton twill utility jacket in muted olive, matte woven cotton with fine subtle texture, clean zipper and pockets. Preserve fit and all garment details. No camouflage, large print, patches, logo or text."
+    },
+    {
+      "item": "midJacket",
+      "category": "outerwear",
+      "taskId": "01a2a22c-1975-71db-bbd4-276f987cb687",
+      "model": "meshy-7",
+      "textureResolution": "4K",
+      "texturePrompt": "Keep this exact men's midweight puffer jacket geometry, UVs and seams. Old Navy-inspired hip-length charcoal-gray puffer with soft matte shell, neat horizontal quilted baffles and dark zipper. Preserve shape and fit. No camouflage, logos, text or extra garments."
+    },
+    {
+      "item": "longShirt",
+      "category": "tops",
+      "taskId": "01a2a228-aaef-7396-8d6b-b454bbeb806c",
+      "model": "meshy-7",
+      "textureResolution": "4K",
+      "texturePrompt": "Keep this exact men's long-sleeve button-down shirt geometry, UVs, proportions and seams. Old Navy everyday 100% cotton shirt in a restrained small navy-and-cream check, fine woven cotton texture, neat button placket and collar. No oversized plaid, camouflage, patches, graphics, logos or text."
+    },
+    {
+      "item": "tee",
+      "category": "tops",
+      "taskId": "01a2a228-9895-76df-8e63-ddeaf4890661",
+      "model": "meshy-7",
+      "textureResolution": "4K",
+      "texturePrompt": "Keep this exact men's crew-neck T-shirt geometry, UVs, proportions and seams. Old Navy basic everyday tee, 100% cotton jersey, solid light heather gray, matte fine cotton knit, clean ribbed crew neck, short sleeves. Realistic subtle weave; no camouflage, plaid, patches, graphics, logos or text."
+    },
+    {
+      "item": "sweatshirt",
+      "category": "tops",
+      "taskId": "01a2a228-7d4b-7769-9705-c7e223a651dd",
+      "model": "meshy-7",
+      "textureResolution": "4K",
+      "texturePrompt": "Keep this exact men's crewneck sweatshirt geometry, UVs, proportions and seams. Old Navy cotton-rich fleece crewneck, solid charcoal gray, soft matte brushed fleece surface, ribbed cuffs, hem and collar. Realistic subtle fabric texture; no camouflage, plaid, patches, graphics, logos or text."
+    },
+    {
+      "item": "thermalTop",
+      "category": "tops",
+      "taskId": "01a2a228-4f0d-76f2-8b62-04379b908690",
+      "model": "meshy-7",
+      "textureResolution": "4K",
+      "texturePrompt": "Keep this exact long-sleeve thermal base-layer top geometry, UVs, proportions and seams. Old Navy-inspired men's fine-rib cotton-blend thermal shirt, solid pale heather gray, matte knit with subtle narrow vertical ribs, neat collar and cuffs. Realistic fabric texture; no camouflage, plaid, patches, graphics, logos or text."
+    },
+    {
+      "item": "shortShirt",
+      "category": "tops",
+      "taskId": "01a2a228-356b-73ec-b5cc-01b751f59842",
+      "model": "meshy-7",
+      "textureResolution": "4K",
+      "texturePrompt": "Keep this exact men's short-sleeve button-up shirt geometry, UVs, proportions and seams. Old Navy casual cotton poplin shirt in muted medium blue, solid color, fine matte cotton weave, crisp small collar and realistic buttons. No plaid, camouflage, patches, graphics, logos or text."
+    },
+    {
+      "item": "hoodie",
+      "category": "tops",
+      "taskId": "01a2a228-24a2-76bb-a024-98efe676a78c",
+      "model": "meshy-7",
+      "textureResolution": "4K",
+      "texturePrompt": "Keep this exact men's pullover hoodie geometry, UVs, proportions and seams. Old Navy cotton-rich fleece hoodie in solid deep navy, soft matte brushed fleece, matching drawstrings and ribbed cuffs and hem. Realistic subtle fabric texture; no camouflage, plaid, patches, graphics, logos or text."
+    }
+  ]
+}
+

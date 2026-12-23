@@ -42,6 +42,21 @@ checked against this exact baseline before updating the published page.
 - The underpants toggle overlays a skin-tone texture on the boxer area and a small
   leaf on the front when switched off. The approved avatar file itself is untouched.
 
+## Meshy wardrobe v3
+
+- The main page now points at `assets/wardrobe-v3/*.glb`. The original `best_version`
+  avatar above is still the base and its file hash is unchanged.
+- Meshy generated a separate texture for every item. The task IDs, prompts, reference
+  links, texture resolutions, and GLB SHA-256 values are in
+  `assets/wardrobe-v3/manifest.json`.
+- The clothes keep the original modular garment topology, UVs, coordinates, and node
+  transforms so each item stays at its established fit position. Meshy supplies the
+  fabric appearance; it does not regenerate the fit geometry.
+- `parts.json` and `chunks/` are the deployable binary form used to rebuild each GLB
+  in the GitHub Pages workflow. The site source continues to keep the underwear toggle
+  separate: when switched off, the boxer texture is recolored to skin tone and a small
+  leaf is shown over it.
+
 ## Older source, not the approved best version
 
 `assets/avatar-meshy-82kg-rigged.glb` came from task
