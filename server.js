@@ -36,7 +36,7 @@ const server = http.createServer((request, response) => {
   let contentType;
   if (file) {
     [filename, contentType] = file;
-  } else if (url.pathname.startsWith('/assets/wardrobe-v6/')) {
+  } else if (url.pathname.startsWith('/assets/wardrobe-v6/') || url.pathname.startsWith('/assets/wardrobe-v7/')) {
     const relative = url.pathname.slice(1);
     const segments = relative.split('/');
     if (segments.some((part) => part === '..' || part === '.')) {
@@ -73,4 +73,3 @@ server.listen(PORT, '127.0.0.1', () => {
   console.log(`Weather Street is listening on http://localhost:${PORT}`);
   console.log('Weather requests go directly from the browser to Open-Meteo.');
 });
-

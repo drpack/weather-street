@@ -87,7 +87,6 @@
       }
       const hasOuterBottom = ['jeans', 'thinJeans', 'thickJeans', 'sportsPants', 'shorts'].some((kind) =>
         list.some((item) => item.worn && (aliases[item.kind] || item.kind) === kind));
-      const hasLowerCover = hasOuterBottom || list.some((item) => item.worn && (aliases[item.kind] || item.kind) === 'thermalBottom');
       if (hasOuterBottom) {
         // The skin-tone overlay sits on the avatar's built-in underwear while
         // trousers cover it. Keep thermal bottoms available as a real layer.
@@ -101,11 +100,11 @@
       const hasFootwear = ['shoes', 'waterproofShoes', 'boots'].some((kind) =>
         list.some((item) => item.worn && (aliases[item.kind] || item.kind) === kind));
       for (const feet of state.footMeshes) feet.visible = !hasFootwear;
-      // When underwear is off, recolour it to skin tone. A lower garment also
-      // covers the boxer texture, even when the underwear slot is enabled, so
-      // no waistband can show through pants, shorts, or a thermal base layer.
-      const showSkinTone = !state.underwearWorn || hasLowerCover;
-      updateUnderwearCover(showSkinTone, false);
+      // Keep the boxer switch independent from every other clothing slot.
+      // With the briefs hidden, blend only the small center seam under shorts.
+      const showSkinTone = !hasOuterBottom && !state.underwearWorn;
+      const blendUnderShorts = hasOuterBottom && !state.underwearWorn;
+      updateUnderwearCover(showSkinTone, blendUnderShorts);
     }
 
     function updateUnderwearCover(showSkinColor, blendUnderShorts = false) {
@@ -426,14 +425,21 @@
       fallback.hidden = false;
     });
 
-    const wardrobeUrls = options.wardrobeUrls || (options.wardrobeUrl ? [options.wardrobeUrl] : [
-      './assets/wardrobe-v6/tops-v6.glb?v=60',
-      './assets/wardrobe-v6/outerwear-v6.glb?v=60',
-      './assets/wardrobe-v6/bottoms-v6.glb?v=60',
-      './assets/wardrobe-v6/accessories-v6.glb?v=60',
+    const wardrobeSources = options.wardrobeUrls || (options.wardrobeUrl ? [{ url: options.wardrobeUrl }] : [
+      { url: './assets/wardrobe-v7/tops-v7.glb?v=70' },
+      { url: './assets/wardrobe-v7/outerwear-v7.glb?v=70', allowedKinds: ['midJacket', 'winterJacket'] },
+      { url: './assets/wardrobe-v7/bottoms-v7.glb?v=70' },
+      { url: './assets/wardrobe-v7/accessories-v7.glb?v=70', allowedKinds: ['shortSocks', 'longSocks', 'shoes', 'waterproofShoes', 'thinGloves', 'thickGloves', 'thinHat', 'thickHat', 'cap', 'scarf', 'spikes'] },
+      { url: './assets/wardrobe-v7/accessories-classic-v7.glb?v=70', allowedKinds: ['boots'] },
+      { url: './assets/wardrobe-v7/rain-shell-v7.glb?v=70', forcedKind: 'lightJacket', positionY: 1.0 },
     ]);
-    wardrobeUrls.forEach((wardrobeUrl) => loader.load(wardrobeUrl, (gltf) => {
+    wardrobeSources.forEach(({ url: wardrobeUrl, allowedKinds, forcedKind, positionY }) => loader.load(wardrobeUrl, (gltf) => {
       const wardrobeRoot = gltf.scene;
+      if (forcedKind) {
+        wardrobeRoot.position.y = positionY || 0;
+        wardrobeRoot.visible = false;
+        addWearable(forcedKind, wardrobeRoot);
+      } else {
       wardrobeRoot.traverse((object) => {
         // GLTFLoader can represent a named glTF node as a Group with a mesh
         // below it. Match the node before filtering for meshes so a wardrobe
@@ -441,6 +447,22 @@
         const kind = getWearableKind(object.name);
         if (kind) {
           object.visible = false;
+          if (allowedKinds && !allowedKinds.includes(kind)) return;
+          if (kind === 'shortSocks' || kind === 'longSocks') {
+            const sockColor = kind === 'shortSocks' ? 0xf0f1ed : 0x254466;
+            object.traverse((part) => {
+              if (!part.isMesh || !part.material) return;
+              const recolor = (material) => {
+                const next = material.clone();
+                next.map = null;
+                next.color?.setHex(sockColor);
+                next.roughness = 0.88;
+                next.needsUpdate = true;
+                return next;
+              };
+              part.material = Array.isArray(part.material) ? part.material.map(recolor) : recolor(part.material);
+            });
+          }
           addWearable(kind, object);
         } else if (isDuplicateBodyOrHair(object.name)) {
           // The exact best-version mesh supplies the body, glasses, and hair.
@@ -456,6 +478,7 @@
           if (['Head', 'Spine', 'Spine1', 'Spine2'].includes(shortName)) state.bones[shortName] = { bone: object, base: object.rotation.clone() };
         }
       });
+      }
       state.root.add(wardrobeRoot);
       state.wardrobeLoads++;
       applyItems(state.active || []);
@@ -502,4 +525,3 @@
 
   window.WeatherStreetAvatar = { create };
 })();
-

@@ -13,30 +13,37 @@ const files = [
   'odezhda_po_pogode.csv',
 ];
 const assets = ['icon.svg', 'icon-192.png', 'icon-512.png', 'avatar-front.png', 'avatar-back.png', 'avatar-meshy-modular.glb', 'avatar-meshy-best-version.glb'];
-const wardrobeAssets = ['tops-v6.glb', 'outerwear-v6.glb', 'bottoms-v6.glb', 'accessories-v6.glb'];
-const wardrobeVersion = 'wardrobe-v6';
+const wardrobeVersion = 'wardrobe-v7';
+const wardrobeSources = [
+  ['tops-v7.glb', 'wardrobe-v4', 'tops-v4.glb'],
+  ['outerwear-v7.glb', 'wardrobe-v4', 'outerwear-v4.glb'],
+  ['bottoms-v7.glb', 'wardrobe-v4', 'bottoms-v4.glb'],
+  ['accessories-v7.glb', 'wardrobe-v6', 'accessories-v6.glb'],
+  ['accessories-classic-v7.glb', 'wardrobe-v4', 'accessories-v4.glb'],
+  ['rain-shell-v7.glb', 'wardrobe-v7', 'rain-shell-v7.glb'],
+];
 
 fs.mkdirSync(path.join(output, 'assets'), { recursive: true });
 for (const file of files) fs.copyFileSync(path.join(root, file), path.join(output, file));
 for (const file of assets) fs.copyFileSync(path.join(root, 'assets', file), path.join(output, 'assets', file));
 fs.mkdirSync(path.join(output, 'assets', wardrobeVersion), { recursive: true });
-const wardrobeRoot = path.join(root, 'assets', wardrobeVersion);
-const wardrobeManifestPath = path.join(wardrobeRoot, 'parts.json');
-const wardrobeManifest = fs.existsSync(wardrobeManifestPath)
-  ? JSON.parse(fs.readFileSync(wardrobeManifestPath, 'utf8'))
-  : {};
-for (const file of wardrobeAssets) {
-  const directPath = path.join(wardrobeRoot, file);
+for (const [file, sourceVersion, sourceFile] of wardrobeSources) {
+  const wardrobeRoot = path.join(root, 'assets', sourceVersion);
+  const wardrobeManifestPath = path.join(wardrobeRoot, 'parts.json');
+  const wardrobeManifest = fs.existsSync(wardrobeManifestPath)
+    ? JSON.parse(fs.readFileSync(wardrobeManifestPath, 'utf8'))
+    : {};
+  const directPath = path.join(wardrobeRoot, sourceFile);
   const outputPath = path.join(output, 'assets', wardrobeVersion, file);
   if (fs.existsSync(directPath)) {
     fs.copyFileSync(directPath, outputPath);
     continue;
   }
-  const entry = wardrobeManifest[file];
-  if (!entry?.parts?.length) throw new Error(`Missing wardrobe asset and its parts manifest: ${file}`);
+  const entry = wardrobeManifest[sourceFile];
+  if (!entry?.parts?.length) throw new Error(`Missing wardrobe asset and its parts manifest: ${sourceFile}`);
   const parts = entry.parts.map((part) => fs.readFileSync(path.join(wardrobeRoot, part)));
   const combined = Buffer.concat(parts);
-  if (combined.length !== entry.bytes) throw new Error(`Wardrobe asset size mismatch for ${file}: ${combined.length}/${entry.bytes}`);
+  if (combined.length !== entry.bytes) throw new Error(`Wardrobe asset size mismatch for ${sourceFile}: ${combined.length}/${entry.bytes}`);
   fs.writeFileSync(outputPath, combined);
 }
 fs.mkdirSync(path.join(output, 'model'), { recursive: true });
@@ -47,4 +54,3 @@ for (const file of ['three.min.js', 'GLTFLoader.js', 'LICENSE']) {
 }
 fs.writeFileSync(path.join(output, '.nojekyll'), '', 'utf8');
 console.log(`Built static app in ${path.relative(root, output)}.`);
-
