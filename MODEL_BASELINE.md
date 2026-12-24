@@ -147,3 +147,11 @@ Do not substitute it for the fallback.
 - The viewer shows the outermost fitted top layer to prevent inner meshes
   protruding through jackets. Alternative items in the same slot replace each
   other. Underwear retains its independent switch and original texture.
+
+## Wardrobe v81
+
+- The glove slots use separate fitted shells with textures from new Meshy
+  generations. The snood uses a fitted closed knit shell. The avatar and
+  underwear switch remain unchanged.
+- Front, back and angled renders were reviewed. Hair can overlap the back of
+  the snood, as it does on the approved avatar.
