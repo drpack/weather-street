@@ -68,6 +68,8 @@
     const requestedWearables = new Set();
     const clippedWearables = new WeakMap();
     const fittedSockGeometry = new WeakMap();
+    const avatarFootMaterials = new Set();
+    let hideCoveredFeet = false;
     const tuckedShirts = new WeakMap();
       const state = { root: new THREE.Group(), bones: {}, rotation: 0, startX: 0, startRotation: 0, dragging: false, baseLoaded: false, wardrobeLoads: 0, underwearWorn: false, underwearMaterials: [], underwearBlend: null, footMeshes: [] };
     let baseBounds = null;
@@ -127,8 +129,8 @@
       requestedWearables.add(kind);
       const version = fitted83.has(kind) ? 83 : fitted82.has(kind) ? 82 : accessoryKinds.has(kind) ? 81 : shoeKinds.has(kind) ? 78 : 77;
       const url = ['midJacket', 'thickJeans'].includes(kind)
-        ? `./assets/wardrobe-v86/${kind}.glb?v=90`
-        : `./assets/wardrobe-v7/${kind}-v${version}.glb?v=90`;
+        ? `./assets/wardrobe-v86/${kind}.glb?v=91`
+        : `./assets/wardrobe-v7/${kind}-v${version}.glb?v=91`;
       loadWithRetry(url, kind, 'Одежда', (gltf) => {
         if (['shorts', 'sportsPants', 'shortShirt', 'thickJeans', 'thickGloves'].includes(kind)) {
           try { colorCotton(gltf.scene, kind); }
@@ -263,6 +265,16 @@
       });
     }
 
+    function setCoveredFeetHidden(hidden) {
+      if (hideCoveredFeet === hidden) return;
+      hideCoveredFeet = hidden;
+      const planes = hidden ? [new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.105)] : null;
+      for (const material of avatarFootMaterials) {
+        material.clippingPlanes = planes;
+        material.needsUpdate = true;
+      }
+    }
+
     function tuckShirtAtWaist(object, tucked) {
       let materials = tuckedShirts.get(object);
       if (!materials) {
@@ -330,6 +342,7 @@
         [...(wearables.get(kind) || [])].some(object => object.visible));
       const isVisible = kind => [...(wearables.get(kind) || [])].some(object => object.visible);
       const footwear = ['boots', 'waterproofShoes', 'shoes'].find(isVisible) || null;
+      setCoveredFeetHidden(Boolean(footwear && (isVisible('shortSocks') || isVisible('longSocks'))));
       const sockCeiling = hasLongPants ? 0.112 : null;
       for (const kind of ['shortSocks', 'longSocks']) {
         for (const object of wearables.get(kind) || []) {
@@ -588,6 +601,14 @@
         // expands it into a non-indexed mesh, which previously made the
         // underwear overlay return without creating anything.
         makeSkinColorUnderwearOverlay(object);
+        for (const material of (Array.isArray(object.material) ? object.material : [object.material])) {
+          if (material) avatarFootMaterials.add(material);
+        }
+      }
+      for (const entry of state.underwearMaterials) {
+        for (const material of (Array.isArray(entry.skinMaterial) ? entry.skinMaterial : [entry.skinMaterial])) {
+          if (material) avatarFootMaterials.add(material);
+        }
       }
       canvas.hidden = false;
       fallback.hidden = true;
@@ -600,12 +621,12 @@
     });
 
     const wardrobeSources = options.wardrobeUrls || (options.wardrobeUrl ? [{ url: options.wardrobeUrl }] : [
-      { url: './assets/wardrobe-v7/tops-v7.glb?v=90' },
-      { url: './assets/wardrobe-v7/outerwear-v7.glb?v=90', allowedKinds: ['lightJacket', 'midJacket', 'winterJacket'] },
-      { url: './assets/wardrobe-v7/bottoms-v7.glb?v=90', allowedKinds: ['jeans', 'thickJeans', 'thermalBottom', 'sportsPants', 'shorts'] },
-      { url: './assets/wardrobe-v7/thinJeans-v75.glb?v=90', forcedKind: 'thinJeans' },
-      { url: './assets/wardrobe-v7/accessories-v7.glb?v=90', allowedKinds: ['shortSocks', 'longSocks', 'shoes', 'waterproofShoes', 'thinGloves', 'thickGloves', 'thinHat', 'thickHat', 'cap', 'scarf', 'spikes'] },
-      { url: './assets/wardrobe-v7/accessories-classic-v7.glb?v=90', allowedKinds: ['boots'] },
+      { url: './assets/wardrobe-v7/tops-v7.glb?v=91' },
+      { url: './assets/wardrobe-v7/outerwear-v7.glb?v=91', allowedKinds: ['lightJacket', 'midJacket', 'winterJacket'] },
+      { url: './assets/wardrobe-v7/bottoms-v7.glb?v=91', allowedKinds: ['jeans', 'thickJeans', 'thermalBottom', 'sportsPants', 'shorts'] },
+      { url: './assets/wardrobe-v7/thinJeans-v75.glb?v=91', forcedKind: 'thinJeans' },
+      { url: './assets/wardrobe-v7/accessories-v7.glb?v=91', allowedKinds: ['shortSocks', 'longSocks', 'shoes', 'waterproofShoes', 'thinGloves', 'thickGloves', 'thinHat', 'thickHat', 'cap', 'scarf', 'spikes'] },
+      { url: './assets/wardrobe-v7/accessories-classic-v7.glb?v=91', allowedKinds: ['boots'] },
     ]);
     function loadWardrobe() {
     wardrobeSources.forEach(({ url: wardrobeUrl, allowedKinds, forcedKind, positionY }) => loadWithRetry(wardrobeUrl, wardrobeUrl, 'Каталог одежды', (gltf) => {
