@@ -126,8 +126,8 @@
       requestedWearables.add(kind);
       const version = fitted83.has(kind) ? 83 : fitted82.has(kind) ? 82 : accessoryKinds.has(kind) ? 81 : shoeKinds.has(kind) ? 78 : 77;
       const url = ['midJacket', 'thickJeans'].includes(kind)
-        ? `./assets/wardrobe-v86/${kind}.glb?v=87`
-        : `./assets/wardrobe-v7/${kind}-v${version}.glb?v=87`;
+        ? `./assets/wardrobe-v86/${kind}.glb?v=88`
+        : `./assets/wardrobe-v7/${kind}-v${version}.glb?v=88`;
       loadWithRetry(url, kind, 'Одежда', (gltf) => {
         if (['shorts', 'sportsPants', 'shortShirt', 'thickJeans', 'thickGloves'].includes(kind)) {
           try { colorCotton(gltf.scene, kind); }
@@ -276,6 +276,13 @@
         list.some((item) => item.worn && (aliases[item.kind] || item.kind) === kind));
       if (hasNonThickBottom) {
         for (const object of wearables.get('sportsPants') || []) object.visible = false;
+      }
+      // The sock meshes are wider than parts of the trouser legs. Keep only
+      // the portion at the ankle below the cuff while full-length pants are on.
+      const hasLongPants = ['jeans', 'thinJeans', 'thickJeans', 'sportsPants'].some(kind =>
+        [...(wearables.get(kind) || [])].some(object => object.visible));
+      for (const object of wearables.get('longSocks') || []) {
+        clipBottomUnderTop(object, hasLongPants ? 0.112 : null);
       }
       // Keep the boxer switch independent from every other clothing slot.
       // With the briefs hidden, blend only the small center seam under shorts.
@@ -535,12 +542,12 @@
     });
 
     const wardrobeSources = options.wardrobeUrls || (options.wardrobeUrl ? [{ url: options.wardrobeUrl }] : [
-      { url: './assets/wardrobe-v7/tops-v7.glb?v=87' },
-      { url: './assets/wardrobe-v7/outerwear-v7.glb?v=87', allowedKinds: ['lightJacket', 'midJacket', 'winterJacket'] },
-      { url: './assets/wardrobe-v7/bottoms-v7.glb?v=87', allowedKinds: ['jeans', 'thickJeans', 'thermalBottom', 'sportsPants', 'shorts'] },
-      { url: './assets/wardrobe-v7/thinJeans-v75.glb?v=87', forcedKind: 'thinJeans' },
-      { url: './assets/wardrobe-v7/accessories-v7.glb?v=87', allowedKinds: ['shortSocks', 'longSocks', 'shoes', 'waterproofShoes', 'thinGloves', 'thickGloves', 'thinHat', 'thickHat', 'cap', 'scarf', 'spikes'] },
-      { url: './assets/wardrobe-v7/accessories-classic-v7.glb?v=87', allowedKinds: ['boots'] },
+      { url: './assets/wardrobe-v7/tops-v7.glb?v=88' },
+      { url: './assets/wardrobe-v7/outerwear-v7.glb?v=88', allowedKinds: ['lightJacket', 'midJacket', 'winterJacket'] },
+      { url: './assets/wardrobe-v7/bottoms-v7.glb?v=88', allowedKinds: ['jeans', 'thickJeans', 'thermalBottom', 'sportsPants', 'shorts'] },
+      { url: './assets/wardrobe-v7/thinJeans-v75.glb?v=88', forcedKind: 'thinJeans' },
+      { url: './assets/wardrobe-v7/accessories-v7.glb?v=88', allowedKinds: ['shortSocks', 'longSocks', 'shoes', 'waterproofShoes', 'thinGloves', 'thickGloves', 'thinHat', 'thickHat', 'cap', 'scarf', 'spikes'] },
+      { url: './assets/wardrobe-v7/accessories-classic-v7.glb?v=88', allowedKinds: ['boots'] },
     ]);
     function loadWardrobe() {
     wardrobeSources.forEach(({ url: wardrobeUrl, allowedKinds, forcedKind, positionY }) => loadWithRetry(wardrobeUrl, wardrobeUrl, 'Каталог одежды', (gltf) => {
