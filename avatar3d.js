@@ -191,17 +191,39 @@
       const context = canvas.getContext('2d', { willReadFrequently: true });
       context.drawImage(image, 0, 0, canvas.width, canvas.height);
       const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
+      const ink = document.createElement('canvas');
+      ink.width = width; ink.height = height;
+      const inkContext = ink.getContext('2d');
+      const inkPixels = inkContext.createImageData(width, height);
+      for (let i = 0; i < sourcePixels.length; i += 4) {
+        const r = sourcePixels[i], g = sourcePixels[i + 1], b = sourcePixels[i + 2];
+        if (selectedMask[i + 3] && (isBoxerFabric(r, g, b) ||
+            ((r + g + b) / 3 < 178 && Math.max(r, g, b) - Math.min(r, g, b) < 38))) {
+          inkPixels.data[i + 3] = 255;
+        }
+      }
+      inkContext.putImageData(inkPixels, 0, 0);
+      const softened = document.createElement('canvas');
+      softened.width = width; softened.height = height;
+      const softContext = softened.getContext('2d', { willReadFrequently: true });
+      softContext.filter = 'blur(1.2px)';
+      for (const [dx, dy] of [[0,0],[-3,0],[3,0],[0,-3],[0,3],[-2,-2],[-2,2],[2,-2],[2,2]]) {
+        softContext.drawImage(ink, dx, dy);
+      }
+      const coverage = softContext.getImageData(0, 0, width, height).data;
       for (let y = 0; y < canvas.height; y++) {
         const maskY = Math.min(height - 1, Math.floor(y * height / canvas.height));
         for (let x = 0; x < canvas.width; x++) {
           const maskX = Math.min(width - 1, Math.floor(x * width / canvas.width));
           const m = (maskY * width + maskX) * 4;
-          if (!selectedMask[m + 3]) continue;
+          const opacity = coverage[m + 3] / 255;
+          if (!opacity) continue;
           const i = (y * canvas.width + x) * 4;
           const r = pixels.data[i], g = pixels.data[i + 1], b = pixels.data[i + 2];
-          if (!isBoxerFabric(r, g, b)) continue;
           const shade = Math.max(-3, Math.min(3, (r + g + b) / 3 - 65)) * 0.55;
-          for (let c = 0; c < 3; c++) pixels.data[i + c] = Math.round(skin[c] + shade);
+          for (let c = 0; c < 3; c++) {
+            pixels.data[i + c] = Math.round(pixels.data[i + c] * (1 - opacity) + (skin[c] + shade) * opacity);
+          }
         }
       }
       context.putImageData(pixels, 0, 0);
@@ -335,11 +357,12 @@
     });
 
     const wardrobeSources = options.wardrobeUrls || (options.wardrobeUrl ? [{ url: options.wardrobeUrl }] : [
-      { url: './assets/wardrobe-v7/tops-v7.glb?v=74' },
-      { url: './assets/wardrobe-v7/outerwear-v7.glb?v=74', allowedKinds: ['lightJacket', 'midJacket', 'winterJacket'] },
-      { url: './assets/wardrobe-v7/bottoms-v7.glb?v=74' },
-      { url: './assets/wardrobe-v7/accessories-v7.glb?v=74', allowedKinds: ['shortSocks', 'longSocks', 'shoes', 'waterproofShoes', 'thinGloves', 'thickGloves', 'thinHat', 'thickHat', 'cap', 'scarf', 'spikes'] },
-      { url: './assets/wardrobe-v7/accessories-classic-v7.glb?v=74', allowedKinds: ['boots'] },
+      { url: './assets/wardrobe-v7/tops-v7.glb?v=75' },
+      { url: './assets/wardrobe-v7/outerwear-v7.glb?v=75', allowedKinds: ['lightJacket', 'midJacket', 'winterJacket'] },
+      { url: './assets/wardrobe-v7/bottoms-v7.glb?v=75', allowedKinds: ['jeans', 'thickJeans', 'thermalBottom', 'sportsPants', 'shorts'] },
+      { url: './assets/wardrobe-v7/thinJeans-v75.glb?v=75', forcedKind: 'thinJeans' },
+      { url: './assets/wardrobe-v7/accessories-v7.glb?v=75', allowedKinds: ['shortSocks', 'longSocks', 'shoes', 'waterproofShoes', 'thinGloves', 'thickGloves', 'thinHat', 'thickHat', 'cap', 'scarf', 'spikes'] },
+      { url: './assets/wardrobe-v7/accessories-classic-v7.glb?v=75', allowedKinds: ['boots'] },
     ]);
     wardrobeSources.forEach(({ url: wardrobeUrl, allowedKinds, forcedKind, positionY }) => loader.load(wardrobeUrl, (gltf) => {
       const wardrobeRoot = gltf.scene;

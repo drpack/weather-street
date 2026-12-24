@@ -18,6 +18,7 @@ const wardrobeSources = [
   ['tops-v7.glb', 'wardrobe-v4', 'tops-v4.glb'],
   ['outerwear-v7.glb', 'wardrobe-v4', 'outerwear-v4.glb'],
   ['bottoms-v7.glb', 'wardrobe-v4', 'bottoms-v4.glb'],
+  ['thinJeans-v75.glb', 'wardrobe-v75', 'thinJeans.glb'],
   ['accessories-v7.glb', 'wardrobe-v6', 'accessories-v6.glb'],
   ['accessories-classic-v7.glb', 'wardrobe-v4', 'accessories-v4.glb'],
 ];
@@ -53,4 +54,3 @@ for (const file of ['three.min.js', 'GLTFLoader.js', 'LICENSE']) {
 }
 fs.writeFileSync(path.join(output, '.nojekyll'), '', 'utf8');
 console.log(`Built static app in ${path.relative(root, output)}.`);
-

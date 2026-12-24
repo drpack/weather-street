@@ -93,6 +93,20 @@ checked against this exact baseline before updating the published page.
 `01a29d56-1d8f-776a-8083-1f6fe20dadec`; it is not the user's selected `best_version`.
 Do not substitute it for the fallback.
 
+## Wardrobe v75 trial
+
+- The approved avatar is unchanged. The thin jeans now use a separate Meshy
+  garment fitted to the reference body; the previous bottoms remain available
+  in the v4 source for rollback.
+- Meshy preview: `01a2a72b-af45-7396-8363-2bb368aba86c`; textured result:
+  `01a2a72d-7baa-71f2-ad1e-f210399f76d1`.
+- The fitted jeans were inspected from the front, back and side. The
+  compressed GLB is reconstructed from `assets/wardrobe-v75/parts.json`.
+- The new hoodie and joggers were evaluated but not installed: the hoodie
+  still intersects the arms and the joggers have visible surface artifacts.
+- The underwear switch continues to use the original avatar texture when on.
+  The off state uses a softened skin color mask.
+
 ## Wardrobe v6 fit correction
 
 - The approved `assets/avatar-meshy-best-version.glb` remains byte-for-byte unchanged with SHA-256 `FCCE27580ABD4D9AC129D2CDA11FA587AEDC1A4811862318F878FAB34A9B8588`.
@@ -115,4 +129,3 @@ Do not substitute it for the fallback.
   material returns when switched on.
 - v7 is a recovery pass after v6 appearance regressions. Keep v4 and v6 sources intact
   so individual categories can be swapped back without rebuilding the avatar.
-

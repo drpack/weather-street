@@ -1,0 +1,24 @@
+{
+  "thinJeans.glb": {
+    "bytes": 1881196,
+    "sha256": "d0c82f4d1523f78f90fa2c25880bfa17b76f2ddc4455a232756663663c6e493b",
+    "parts": [
+      "chunks/thinJeans.glb.part000",
+      "chunks/thinJeans.glb.part001",
+      "chunks/thinJeans.glb.part002",
+      "chunks/thinJeans.glb.part003",
+      "chunks/thinJeans.glb.part004",
+      "chunks/thinJeans.glb.part005",
+      "chunks/thinJeans.glb.part006",
+      "chunks/thinJeans.glb.part007",
+      "chunks/thinJeans.glb.part008",
+      "chunks/thinJeans.glb.part009",
+      "chunks/thinJeans.glb.part010",
+      "chunks/thinJeans.glb.part011",
+      "chunks/thinJeans.glb.part012",
+      "chunks/thinJeans.glb.part013",
+      "chunks/thinJeans.glb.part014",
+      "chunks/thinJeans.glb.part015"
+    ]
+  }
+}
