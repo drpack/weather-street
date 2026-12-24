@@ -23,6 +23,42 @@
     scene.add(fill);
 
     const loader = new THREE.GLTFLoader();
+    const loadStatus = document.createElement('div');
+    loadStatus.className = 'avatar-load-status';
+    loadStatus.setAttribute('role', 'status');
+    stage.appendChild(loadStatus);
+    let statusKey = '';
+    function showLoadStatus(key, message, retry) {
+      statusKey = key;
+      loadStatus.replaceChildren(document.createTextNode(message));
+      if (retry) {
+        const button = document.createElement('button');
+        button.type = 'button'; button.textContent = 'Повторить';
+        button.addEventListener('click', retry, { once: true });
+        loadStatus.appendChild(button);
+      }
+      loadStatus.hidden = false;
+    }
+    function clearLoadStatus(key) {
+      if (statusKey === key) { loadStatus.hidden = true; statusKey = ''; }
+    }
+    function loadWithRetry(url, key, label, onLoad, onFailure) {
+      const attempt = (number) => loader.load(url, (gltf) => {
+        clearLoadStatus(key); onLoad(gltf);
+      }, undefined, () => {
+        if (number < 3) {
+          showLoadStatus(key, `${label} не загрузилась. Повтор ${number + 1} из 3…`);
+          setTimeout(() => attempt(number + 1), number * 1500);
+        } else {
+          onFailure?.();
+          showLoadStatus(key, `${label} не загрузилась. `, () => {
+            showLoadStatus(key, `Загружаю: ${label}…`);
+            attempt(1);
+          });
+        }
+      });
+      attempt(1);
+    }
     const wearables = new Map();
     const updatedKinds = new Set(['cap', 'hoodie', 'lightJacket', 'longShirt', 'shorts', 'shortShirt', 'sportsPants', 'sweatshirt', 'tee', 'thermalBottom', 'thermalTop', 'thickHat', 'thickJeans', 'thinHat', 'winterJacket', 'shoes', 'waterproofShoes', 'boots', 'thinGloves', 'thickGloves', 'scarf', 'midJacket', 'thinJeans', 'spikes']);
     const fitted82 = new Set(['hoodie', 'longShirt', 'shorts', 'shortShirt', 'sweatshirt', 'tee', 'thermalTop', 'thickHat', 'thickJeans', 'thinHat', 'winterJacket', 'shoes', 'waterproofShoes', 'boots', 'midJacket', 'thinJeans', 'spikes']);
@@ -88,7 +124,7 @@
       if (!updatedKinds.has(kind) || requestedWearables.has(kind)) return;
       requestedWearables.add(kind);
       const version = fitted83.has(kind) ? 83 : fitted82.has(kind) ? 82 : accessoryKinds.has(kind) ? 81 : shoeKinds.has(kind) ? 78 : 77;
-      loader.load(`./assets/wardrobe-v7/${kind}-v${version}.glb?v=83`, (gltf) => {
+      loadWithRetry(`./assets/wardrobe-v7/${kind}-v${version}.glb?v=84`, kind, 'Одежда', (gltf) => {
         if (['shorts', 'sportsPants', 'shortShirt', 'thickJeans', 'thickGloves'].includes(kind)) {
           try { colorCotton(gltf.scene, kind); }
           catch (error) { console.warn('Could not recolor garment texture', error); }
@@ -97,7 +133,7 @@
         addWearable(kind, gltf.scene);
         state.root.add(gltf.scene);
         applyItems(state.active || []);
-      }, undefined, () => { requestedWearables.delete(kind); });
+      }, () => { requestedWearables.delete(kind); });
     }
 
     function colorCotton(root, kind) {
@@ -443,7 +479,8 @@
 
     scene.add(state.root);
 
-    loader.load(options.modelUrl || './assets/avatar-meshy-best-version.glb?v=3', (gltf) => {
+    showLoadStatus('avatar', 'Загружаю персонажа…');
+    loadWithRetry(options.modelUrl || './assets/avatar-meshy-best-version.glb?v=3', 'avatar', 'Модель персонажа', (gltf) => {
       // Keep the accepted Meshy reference as the visible base. It is a single
       // intact mesh in boxer briefs, so the character and likeness stay exact.
       state.root.add(gltf.scene);
@@ -462,20 +499,22 @@
       fallback.hidden = true;
       resize();
       applyItems(state.active || []);
-    }, undefined, () => {
+      loadWardrobe();
+    }, () => {
       canvas.hidden = true;
       fallback.hidden = false;
     });
 
     const wardrobeSources = options.wardrobeUrls || (options.wardrobeUrl ? [{ url: options.wardrobeUrl }] : [
-      { url: './assets/wardrobe-v7/tops-v7.glb?v=83' },
-      { url: './assets/wardrobe-v7/outerwear-v7.glb?v=83', allowedKinds: ['lightJacket', 'midJacket', 'winterJacket'] },
-      { url: './assets/wardrobe-v7/bottoms-v7.glb?v=83', allowedKinds: ['jeans', 'thickJeans', 'thermalBottom', 'sportsPants', 'shorts'] },
-      { url: './assets/wardrobe-v7/thinJeans-v75.glb?v=83', forcedKind: 'thinJeans' },
-      { url: './assets/wardrobe-v7/accessories-v7.glb?v=83', allowedKinds: ['shortSocks', 'longSocks', 'shoes', 'waterproofShoes', 'thinGloves', 'thickGloves', 'thinHat', 'thickHat', 'cap', 'scarf', 'spikes'] },
-      { url: './assets/wardrobe-v7/accessories-classic-v7.glb?v=83', allowedKinds: ['boots'] },
+      { url: './assets/wardrobe-v7/tops-v7.glb?v=84' },
+      { url: './assets/wardrobe-v7/outerwear-v7.glb?v=84', allowedKinds: ['lightJacket', 'midJacket', 'winterJacket'] },
+      { url: './assets/wardrobe-v7/bottoms-v7.glb?v=84', allowedKinds: ['jeans', 'thickJeans', 'thermalBottom', 'sportsPants', 'shorts'] },
+      { url: './assets/wardrobe-v7/thinJeans-v75.glb?v=84', forcedKind: 'thinJeans' },
+      { url: './assets/wardrobe-v7/accessories-v7.glb?v=84', allowedKinds: ['shortSocks', 'longSocks', 'shoes', 'waterproofShoes', 'thinGloves', 'thickGloves', 'thinHat', 'thickHat', 'cap', 'scarf', 'spikes'] },
+      { url: './assets/wardrobe-v7/accessories-classic-v7.glb?v=84', allowedKinds: ['boots'] },
     ]);
-    wardrobeSources.forEach(({ url: wardrobeUrl, allowedKinds, forcedKind, positionY }) => loader.load(wardrobeUrl, (gltf) => {
+    function loadWardrobe() {
+    wardrobeSources.forEach(({ url: wardrobeUrl, allowedKinds, forcedKind, positionY }) => loadWithRetry(wardrobeUrl, wardrobeUrl, 'Каталог одежды', (gltf) => {
       const wardrobeRoot = gltf.scene;
       if (forcedKind) {
         if (updatedKinds.has(forcedKind)) return;
@@ -526,7 +565,8 @@
       state.root.add(wardrobeRoot);
       state.wardrobeLoads++;
       applyItems(state.active || []);
-    }, undefined, () => {}));
+    }, () => {}));
+    }
 
     const clock = new THREE.Clock();
     function frame() {

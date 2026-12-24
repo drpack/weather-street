@@ -1,12 +1,12 @@
-const CACHE_NAME = 'weather-street-v83-refined-wardrobe';
+const CACHE_NAME = 'weather-street-v84-wardrobe-retries';
 const APP_FILES = [
   './',
   './index.html',
-  './styles.css?v=83',
-  './avatar3d.js?v=83',
+  './styles.css?v=84',
+  './avatar3d.js?v=84',
   './vendor/three/three.min.js',
   './vendor/three/GLTFLoader.js',
-  './app.js?v=83',
+  './app.js?v=84',
   './manifest.webmanifest',
   './assets/icon.svg',
   './assets/icon-192.png',
@@ -29,17 +29,23 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET' || url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
   const isAppShell = event.request.mode === 'navigate' || /\.(html|js|css|csv|webmanifest)$/i.test(url.pathname);
   const request = isAppShell ? new Request(event.request, { cache: 'no-store' }) : event.request;
-  event.respondWith((async () => {
+  const responsePromise = (async () => {
     try {
       const response = await fetch(request);
-      if (response.ok) {
-        const cache = await caches.open(CACHE_NAME);
-        await cache.put(event.request, response.clone());
-      }
       return response;
     } catch {
       return (await caches.match(event.request)) || Response.error();
     }
-  })());
+  })();
+  // Let the browser consume large models while the cache is written.
+  const cachePromise = responsePromise.then(async response => {
+    if (response.ok) {
+      const copy = response.clone();
+      const cache = await caches.open(CACHE_NAME);
+      await cache.put(event.request, copy);
+    }
+  }).catch(() => {});
+  event.waitUntil(cachePromise);
+  event.respondWith(responsePromise);
 });
 

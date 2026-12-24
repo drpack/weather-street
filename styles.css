@@ -50,6 +50,8 @@ button { -webkit-tap-highlight-color: transparent; }
 .avatar-canvas:active { cursor: grabbing; }
   .avatar-canvas[hidden] { display: none; }
 .avatar-fallback { position: absolute; z-index: 1; top: 50%; left: 50%; width: auto; height: 91%; transform: translate(-50%, -50%); pointer-events: none; }
+.avatar-load-status { position: absolute; z-index: 3; bottom: 12px; left: 50%; transform: translateX(-50%); max-width: 55%; padding: 8px 12px; border-radius: 12px; background: #101d1c; color: #eff5e5; font-size: 12px; text-align: center; }
+.avatar-load-status button { display: block; margin: 5px auto 0; border: 0; border-radius: 7px; padding: 5px 9px; color: #101d1c; background: #c5ed76; cursor: pointer; }
 .avatar-slots { position: absolute; z-index: 2; top: 10px; bottom: 10px; display: flex; overflow-x: hidden; overflow-y: auto; width: 78px; flex-direction: column; gap: 5px; overscroll-behavior: contain; scrollbar-width: thin; pointer-events: auto; touch-action: pan-y; }
 .avatar-slots-left { left: 0; align-items: flex-start; }
 .avatar-slots-right { right: 0; align-items: flex-end; }
