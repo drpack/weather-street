@@ -74,8 +74,30 @@ checked against this exact baseline before updating the published page.
 - `assets/wardrobe-v4/parts.json` and `chunks/` reconstruct the four GLBs used by
   GitHub Pages. The v3 assets remain intact as rollback material.
 
+## Wardrobe v5 cleanup
+
+- The approved `assets/avatar-meshy-best-version.glb` remains byte-for-byte unchanged
+  (`FCCE27580ABD4D9AC129D2CDA11FA587AEDC1A4811862318F878FAB34A9B8588`).
+- The v5 wardrobe uses fitted outer surfaces for tops, outerwear, and bottoms to close
+  the open seams in earlier clothing meshes. The fit is derived from the approved
+  avatar; the avatar itself is never remeshed or edited.
+- Accessories remain separate wearable meshes. Footwear is aligned to the avatar's
+  foot surface and uses a lower foot split so the shoe overlays reach the ankle.
+- Tall garments use the user's M Tall fit preference; shorts and underwear use M.
+- `assets/wardrobe-v5/parts.json` and `chunks/` are the source assets. `build_static.js`
+  reconstructs the four GLBs at build time.
+
 ## Older source, not the approved best version
 
 `assets/avatar-meshy-82kg-rigged.glb` came from task
 `01a29d56-1d8f-776a-8083-1f6fe20dadec`; it is not the user's selected `best_version`.
 Do not substitute it for the fallback.
+
+## Wardrobe v6 fit correction
+
+- The approved `assets/avatar-meshy-best-version.glb` remains byte-for-byte unchanged with SHA-256 `FCCE27580ABD4D9AC129D2CDA11FA587AEDC1A4811862318F878FAB34A9B8588`.
+- The v6 clothing meshes and accessories are separate from the avatar and are rebuilt from `assets/wardrobe-v6/parts.json` and `chunks/` by `build_static.js`.
+- Tall garments use M Tall; shorts and underwear use M. The underwear switch remains unchanged.
+- v6 closes the large back openings, removes the old torn knee/seat surfaces, ends sleeves at the wrist, and orients footwear toe-forward. The cap, beanies and scarf have new fit profiles.
+- Thin and thick gloves remain an approximate fit and need another geometry pass; do not treat them as final.
+

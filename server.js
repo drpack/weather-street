@@ -32,12 +32,26 @@ const staticFiles = new Map([
 const server = http.createServer((request, response) => {
   const url = new URL(request.url, 'http://localhost');
   const file = staticFiles.get(url.pathname);
-  if (request.method !== 'GET' || !file) {
+  let filename;
+  let contentType;
+  if (file) {
+    [filename, contentType] = file;
+  } else if (url.pathname.startsWith('/assets/wardrobe-v6/')) {
+    const relative = url.pathname.slice(1);
+    const segments = relative.split('/');
+    if (segments.some((part) => part === '..' || part === '.')) {
+      response.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' });
+      response.end('Invalid path');
+      return;
+    }
+    filename = path.join('dist', relative);
+    contentType = relative.endsWith('.json') ? 'application/json; charset=utf-8' : 'model/gltf-binary';
+  }
+  if (request.method !== 'GET' || !filename) {
     response.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
     response.end('Not found');
     return;
   }
-  const [filename, contentType] = file;
   fs.readFile(path.join(ROOT, filename), (error, body) => {
     if (error) {
       response.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
@@ -59,3 +73,4 @@ server.listen(PORT, '127.0.0.1', () => {
   console.log(`Weather Street is listening on http://localhost:${PORT}`);
   console.log('Weather requests go directly from the browser to Open-Meteo.');
 });
+

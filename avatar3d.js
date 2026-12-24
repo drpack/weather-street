@@ -50,12 +50,6 @@
     }
 
     function addWearable(kind, object) {
-      // The footwear GLBs were authored at a scale that made the shoes look
-      // cartoonishly oversized against the approved 1.95 m avatar. Keep the
-      // avatar untouched and fit only these wearable nodes around its feet.
-      if (['shoes', 'waterproofShoes', 'boots'].includes(kind)) {
-        object.scale.multiply(new THREE.Vector3(0.82, 0.72, 0.58));
-      }
       if (!wearables.has(kind)) wearables.set(kind, new Set());
       wearables.get(kind).add(object);
     }
@@ -93,25 +87,25 @@
       }
       const hasOuterBottom = ['jeans', 'thinJeans', 'thickJeans', 'sportsPants', 'shorts'].some((kind) =>
         list.some((item) => item.worn && (aliases[item.kind] || item.kind) === kind));
+      const hasLowerCover = hasOuterBottom || list.some((item) => item.worn && (aliases[item.kind] || item.kind) === 'thermalBottom');
       if (hasOuterBottom) {
-        for (const kind of ['underwear', 'thermalBottom']) {
-          for (const object of wearables.get(kind) || []) object.visible = false;
-        }
+        // The skin-tone overlay sits on the avatar's built-in underwear while
+        // trousers cover it. Keep thermal bottoms available as a real layer.
+        for (const object of wearables.get('underwear') || []) object.visible = false;
       }
-      const hasJeans = ['jeans', 'thinJeans', 'thickJeans', 'shorts'].some((kind) =>
+      const hasNonThickBottom = ['jeans', 'thinJeans', 'shorts'].some((kind) =>
         list.some((item) => item.worn && (aliases[item.kind] || item.kind) === kind));
-      if (hasJeans) {
+      if (hasNonThickBottom) {
         for (const object of wearables.get('sportsPants') || []) object.visible = false;
       }
       const hasFootwear = ['shoes', 'waterproofShoes', 'boots'].some((kind) =>
         list.some((item) => item.worn && (aliases[item.kind] || item.kind) === kind));
       for (const feet of state.footMeshes) feet.visible = !hasFootwear;
-      // When underwear is off, recolour the visible boxer area to the sampled
-      // skin tone. With shorts or trousers on, keep only the small seam mask
-      // active so it stays beneath the garment and does not paint over fabric.
-      const showSkinTone = !hasOuterBottom && !state.underwearWorn;
-      const blendUnderShorts = hasOuterBottom && !state.underwearWorn;
-      updateUnderwearCover(showSkinTone, blendUnderShorts);
+      // When underwear is off, recolour it to skin tone. A lower garment also
+      // covers the boxer texture, even when the underwear slot is enabled, so
+      // no waistband can show through pants, shorts, or a thermal base layer.
+      const showSkinTone = !state.underwearWorn || hasLowerCover;
+      updateUnderwearCover(showSkinTone, false);
     }
 
     function updateUnderwearCover(showSkinColor, blendUnderShorts = false) {
@@ -330,22 +324,81 @@
       const position = geometry.attributes.position;
       const index = geometry.index;
       if (!position || !index) return;
-      const bodyIndices = [];
-      const footIndices = [];
+      const sourceAttributes = Object.entries(geometry.attributes);
+      const bodyData = Object.fromEntries(sourceAttributes.map(([name]) => [name, []]));
+      const footData = Object.fromEntries(sourceAttributes.map(([name]) => [name, []]));
+      const bodyGroups = [];
+      const footGroups = [];
+      const readVertex = (id) => Object.fromEntries(sourceAttributes.map(([name, attribute]) => {
+        const values = [];
+        for (let component = 0; component < attribute.itemSize; component++) {
+          const getter = ['getX', 'getY', 'getZ', 'getW'][component];
+          values.push(typeof attribute[getter] === 'function' ? attribute[getter](id) : 0);
+        }
+        return [name, values];
+      }));
+      const interpolate = (a, b, t) => Object.fromEntries(sourceAttributes.map(([name]) => [
+        name, a[name].map((value, component) => value + (b[name][component] - value) * t),
+      ]));
+      const appendPolygon = (polygon, target, groups, materialIndex) => {
+        if (polygon.length < 3) return;
+        const start = target.position.length / 3;
+        for (let fan = 1; fan < polygon.length - 1; fan++) {
+          for (const vertex of [polygon[0], polygon[fan], polygon[fan + 1]]) {
+            for (const [name] of sourceAttributes) target[name].push(...vertex[name]);
+          }
+        }
+        const count = target.position.length / 3 - start;
+        if (count) groups.push({ start, count, materialIndex });
+      };
+      const clipPolygon = (polygon, keepBelow) => {
+        if (!polygon.length) return [];
+        const result = [];
+        let previous = polygon[polygon.length - 1];
+        let previousInside = keepBelow ? previous.position[1] <= 0.17 : previous.position[1] >= 0.17;
+        for (const current of polygon) {
+          const currentInside = keepBelow ? current.position[1] <= 0.17 : current.position[1] >= 0.17;
+          if (currentInside !== previousInside) {
+            const t = (0.17 - previous.position[1]) / (current.position[1] - previous.position[1]);
+            result.push(interpolate(previous, current, t));
+          }
+          if (currentInside) result.push(current);
+          previous = current;
+          previousInside = currentInside;
+        }
+        return result;
+      };
+      const materialForTriangle = (triangleOffset) => {
+        const group = geometry.groups.find((entry) => triangleOffset >= entry.start && triangleOffset < entry.start + entry.count);
+        return group?.materialIndex || 0;
+      };
       for (let triangle = 0; triangle < index.count; triangle += 3) {
         const ids = [index.getX(triangle), index.getX(triangle + 1), index.getX(triangle + 2)];
-        const centerY = (position.getY(ids[0]) + position.getY(ids[1]) + position.getY(ids[2])) / 3;
-        (centerY < 0.22 ? footIndices : bodyIndices).push(...ids);
+        // Cut the body at the ankle plane rather than assigning whole triangles
+        // by their center. This leaves a clean edge above fitted footwear.
+        const polygon = ids.map(readVertex);
+        const materialIndex = materialForTriangle(triangle);
+        appendPolygon(clipPolygon(polygon, true), footData, footGroups, materialIndex);
+        appendPolygon(clipPolygon(polygon, false), bodyData, bodyGroups, materialIndex);
       }
-      if (!footIndices.length || !bodyIndices.length) return;
+      if (!footData.position.length || !bodyData.position.length) return;
+      const buildGeometry = (data, groups) => {
+        const result = new THREE.BufferGeometry();
+        for (const [name, attribute] of sourceAttributes) {
+          const ArrayType = attribute.array.constructor;
+          result.setAttribute(name, new THREE.BufferAttribute(new ArrayType(data[name]), attribute.itemSize, attribute.normalized));
+        }
+        for (const group of groups) result.addGroup(group.start, group.count, group.materialIndex);
+        result.computeBoundingBox();
+        result.computeBoundingSphere();
+        return result;
+      };
       const footMesh = bodyMesh.clone();
-      footMesh.geometry = geometry.clone();
-      footMesh.geometry.setIndex(footIndices);
+      footMesh.geometry = buildGeometry(footData, footGroups);
       footMesh.name = `${bodyMesh.name || 'AvatarBody'}.feetForFootwear`;
       footMesh.visible = false;
       bodyMesh.parent.add(footMesh);
-      bodyMesh.geometry = geometry.clone();
-      bodyMesh.geometry.setIndex(bodyIndices);
+      bodyMesh.geometry = buildGeometry(bodyData, bodyGroups);
       state.footMeshes.push(footMesh);
     }
 
@@ -374,10 +427,10 @@
     });
 
     const wardrobeUrls = options.wardrobeUrls || (options.wardrobeUrl ? [options.wardrobeUrl] : [
-      './assets/wardrobe-v4/tops-v4.glb?v=42',
-      './assets/wardrobe-v4/outerwear-v4.glb?v=42',
-      './assets/wardrobe-v4/bottoms-v4.glb?v=42',
-      './assets/wardrobe-v4/accessories-v4.glb?v=42',
+      './assets/wardrobe-v6/tops-v6.glb?v=60',
+      './assets/wardrobe-v6/outerwear-v6.glb?v=60',
+      './assets/wardrobe-v6/bottoms-v6.glb?v=60',
+      './assets/wardrobe-v6/accessories-v6.glb?v=60',
     ]);
     wardrobeUrls.forEach((wardrobeUrl) => loader.load(wardrobeUrl, (gltf) => {
       const wardrobeRoot = gltf.scene;
@@ -449,3 +502,4 @@
 
   window.WeatherStreetAvatar = { create };
 })();
+

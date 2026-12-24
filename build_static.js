@@ -13,20 +13,21 @@ const files = [
   'odezhda_po_pogode.csv',
 ];
 const assets = ['icon.svg', 'icon-192.png', 'icon-512.png', 'avatar-front.png', 'avatar-back.png', 'avatar-meshy-modular.glb', 'avatar-meshy-best-version.glb'];
-const wardrobeAssets = ['tops-v4.glb', 'outerwear-v4.glb', 'bottoms-v4.glb', 'accessories-v4.glb'];
+const wardrobeAssets = ['tops-v6.glb', 'outerwear-v6.glb', 'bottoms-v6.glb', 'accessories-v6.glb'];
+const wardrobeVersion = 'wardrobe-v6';
 
 fs.mkdirSync(path.join(output, 'assets'), { recursive: true });
 for (const file of files) fs.copyFileSync(path.join(root, file), path.join(output, file));
 for (const file of assets) fs.copyFileSync(path.join(root, 'assets', file), path.join(output, 'assets', file));
-fs.mkdirSync(path.join(output, 'assets', 'wardrobe-v4'), { recursive: true });
-const wardrobeRoot = path.join(root, 'assets', 'wardrobe-v4');
+fs.mkdirSync(path.join(output, 'assets', wardrobeVersion), { recursive: true });
+const wardrobeRoot = path.join(root, 'assets', wardrobeVersion);
 const wardrobeManifestPath = path.join(wardrobeRoot, 'parts.json');
 const wardrobeManifest = fs.existsSync(wardrobeManifestPath)
   ? JSON.parse(fs.readFileSync(wardrobeManifestPath, 'utf8'))
   : {};
 for (const file of wardrobeAssets) {
   const directPath = path.join(wardrobeRoot, file);
-  const outputPath = path.join(output, 'assets', 'wardrobe-v4', file);
+  const outputPath = path.join(output, 'assets', wardrobeVersion, file);
   if (fs.existsSync(directPath)) {
     fs.copyFileSync(directPath, outputPath);
     continue;
@@ -46,3 +47,4 @@ for (const file of ['three.min.js', 'GLTFLoader.js', 'LICENSE']) {
 }
 fs.writeFileSync(path.join(output, '.nojekyll'), '', 'utf8');
 console.log(`Built static app in ${path.relative(root, output)}.`);
+

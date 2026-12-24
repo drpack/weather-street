@@ -704,10 +704,11 @@ async function startApp() {
       updateReloaded = true;
       location.reload();
     });
-    navigator.serviceWorker.register('./service-worker.js?v=42', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('./service-worker.js?v=60', { updateViaCache: 'none' })
       .then((registration) => registration.update().catch(() => {}))
       .catch(() => {});
   }
 }
 
 startApp();
+

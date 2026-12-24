@@ -1,0 +1,64 @@
+{
+  "tops-v6.glb": {
+    "bytes": 7719824,
+    "sha256": "596b4b209207f9ff23ac6afd0520715ddd66656fa59555aad67e5f9e07d0e035",
+    "parts": [
+      "chunks/tops-v6.glb.part000",
+      "chunks/tops-v6.glb.part001",
+      "chunks/tops-v6.glb.part002",
+      "chunks/tops-v6.glb.part003",
+      "chunks/tops-v6.glb.part004",
+      "chunks/tops-v6.glb.part005",
+      "chunks/tops-v6.glb.part006",
+      "chunks/tops-v6.glb.part007",
+      "chunks/tops-v6.glb.part008",
+      "chunks/tops-v6.glb.part009",
+      "chunks/tops-v6.glb.part010",
+      "chunks/tops-v6.glb.part011",
+      "chunks/tops-v6.glb.part012"
+    ]
+  },
+  "outerwear-v6.glb": {
+    "bytes": 4902180,
+    "sha256": "9faab3710bb24be19a72e574513fdb3940e6d871c242f091659f09b62d6f47ac",
+    "parts": [
+      "chunks/outerwear-v6.glb.part000",
+      "chunks/outerwear-v6.glb.part001",
+      "chunks/outerwear-v6.glb.part002",
+      "chunks/outerwear-v6.glb.part003",
+      "chunks/outerwear-v6.glb.part004",
+      "chunks/outerwear-v6.glb.part005",
+      "chunks/outerwear-v6.glb.part006",
+      "chunks/outerwear-v6.glb.part007",
+      "chunks/outerwear-v6.glb.part008"
+    ]
+  },
+  "bottoms-v6.glb": {
+    "bytes": 6795380,
+    "sha256": "05d545cedab6019084685b1c5cc8faac2e5ed79c4e2f1f39a3f6fb7aabcb1ed9",
+    "parts": [
+      "chunks/bottoms-v6.glb.part000",
+      "chunks/bottoms-v6.glb.part001",
+      "chunks/bottoms-v6.glb.part002",
+      "chunks/bottoms-v6.glb.part003",
+      "chunks/bottoms-v6.glb.part004",
+      "chunks/bottoms-v6.glb.part005",
+      "chunks/bottoms-v6.glb.part006",
+      "chunks/bottoms-v6.glb.part007",
+      "chunks/bottoms-v6.glb.part008",
+      "chunks/bottoms-v6.glb.part009",
+      "chunks/bottoms-v6.glb.part010",
+      "chunks/bottoms-v6.glb.part011"
+    ]
+  },
+  "accessories-v6.glb": {
+    "bytes": 1435696,
+    "sha256": "254c709f41296d7a71b92018e58e48744c915b5ee58ac763e4f2ab61023232a0",
+    "parts": [
+      "chunks/accessories-v6.glb.part000",
+      "chunks/accessories-v6.glb.part001",
+      "chunks/accessories-v6.glb.part002"
+    ]
+  }
+}
+
