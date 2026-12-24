@@ -85,12 +85,56 @@
       if (!updatedKinds.has(kind) || requestedWearables.has(kind)) return;
       requestedWearables.add(kind);
       const version = shoeKinds.has(kind) ? 78 : 77;
-      loader.load(`./assets/wardrobe-v7/${kind}-v${version}.glb?v=79`, (gltf) => {
+      loader.load(`./assets/wardrobe-v7/${kind}-v${version}.glb?v=80`, (gltf) => {
+        if (kind === 'shorts' || kind === 'sportsPants') {
+          try { colorCotton(gltf.scene, kind); }
+          catch (error) { console.warn('Could not recolor garment texture', error); }
+        }
         gltf.scene.visible = false;
         addWearable(kind, gltf.scene);
         state.root.add(gltf.scene);
         applyItems(state.active || []);
       }, undefined, () => { requestedWearables.delete(kind); });
+    }
+
+    function colorCotton(root, kind) {
+      const textures = new Map();
+      root.traverse(part => {
+        if (!part.isMesh || !part.material) return;
+        const tint = original => {
+          const material = original.clone();
+          const map = original.map;
+          if (map?.image?.width && map?.image?.height) {
+            if (!textures.has(map)) {
+              const canvas = document.createElement('canvas');
+              canvas.width = map.image.width; canvas.height = map.image.height;
+              const ctx = canvas.getContext('2d');
+              ctx.drawImage(map.image, 0, 0);
+              const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
+              const data = pixels.data;
+              for (let i = 0; i < data.length; i += 4) {
+                const l = data[i] * 0.2126 + data[i + 1] * 0.7152 + data[i + 2] * 0.0722;
+                if (kind === 'shorts') {
+                  data[i] = 23 + l * 0.42; data[i + 1] = 37 + l * 0.52; data[i + 2] = 48 + l * 0.62;
+                } else {
+                  data[i] = 17 + l * 0.43; data[i + 1] = 21 + l * 0.45; data[i + 2] = 26 + l * 0.48;
+                }
+              }
+              ctx.putImageData(pixels, 0, 0);
+              const colored = new THREE.CanvasTexture(canvas);
+              colored.flipY = map.flipY; colored.encoding = map.encoding;
+              colored.wrapS = map.wrapS; colored.wrapT = map.wrapT;
+              colored.repeat.copy(map.repeat); colored.offset.copy(map.offset);
+              textures.set(map, colored);
+            }
+            material.map = textures.get(map);
+            material.color?.setHex(0xffffff);
+          }
+          material.roughness = 0.92; material.metalness = 0;
+          return material;
+        };
+        part.material = Array.isArray(part.material) ? part.material.map(tint) : tint(part.material);
+      });
     }
 
     function clipBottomUnderTop(object, height) {
@@ -413,12 +457,12 @@
     });
 
     const wardrobeSources = options.wardrobeUrls || (options.wardrobeUrl ? [{ url: options.wardrobeUrl }] : [
-      { url: './assets/wardrobe-v7/tops-v7.glb?v=79' },
-      { url: './assets/wardrobe-v7/outerwear-v7.glb?v=79', allowedKinds: ['lightJacket', 'midJacket', 'winterJacket'] },
-      { url: './assets/wardrobe-v7/bottoms-v7.glb?v=79', allowedKinds: ['jeans', 'thickJeans', 'thermalBottom', 'sportsPants', 'shorts'] },
-      { url: './assets/wardrobe-v7/thinJeans-v75.glb?v=79', forcedKind: 'thinJeans' },
-      { url: './assets/wardrobe-v7/accessories-v7.glb?v=79', allowedKinds: ['shortSocks', 'longSocks', 'shoes', 'waterproofShoes', 'thinGloves', 'thickGloves', 'thinHat', 'thickHat', 'cap', 'scarf', 'spikes'] },
-      { url: './assets/wardrobe-v7/accessories-classic-v7.glb?v=79', allowedKinds: ['boots'] },
+      { url: './assets/wardrobe-v7/tops-v7.glb?v=80' },
+      { url: './assets/wardrobe-v7/outerwear-v7.glb?v=80', allowedKinds: ['lightJacket', 'midJacket', 'winterJacket'] },
+      { url: './assets/wardrobe-v7/bottoms-v7.glb?v=80', allowedKinds: ['jeans', 'thickJeans', 'thermalBottom', 'sportsPants', 'shorts'] },
+      { url: './assets/wardrobe-v7/thinJeans-v75.glb?v=80', forcedKind: 'thinJeans' },
+      { url: './assets/wardrobe-v7/accessories-v7.glb?v=80', allowedKinds: ['shortSocks', 'longSocks', 'shoes', 'waterproofShoes', 'thinGloves', 'thickGloves', 'thinHat', 'thickHat', 'cap', 'scarf', 'spikes'] },
+      { url: './assets/wardrobe-v7/accessories-classic-v7.glb?v=80', allowedKinds: ['boots'] },
     ]);
     wardrobeSources.forEach(({ url: wardrobeUrl, allowedKinds, forcedKind, positionY }) => loader.load(wardrobeUrl, (gltf) => {
       const wardrobeRoot = gltf.scene;
