@@ -1,12 +1,12 @@
-const CACHE_NAME = 'weather-street-v88-sock-cuffs';
+const CACHE_NAME = 'weather-street-v89-footwear-layers';
 const APP_FILES = [
   './',
   './index.html',
-  './styles.css?v=88',
-  './avatar3d.js?v=88',
+  './styles.css?v=89',
+  './avatar3d.js?v=89',
   './vendor/three/three.min.js',
   './vendor/three/GLTFLoader.js',
-  './app.js?v=88',
+  './app.js?v=89',
   './manifest.webmanifest',
   './assets/icon.svg',
   './assets/icon-192.png',
