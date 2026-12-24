@@ -20,7 +20,6 @@ const wardrobeSources = [
   ['bottoms-v7.glb', 'wardrobe-v4', 'bottoms-v4.glb'],
   ['accessories-v7.glb', 'wardrobe-v6', 'accessories-v6.glb'],
   ['accessories-classic-v7.glb', 'wardrobe-v4', 'accessories-v4.glb'],
-  ['rain-shell-v7.glb', 'wardrobe-v7', 'rain-shell-v7.glb'],
 ];
 
 fs.mkdirSync(path.join(output, 'assets'), { recursive: true });
@@ -54,3 +53,4 @@ for (const file of ['three.min.js', 'GLTFLoader.js', 'LICENSE']) {
 }
 fs.writeFileSync(path.join(output, '.nojekyll'), '', 'utf8');
 console.log(`Built static app in ${path.relative(root, output)}.`);
+

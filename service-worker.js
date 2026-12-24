@@ -1,12 +1,12 @@
-const CACHE_NAME = 'weather-street-v70-meshy-wardrobe';
+const CACHE_NAME = 'weather-street-v71-meshy-wardrobe';
 const APP_FILES = [
   './',
   './index.html',
-  './styles.css?v=70',
-  './avatar3d.js?v=70',
+  './styles.css?v=71',
+  './avatar3d.js?v=71',
   './vendor/three/three.min.js',
   './vendor/three/GLTFLoader.js',
-  './app.js?v=70',
+  './app.js?v=71',
   './manifest.webmanifest',
   './assets/icon.svg',
   './assets/icon-192.png',
@@ -42,3 +42,4 @@ self.addEventListener('fetch', (event) => {
     }
   })());
 });
+

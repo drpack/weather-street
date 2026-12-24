@@ -101,16 +101,18 @@ Do not substitute it for the fallback.
 - v6 closes the large back openings, removes the old torn knee/seat surfaces, ends sleeves at the wrist, and orients footwear toe-forward. The cap, beanies and scarf have new fit profiles.
 - Thin and thick gloves remain an approximate fit and need another geometry pass; do not treat them as final.
 
-## Wardrobe v7 recovery and Meshy rain shell
+## Wardrobe v7 recovery and QA correction
 
 - The avatar stays on the approved `assets/avatar-meshy-best-version.glb` baseline; its
   SHA-256 remains `FCCE27580ABD4D9AC129D2CDA11FA587AEDC1A4811862318F878FAB34A9B8588`.
-- v7 restores tops, bottoms, and the mid/winter jackets from the earlier Meshy v4 fit
-  pass. The thin jacket slot uses a separate Meshy 7.5 rain shell (`rain-shell-v7.glb`)
-  with an 8K texture, remeshed to 30k triangles and resized to 0.72 m before being
-  optimized to 2K textures for browser delivery.
+- v7 restores tops, bottoms, and the light, mid and winter jackets from the earlier
+  Meshy v4 fit pass. A separate Meshy 7.5 rain shell was generated, but visual QA found
+  a large open back panel, so it was rejected and removed from the live wardrobe.
 - Socks, shoes, gloves, hats, scarf, cap, and spikes use the latest accessory source;
   boots use the earlier classic boot mesh. The underwear switch is independent of the
-  clothing slots: when switched off, only the boxer area is skin-colored.
+  clothing slots. When switched off, a cloned runtime material recolors the boxer UV
+  area; the approved avatar GLB stays byte-for-byte unchanged. The original briefs
+  material returns when switched on.
 - v7 is a recovery pass after v6 appearance regressions. Keep v4 and v6 sources intact
   so individual categories can be swapped back without rebuilding the avatar.
+
