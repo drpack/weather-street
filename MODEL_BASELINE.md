@@ -155,3 +155,18 @@ Do not substitute it for the fallback.
   underwear switch remain unchanged.
 - Front, back and angled renders were reviewed. Hair can overlap the back of
   the snood, as it does on the approved avatar.
+# Wardrobe fit v82
+
+The published v81 rollback is preserved in the `baseline-wardrobe-v81` branch
+at `9fe911d04105a8d75b5369437ca9d3935b49c912`.
+The original avatar GLB remains unchanged, with the SHA-256 recorded below.
+The v82 wardrobe is stored separately in `assets/wardrobe-v82`.
+
+The fitted tops use the approved avatar as a sizing reference. The tee,
+thermal top, long shirt and hoodie body were refitted, with the hoodie hood
+retained from the Meshy garment. Other changes adjust sleeves, hems, hats,
+footwear and spikes. The underwear switch remains independent of trousers.
+New Meshy candidates were generated for comparison but could not be downloaded
+from the asset CDN in this environment. The published fits use existing
+Meshy garment assets and local fitting work.
+
