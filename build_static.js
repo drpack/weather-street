@@ -32,6 +32,11 @@ fs.mkdirSync(path.join(output, 'assets'), { recursive: true });
 for (const file of files) fs.copyFileSync(path.join(root, file), path.join(output, file));
 for (const file of assets) fs.copyFileSync(path.join(root, 'assets', file), path.join(output, 'assets', file));
 fs.mkdirSync(path.join(output, 'assets', wardrobeVersion), { recursive: true });
+fs.mkdirSync(path.join(output, 'assets', 'wardrobe-v86'), { recursive: true });
+for (const kind of ['midJacket', 'thickJeans']) {
+  fs.copyFileSync(path.join(root, 'assets', 'wardrobe-v86', kind + '.glb'),
+    path.join(output, 'assets', 'wardrobe-v86', kind + '.glb'));
+}
 for (const [file, sourceVersion, sourceFile] of wardrobeSources) {
   const wardrobeRoot = path.join(root, 'assets', sourceVersion);
   const wardrobeManifestPath = path.join(wardrobeRoot, 'parts.json');
