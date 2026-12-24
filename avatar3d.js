@@ -110,7 +110,7 @@
     }
 
     function updateUnderwearCover(showSkinColor, blendUnderShorts = false) {
-      for (const entry of state.underwearMaterials) entry.mesh.visible = showSkinColor;
+      for (const entry of state.underwearMaterials) entry.mesh.material = showSkinColor ? entry.skinMaterial : entry.original;
       if (state.underwearBlend) state.underwearBlend.visible = blendUnderShorts;
     }
 
@@ -181,78 +181,46 @@
       }
       if (!darkCounts.some(Boolean)) return;
       const skin = skinSamples ? [rSum / skinSamples, gSum / skinSamples, bSum / skinSamples] : [160, 111, 92];
-      // Build a small skin-colored surface over only the body triangles whose
-      // UVs land on the built-in boxer fabric. A flat material avoids the
-      // avatar's metallic cloth texture showing through the skin tint.
-      const overlayPositions = [];
-      const overlayNormals = [];
-      const seamPositions = [];
-      const seamNormals = [];
-      const normalAttribute = geometry.attributes.normal;
-      const samples = [
-        [1 / 3, 1 / 3, 1 / 3], [0.6, 0.2, 0.2], [0.2, 0.6, 0.2], [0.2, 0.2, 0.6],
-        [0.5, 0.5, 0], [0, 0.5, 0.5], [0.5, 0, 0.5],
-      ];
-      const isFabricUv = (u, v) => {
-        const x = Math.max(0, Math.min(width - 1, Math.floor(u * width)));
-        const y = Math.max(0, Math.min(height - 1, Math.floor((selectedFlip ? v : 1 - v) * height)));
-        const i = (y * width + x) * 4;
-        return selectedMask[i + 3] && isBoxerFabric(sourcePixels[i], sourcePixels[i + 1], sourcePixels[i + 2]);
-      };
-      for (let triangle = 0; triangle < index.count; triangle += 3) {
-        const ids = [index.getX(triangle), index.getX(triangle + 1), index.getX(triangle + 2)];
-        const ys = ids.map((id) => position.getY(id));
-        const xs = ids.map((id) => position.getX(id));
-        const centerY = (ys[0] + ys[1] + ys[2]) / 3;
-        const centerX = (xs[0] + xs[1] + xs[2]) / 3;
-        if (centerY < 0.70 || centerY > 1.20 || Math.abs(centerX) > 0.23) continue;
-        let fabricHits = 0;
-        for (const weights of samples) {
-          const u = ids.reduce((sum, id, i) => sum + uv.getX(id) * weights[i], 0);
-          const v = ids.reduce((sum, id, i) => sum + uv.getY(id) * weights[i], 0);
-          if (isFabricUv(u, v)) fabricHits++;
-        }
-        if (fabricHits < 2) continue;
-        for (const id of ids) {
-          const nx = normalAttribute ? normalAttribute.getX(id) : 0;
-          const ny = normalAttribute ? normalAttribute.getY(id) : 0;
-          const nz = normalAttribute ? normalAttribute.getZ(id) : 1;
-          const x = position.getX(id), y = position.getY(id), z = position.getZ(id);
-          const px = x + nx * 0.0012, py = y + ny * 0.0012, pz = z + nz * 0.0012;
-          overlayPositions.push(px, py, pz);
-          overlayNormals.push(nx, ny, nz);
-          if (centerY >= 0.85 && centerY <= 0.95 && Math.abs(centerX) <= 0.07) {
-            seamPositions.push(px, py, pz);
-            seamNormals.push(nx, ny, nz);
-          }
+      // Recolor the original texture in place on a cloned material. This keeps
+      // the body surface and its lighting identical in both switch states.
+      const maxSize = 4096;
+      const textureScale = Math.min(1, maxSize / Math.max(sourceWidth, sourceHeight));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(sourceWidth * textureScale);
+      canvas.height = Math.round(sourceHeight * textureScale);
+      const context = canvas.getContext('2d', { willReadFrequently: true });
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
+      for (let y = 0; y < canvas.height; y++) {
+        const maskY = Math.min(height - 1, Math.floor(y * height / canvas.height));
+        for (let x = 0; x < canvas.width; x++) {
+          const maskX = Math.min(width - 1, Math.floor(x * width / canvas.width));
+          const m = (maskY * width + maskX) * 4;
+          if (!selectedMask[m + 3]) continue;
+          const i = (y * canvas.width + x) * 4;
+          const r = pixels.data[i], g = pixels.data[i + 1], b = pixels.data[i + 2];
+          if (!isBoxerFabric(r, g, b)) continue;
+          const shade = Math.max(-3, Math.min(3, (r + g + b) / 3 - 65)) * 0.55;
+          for (let c = 0; c < 3; c++) pixels.data[i + c] = Math.round(skin[c] + shade);
         }
       }
-      if (!overlayPositions.length) return;
-      const overlayGeometry = new THREE.BufferGeometry();
-      overlayGeometry.setAttribute('position', new THREE.Float32BufferAttribute(overlayPositions, 3));
-      overlayGeometry.setAttribute('normal', new THREE.Float32BufferAttribute(overlayNormals, 3));
-      const srgbToLinear = (value) => {
-        const x = value / 255;
-        return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+      context.putImageData(pixels, 0, 0);
+      const skinMap = new THREE.CanvasTexture(canvas);
+      skinMap.encoding = baseMap.encoding;
+      skinMap.flipY = baseMap.flipY;
+      skinMap.wrapS = baseMap.wrapS; skinMap.wrapT = baseMap.wrapT;
+      skinMap.repeat.copy(baseMap.repeat); skinMap.offset.copy(baseMap.offset);
+      skinMap.rotation = baseMap.rotation;
+      const original = bodyMesh.material;
+      const recolor = (material) => {
+        if (material.map !== baseMap) return material;
+        const clone = material.clone();
+        clone.map = skinMap;
+        clone.needsUpdate = true;
+        return clone;
       };
-      const skinColor = new THREE.Color(...skin.map(srgbToLinear));
-      const overlayMaterial = new THREE.MeshStandardMaterial({ color: skinColor, roughness: 0.88, metalness: 0, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, depthWrite: false });
-      const skinOverlay = new THREE.Mesh(overlayGeometry, overlayMaterial);
-      skinOverlay.renderOrder = 8;
-      skinOverlay.visible = false;
-      bodyMesh.parent.add(skinOverlay);
-      state.underwearMaterials.push({ mesh: skinOverlay });
-      if (seamPositions.length) {
-        const seamGeometry = new THREE.BufferGeometry();
-        seamGeometry.setAttribute('position', new THREE.Float32BufferAttribute(seamPositions, 3));
-        seamGeometry.setAttribute('normal', new THREE.Float32BufferAttribute(seamNormals, 3));
-        const seamOverlay = new THREE.Mesh(seamGeometry, overlayMaterial);
-        seamOverlay.renderOrder = 8;
-        seamOverlay.visible = false;
-        bodyMesh.parent.add(seamOverlay);
-        state.underwearBlend = seamOverlay;
-      }
-
+      const skinMaterial = Array.isArray(original) ? original.map(recolor) : recolor(original);
+      state.underwearMaterials.push({ mesh: bodyMesh, original, skinMaterial });
       updateUnderwearCover(!state.underwearWorn);
     }
 
@@ -367,11 +335,11 @@
     });
 
     const wardrobeSources = options.wardrobeUrls || (options.wardrobeUrl ? [{ url: options.wardrobeUrl }] : [
-      { url: './assets/wardrobe-v7/tops-v7.glb?v=73' },
-      { url: './assets/wardrobe-v7/outerwear-v7.glb?v=73', allowedKinds: ['lightJacket', 'midJacket', 'winterJacket'] },
-      { url: './assets/wardrobe-v7/bottoms-v7.glb?v=73' },
-      { url: './assets/wardrobe-v7/accessories-v7.glb?v=73', allowedKinds: ['shortSocks', 'longSocks', 'shoes', 'waterproofShoes', 'thinGloves', 'thickGloves', 'thinHat', 'thickHat', 'cap', 'scarf', 'spikes'] },
-      { url: './assets/wardrobe-v7/accessories-classic-v7.glb?v=73', allowedKinds: ['boots'] },
+      { url: './assets/wardrobe-v7/tops-v7.glb?v=74' },
+      { url: './assets/wardrobe-v7/outerwear-v7.glb?v=74', allowedKinds: ['lightJacket', 'midJacket', 'winterJacket'] },
+      { url: './assets/wardrobe-v7/bottoms-v7.glb?v=74' },
+      { url: './assets/wardrobe-v7/accessories-v7.glb?v=74', allowedKinds: ['shortSocks', 'longSocks', 'shoes', 'waterproofShoes', 'thinGloves', 'thickGloves', 'thinHat', 'thickHat', 'cap', 'scarf', 'spikes'] },
+      { url: './assets/wardrobe-v7/accessories-classic-v7.glb?v=74', allowedKinds: ['boots'] },
     ]);
     wardrobeSources.forEach(({ url: wardrobeUrl, allowedKinds, forcedKind, positionY }) => loader.load(wardrobeUrl, (gltf) => {
       const wardrobeRoot = gltf.scene;
