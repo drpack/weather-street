@@ -67,6 +67,7 @@
     const accessoryKinds = new Set(['thinGloves', 'thickGloves', 'scarf']);
     const requestedWearables = new Set();
     const clippedWearables = new WeakMap();
+    const fittedSockGeometry = new WeakMap();
     const tuckedShirts = new WeakMap();
       const state = { root: new THREE.Group(), bones: {}, rotation: 0, startX: 0, startRotation: 0, dragging: false, baseLoaded: false, wardrobeLoads: 0, underwearWorn: false, underwearMaterials: [], underwearBlend: null, footMeshes: [] };
     let baseBounds = null;
@@ -126,8 +127,8 @@
       requestedWearables.add(kind);
       const version = fitted83.has(kind) ? 83 : fitted82.has(kind) ? 82 : accessoryKinds.has(kind) ? 81 : shoeKinds.has(kind) ? 78 : 77;
       const url = ['midJacket', 'thickJeans'].includes(kind)
-        ? `./assets/wardrobe-v86/${kind}.glb?v=89`
-        : `./assets/wardrobe-v7/${kind}-v${version}.glb?v=89`;
+        ? `./assets/wardrobe-v86/${kind}.glb?v=90`
+        : `./assets/wardrobe-v7/${kind}-v${version}.glb?v=90`;
       loadWithRetry(url, kind, 'Одежда', (gltf) => {
         if (['shorts', 'sportsPants', 'shortShirt', 'thickJeans', 'thickGloves'].includes(kind)) {
           try { colorCotton(gltf.scene, kind); }
@@ -218,6 +219,50 @@
       }
     }
 
+    // Keep the entire sock visible inside the open parts of a shoe. The
+    // original foot is slightly wider than the fitted footwear, so draw a
+    // narrower copy under the shoe and blend back to the original at the ankle.
+    function fitSockInsideFootwear(object, footwear) {
+      state.root.updateWorldMatrix(true, true);
+      const rootInverse = new THREE.Matrix4().copy(state.root.matrixWorld).invert();
+      object.traverse(part => {
+        if (!part.isMesh || !part.geometry?.attributes?.position || part.isSkinnedMesh) return;
+        let entry = fittedSockGeometry.get(part);
+        if (!entry) {
+          entry = { original: part.geometry, fitted: new Map() };
+          fittedSockGeometry.set(part, entry);
+        }
+        if (!footwear) {
+          part.geometry = entry.original;
+          return;
+        }
+        if (!entry.fitted.has(footwear)) {
+          const geometry = entry.original.clone();
+          const positions = geometry.attributes.position;
+          const toRoot = new THREE.Matrix4().multiplyMatrices(rootInverse, part.matrixWorld);
+          const toLocal = toRoot.clone().invert();
+          const point = new THREE.Vector3();
+          const upper = footwear === 'boots' ? 0.24 : 0.16;
+          for (let i = 0; i < positions.count; i++) {
+            point.fromBufferAttribute(positions, i).applyMatrix4(toRoot);
+            const t = THREE.MathUtils.clamp((point.y - 0.055) / (upper - 0.055), 0, 1);
+            const weight = 1 - t * t * (3 - 2 * t);
+            const centerX = point.x < 0 ? -0.105 : 0.105;
+            point.x = centerX + (point.x - centerX) * (1 - 0.20 * weight);
+            point.z = 0.02 + (point.z - 0.02) * (1 - 0.15 * weight);
+            point.y += 0.012 * weight * (1 - THREE.MathUtils.clamp((point.y + 0.012) / 0.05, 0, 1));
+            point.applyMatrix4(toLocal);
+            positions.setXYZ(i, point.x, point.y, point.z);
+          }
+          positions.needsUpdate = true;
+          geometry.computeBoundingBox();
+          geometry.computeBoundingSphere();
+          entry.fitted.set(footwear, geometry);
+        }
+        part.geometry = entry.fitted.get(footwear);
+      });
+    }
+
     function tuckShirtAtWaist(object, tucked) {
       let materials = tuckedShirts.get(object);
       if (!materials) {
@@ -280,16 +325,16 @@
       if (hasNonThickBottom) {
         for (const object of wearables.get('sportsPants') || []) object.visible = false;
       }
-      // Socks occupy the space between the shoe collar and the trouser cuff.
-      // Their foot portions can extend through the soles of fitted footwear.
+      // Socks remain inside the shoe openings and below the trouser cuff.
       const hasLongPants = ['jeans', 'thinJeans', 'thickJeans', 'sportsPants', 'thermalBottom'].some(kind =>
         [...(wearables.get(kind) || [])].some(object => object.visible));
       const isVisible = kind => [...(wearables.get(kind) || [])].some(object => object.visible);
-      const collarHeight = isVisible('boots') ? 0.19 : isVisible('waterproofShoes') ? 0.12 : isVisible('shoes') ? 0.11 : null;
+      const footwear = ['boots', 'waterproofShoes', 'shoes'].find(isVisible) || null;
       const sockCeiling = hasLongPants ? 0.112 : null;
       for (const kind of ['shortSocks', 'longSocks']) {
         for (const object of wearables.get(kind) || []) {
-          clipBottomUnderTop(object, sockCeiling, collarHeight);
+          fitSockInsideFootwear(object, footwear);
+          clipBottomUnderTop(object, sockCeiling);
         }
       }
       // Trousers fall over the boot shafts. Retain the foot and enough shaft
@@ -555,12 +600,12 @@
     });
 
     const wardrobeSources = options.wardrobeUrls || (options.wardrobeUrl ? [{ url: options.wardrobeUrl }] : [
-      { url: './assets/wardrobe-v7/tops-v7.glb?v=89' },
-      { url: './assets/wardrobe-v7/outerwear-v7.glb?v=89', allowedKinds: ['lightJacket', 'midJacket', 'winterJacket'] },
-      { url: './assets/wardrobe-v7/bottoms-v7.glb?v=89', allowedKinds: ['jeans', 'thickJeans', 'thermalBottom', 'sportsPants', 'shorts'] },
-      { url: './assets/wardrobe-v7/thinJeans-v75.glb?v=89', forcedKind: 'thinJeans' },
-      { url: './assets/wardrobe-v7/accessories-v7.glb?v=89', allowedKinds: ['shortSocks', 'longSocks', 'shoes', 'waterproofShoes', 'thinGloves', 'thickGloves', 'thinHat', 'thickHat', 'cap', 'scarf', 'spikes'] },
-      { url: './assets/wardrobe-v7/accessories-classic-v7.glb?v=89', allowedKinds: ['boots'] },
+      { url: './assets/wardrobe-v7/tops-v7.glb?v=90' },
+      { url: './assets/wardrobe-v7/outerwear-v7.glb?v=90', allowedKinds: ['lightJacket', 'midJacket', 'winterJacket'] },
+      { url: './assets/wardrobe-v7/bottoms-v7.glb?v=90', allowedKinds: ['jeans', 'thickJeans', 'thermalBottom', 'sportsPants', 'shorts'] },
+      { url: './assets/wardrobe-v7/thinJeans-v75.glb?v=90', forcedKind: 'thinJeans' },
+      { url: './assets/wardrobe-v7/accessories-v7.glb?v=90', allowedKinds: ['shortSocks', 'longSocks', 'shoes', 'waterproofShoes', 'thinGloves', 'thickGloves', 'thinHat', 'thickHat', 'cap', 'scarf', 'spikes'] },
+      { url: './assets/wardrobe-v7/accessories-classic-v7.glb?v=90', allowedKinds: ['boots'] },
     ]);
     function loadWardrobe() {
     wardrobeSources.forEach(({ url: wardrobeUrl, allowedKinds, forcedKind, positionY }) => loadWithRetry(wardrobeUrl, wardrobeUrl, 'Каталог одежды', (gltf) => {
