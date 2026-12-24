@@ -124,7 +124,7 @@
       if (!updatedKinds.has(kind) || requestedWearables.has(kind)) return;
       requestedWearables.add(kind);
       const version = fitted83.has(kind) ? 83 : fitted82.has(kind) ? 82 : accessoryKinds.has(kind) ? 81 : shoeKinds.has(kind) ? 78 : 77;
-      loadWithRetry(`./assets/wardrobe-v7/${kind}-v${version}.glb?v=84`, kind, 'Одежда', (gltf) => {
+      loadWithRetry(`./assets/wardrobe-v7/${kind}-v${version}.glb?v=85`, kind, 'Одежда', (gltf) => {
         if (['shorts', 'sportsPants', 'shortShirt', 'thickJeans', 'thickGloves'].includes(kind)) {
           try { colorCotton(gltf.scene, kind); }
           catch (error) { console.warn('Could not recolor garment texture', error); }
@@ -506,12 +506,12 @@
     });
 
     const wardrobeSources = options.wardrobeUrls || (options.wardrobeUrl ? [{ url: options.wardrobeUrl }] : [
-      { url: './assets/wardrobe-v7/tops-v7.glb?v=84' },
-      { url: './assets/wardrobe-v7/outerwear-v7.glb?v=84', allowedKinds: ['lightJacket', 'midJacket', 'winterJacket'] },
-      { url: './assets/wardrobe-v7/bottoms-v7.glb?v=84', allowedKinds: ['jeans', 'thickJeans', 'thermalBottom', 'sportsPants', 'shorts'] },
-      { url: './assets/wardrobe-v7/thinJeans-v75.glb?v=84', forcedKind: 'thinJeans' },
-      { url: './assets/wardrobe-v7/accessories-v7.glb?v=84', allowedKinds: ['shortSocks', 'longSocks', 'shoes', 'waterproofShoes', 'thinGloves', 'thickGloves', 'thinHat', 'thickHat', 'cap', 'scarf', 'spikes'] },
-      { url: './assets/wardrobe-v7/accessories-classic-v7.glb?v=84', allowedKinds: ['boots'] },
+      { url: './assets/wardrobe-v7/tops-v7.glb?v=85' },
+      { url: './assets/wardrobe-v7/outerwear-v7.glb?v=85', allowedKinds: ['lightJacket', 'midJacket', 'winterJacket'] },
+      { url: './assets/wardrobe-v7/bottoms-v7.glb?v=85', allowedKinds: ['jeans', 'thickJeans', 'thermalBottom', 'sportsPants', 'shorts'] },
+      { url: './assets/wardrobe-v7/thinJeans-v75.glb?v=85', forcedKind: 'thinJeans' },
+      { url: './assets/wardrobe-v7/accessories-v7.glb?v=85', allowedKinds: ['shortSocks', 'longSocks', 'shoes', 'waterproofShoes', 'thinGloves', 'thickGloves', 'thinHat', 'thickHat', 'cap', 'scarf', 'spikes'] },
+      { url: './assets/wardrobe-v7/accessories-classic-v7.glb?v=85', allowedKinds: ['boots'] },
     ]);
     function loadWardrobe() {
     wardrobeSources.forEach(({ url: wardrobeUrl, allowedKinds, forcedKind, positionY }) => loadWithRetry(wardrobeUrl, wardrobeUrl, 'Каталог одежды', (gltf) => {

@@ -723,7 +723,7 @@ async function startApp() {
       updateReloaded = true;
       location.reload();
     });
-    navigator.serviceWorker.register('./service-worker.js?v=84', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('./service-worker.js?v=85', { updateViaCache: 'none' })
       .then((registration) => registration.update().catch(() => {}))
       .catch(() => {});
   }
