@@ -231,7 +231,11 @@
       const overlayGeometry = new THREE.BufferGeometry();
       overlayGeometry.setAttribute('position', new THREE.Float32BufferAttribute(overlayPositions, 3));
       overlayGeometry.setAttribute('normal', new THREE.Float32BufferAttribute(overlayNormals, 3));
-      const skinColor = new THREE.Color(skin[0] / 255, skin[1] / 255, skin[2] / 255);
+      const srgbToLinear = (value) => {
+        const x = value / 255;
+        return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+      };
+      const skinColor = new THREE.Color(...skin.map(srgbToLinear));
       const overlayMaterial = new THREE.MeshStandardMaterial({ color: skinColor, roughness: 0.88, metalness: 0, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, depthWrite: false });
       const skinOverlay = new THREE.Mesh(overlayGeometry, overlayMaterial);
       skinOverlay.renderOrder = 8;
@@ -363,11 +367,11 @@
     });
 
     const wardrobeSources = options.wardrobeUrls || (options.wardrobeUrl ? [{ url: options.wardrobeUrl }] : [
-      { url: './assets/wardrobe-v7/tops-v7.glb?v=72' },
-      { url: './assets/wardrobe-v7/outerwear-v7.glb?v=72', allowedKinds: ['lightJacket', 'midJacket', 'winterJacket'] },
-      { url: './assets/wardrobe-v7/bottoms-v7.glb?v=72' },
-      { url: './assets/wardrobe-v7/accessories-v7.glb?v=72', allowedKinds: ['shortSocks', 'longSocks', 'shoes', 'waterproofShoes', 'thinGloves', 'thickGloves', 'thinHat', 'thickHat', 'cap', 'scarf', 'spikes'] },
-      { url: './assets/wardrobe-v7/accessories-classic-v7.glb?v=72', allowedKinds: ['boots'] },
+      { url: './assets/wardrobe-v7/tops-v7.glb?v=73' },
+      { url: './assets/wardrobe-v7/outerwear-v7.glb?v=73', allowedKinds: ['lightJacket', 'midJacket', 'winterJacket'] },
+      { url: './assets/wardrobe-v7/bottoms-v7.glb?v=73' },
+      { url: './assets/wardrobe-v7/accessories-v7.glb?v=73', allowedKinds: ['shortSocks', 'longSocks', 'shoes', 'waterproofShoes', 'thinGloves', 'thickGloves', 'thinHat', 'thickHat', 'cap', 'scarf', 'spikes'] },
+      { url: './assets/wardrobe-v7/accessories-classic-v7.glb?v=73', allowedKinds: ['boots'] },
     ]);
     wardrobeSources.forEach(({ url: wardrobeUrl, allowedKinds, forcedKind, positionY }) => loader.load(wardrobeUrl, (gltf) => {
       const wardrobeRoot = gltf.scene;
@@ -385,7 +389,7 @@
           object.visible = false;
           if (allowedKinds && !allowedKinds.includes(kind)) return;
           if (kind === 'shortSocks' || kind === 'longSocks') {
-            const sockColor = kind === 'shortSocks' ? 0xf0f1ed : 0x254466;
+            const sockColor = kind === 'shortSocks' ? 0x387e79 : 0x254466;
             object.traverse((part) => {
               if (!part.isMesh || !part.material) return;
               const recolor = (material) => {
