@@ -23,7 +23,8 @@
 
     const loader = new THREE.GLTFLoader();
     const wearables = new Map();
-    const updatedKinds = new Set(['cap', 'hoodie', 'lightJacket', 'longShirt', 'shorts', 'shortShirt', 'sportsPants', 'sweatshirt', 'tee', 'thermalBottom', 'thermalTop', 'thickHat', 'thickJeans', 'thinHat', 'winterJacket']);
+    const updatedKinds = new Set(['cap', 'hoodie', 'lightJacket', 'longShirt', 'shorts', 'shortShirt', 'sportsPants', 'sweatshirt', 'tee', 'thermalBottom', 'thermalTop', 'thickHat', 'thickJeans', 'thinHat', 'winterJacket', 'shoes', 'waterproofShoes', 'boots']);
+    const shoeKinds = new Set(['shoes', 'waterproofShoes', 'boots']);
     const requestedWearables = new Set();
       const state = { root: new THREE.Group(), bones: {}, rotation: 0, startX: 0, startRotation: 0, dragging: false, baseLoaded: false, wardrobeLoads: 0, underwearWorn: false, underwearMaterials: [], underwearBlend: null, footMeshes: [] };
     let baseBounds = null;
@@ -81,7 +82,8 @@
     function loadUpdatedWearable(kind) {
       if (!updatedKinds.has(kind) || requestedWearables.has(kind)) return;
       requestedWearables.add(kind);
-      loader.load(`./assets/wardrobe-v7/${kind}-v77.glb?v=77`, (gltf) => {
+      const version = shoeKinds.has(kind) ? 78 : 77;
+      loader.load(`./assets/wardrobe-v7/${kind}-v${version}.glb?v=78`, (gltf) => {
         gltf.scene.visible = false;
         addWearable(kind, gltf.scene);
         state.root.add(gltf.scene);
@@ -99,12 +101,23 @@
         loadUpdatedWearable(kind);
         for (const object of wearables.get(kind) || []) object.visible = true;
       }
+      // These independently fitted meshes occupy the same surface. Show the
+      // outermost loaded layer so an inner shirt cannot poke through a coat.
+      const topLayers = ['thermalTop', 'tee', 'shortShirt', 'longShirt', 'sweatshirt', 'hoodie', 'lightJacket', 'midJacket', 'winterJacket'];
+      const outerTop = [...topLayers].reverse().find(kind => [...(wearables.get(kind) || [])].some(object => object.visible));
+      if (outerTop) for (const kind of topLayers) {
+        if (kind !== outerTop) for (const object of wearables.get(kind) || []) object.visible = false;
+      }
       const hasOuterBottom = ['jeans', 'thinJeans', 'thickJeans', 'sportsPants', 'shorts'].some((kind) =>
         list.some((item) => item.worn && (aliases[item.kind] || item.kind) === kind));
       if (hasOuterBottom) {
         // The skin-tone overlay sits on the avatar's built-in underwear while
         // trousers cover it. Keep thermal bottoms available as a real layer.
         for (const object of wearables.get('underwear') || []) object.visible = false;
+        for (const object of wearables.get('thermalBottom') || []) object.visible = false;
+        const hasJeans = ['jeans', 'thinJeans', 'thickJeans', 'shorts'].some(kind =>
+          list.some(item => item.worn && (aliases[item.kind] || item.kind) === kind));
+        if (hasJeans) for (const object of wearables.get('sportsPants') || []) object.visible = false;
       }
       const hasNonThickBottom = ['jeans', 'thinJeans', 'shorts'].some((kind) =>
         list.some((item) => item.worn && (aliases[item.kind] || item.kind) === kind));
@@ -117,7 +130,8 @@
       // area whenever the underwear slot is off, including below shorts or
       // trousers. Garments remain in front because they sit farther out from
       // the body surface.
-      updateUnderwearCover(!state.underwearWorn, false);
+      const hasThermalBottom = list.some(item => item.worn && item.kind === 'thermalBottom');
+      updateUnderwearCover(hasOuterBottom || hasThermalBottom || !state.underwearWorn, false);
     }
 
     function updateUnderwearCover(showSkinColor, blendUnderShorts = false) {
@@ -367,12 +381,12 @@
     });
 
     const wardrobeSources = options.wardrobeUrls || (options.wardrobeUrl ? [{ url: options.wardrobeUrl }] : [
-      { url: './assets/wardrobe-v7/tops-v7.glb?v=77' },
-      { url: './assets/wardrobe-v7/outerwear-v7.glb?v=77', allowedKinds: ['lightJacket', 'midJacket', 'winterJacket'] },
-      { url: './assets/wardrobe-v7/bottoms-v7.glb?v=77', allowedKinds: ['jeans', 'thickJeans', 'thermalBottom', 'sportsPants', 'shorts'] },
-      { url: './assets/wardrobe-v7/thinJeans-v75.glb?v=77', forcedKind: 'thinJeans' },
-      { url: './assets/wardrobe-v7/accessories-v7.glb?v=77', allowedKinds: ['shortSocks', 'longSocks', 'shoes', 'waterproofShoes', 'thinGloves', 'thickGloves', 'thinHat', 'thickHat', 'cap', 'scarf', 'spikes'] },
-      { url: './assets/wardrobe-v7/accessories-classic-v7.glb?v=77', allowedKinds: ['boots'] },
+      { url: './assets/wardrobe-v7/tops-v7.glb?v=78' },
+      { url: './assets/wardrobe-v7/outerwear-v7.glb?v=78', allowedKinds: ['lightJacket', 'midJacket', 'winterJacket'] },
+      { url: './assets/wardrobe-v7/bottoms-v7.glb?v=78', allowedKinds: ['jeans', 'thickJeans', 'thermalBottom', 'sportsPants', 'shorts'] },
+      { url: './assets/wardrobe-v7/thinJeans-v75.glb?v=78', forcedKind: 'thinJeans' },
+      { url: './assets/wardrobe-v7/accessories-v7.glb?v=78', allowedKinds: ['shortSocks', 'longSocks', 'shoes', 'waterproofShoes', 'thinGloves', 'thickGloves', 'thinHat', 'thickHat', 'cap', 'scarf', 'spikes'] },
+      { url: './assets/wardrobe-v7/accessories-classic-v7.glb?v=78', allowedKinds: ['boots'] },
     ]);
     wardrobeSources.forEach(({ url: wardrobeUrl, allowedKinds, forcedKind, positionY }) => loader.load(wardrobeUrl, (gltf) => {
       const wardrobeRoot = gltf.scene;
@@ -400,18 +414,6 @@
                 next.color?.setHex(sockColor);
                 next.roughness = 0.88;
                 next.needsUpdate = true;
-                return next;
-              };
-              part.material = Array.isArray(part.material) ? part.material.map(recolor) : recolor(part.material);
-            });
-          }
-          if (kind === 'waterproofShoes') {
-            object.traverse((part) => {
-              if (!part.isMesh || !part.material) return;
-              const recolor = (material) => {
-                const next = material.clone();
-                next.color?.multiply(new THREE.Color(0x899eaa));
-                next.roughness = 0.48;
                 return next;
               };
               part.material = Array.isArray(part.material) ? part.material.map(recolor) : recolor(part.material);

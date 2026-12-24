@@ -139,3 +139,11 @@ Do not substitute it for the fallback.
 - The previous thin jeans, midweight jacket, gloves, snood and footwear remain
   available. New candidates with poor fit were rejected. Footwear no longer
   hides the avatar's feet. Socks use distinct colors.
+
+## Wardrobe v78
+
+- Meshy sneakers, waterproof sneakers and boots are separate fitted assets.
+  Front, back and angled renders were inspected against the unchanged avatar.
+- The viewer shows the outermost fitted top layer to prevent inner meshes
+  protruding through jackets. Alternative items in the same slot replace each
+  other. Underwear retains its independent switch and original texture.

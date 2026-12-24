@@ -129,6 +129,21 @@ function renderAvatarWardrobe(outfitText) {
 
   ui.avatarSlotsLeft.replaceChildren();
   ui.avatarSlotsRight.replaceChildren();
+  const slots = new Map();
+  const alternatives = [
+    ['thinJeans', 'thickJeans', 'shorts', 'jeans'], ['sportsPants', 'thinJeans', 'shorts', 'jeans'],
+    ['shortShirt', 'longShirt'], ['lightJacket', 'midJacket', 'winterJacket'],
+    ['thinHat', 'thickHat', 'cap'], ['thinGloves', 'thickGloves'],
+    ['shortSocks', 'longSocks'], ['shoes', 'waterproofShoes', 'boots'],
+  ];
+  function syncSlot(item) {
+    const slot = slots.get(item);
+    if (!slot) return;
+    slot.button.classList.toggle('is-worn', item.worn);
+    slot.button.setAttribute('aria-pressed', String(item.worn));
+    slot.button.setAttribute('aria-label', `${item.worn ? 'Снять' : 'Надеть'}: ${item.label}`);
+    slot.mark.textContent = item.worn ? '✓' : '＋';
+  }
   state.avatarItems.forEach((item) => {
     if (item.kind === 'small' || item.kind === 'other') return;
     const button = document.createElement('button');
@@ -147,12 +162,16 @@ function renderAvatarWardrobe(outfitText) {
     button.append(icon, name, stateMark);
     button.setAttribute('aria-pressed', String(item.worn));
     button.setAttribute('aria-label', `${item.worn ? 'Снять' : 'Надеть'}: ${item.label}`);
+    slots.set(item, { button, mark: stateMark });
     button.addEventListener('click', () => {
       item.worn = !item.worn;
-      button.classList.toggle('is-worn', item.worn);
-      button.setAttribute('aria-pressed', String(item.worn));
-      button.setAttribute('aria-label', `${item.worn ? 'Снять' : 'Надеть'}: ${item.label}`);
-      stateMark.textContent = item.worn ? '✓' : '＋';
+      if (item.worn) for (const other of state.avatarItems) {
+        if (other !== item && alternatives.some(group => group.includes(item.kind) && group.includes(other.kind))) {
+          other.worn = false;
+          syncSlot(other);
+        }
+      }
+      syncSlot(item);
       updateAvatarVisual();
     });
     const lowerSlot = ['underwear', 'thermalBottom', 'sportsPants', 'jeans', 'thinJeans', 'thickJeans', 'shorts', 'shortSocks', 'longSocks', 'shoes', 'waterproofShoes', 'boots', 'spikes'].includes(item.kind);
@@ -704,7 +723,7 @@ async function startApp() {
       updateReloaded = true;
       location.reload();
     });
-    navigator.serviceWorker.register('./service-worker.js?v=71', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('./service-worker.js?v=72', { updateViaCache: 'none' })
       .then((registration) => registration.update().catch(() => {}))
       .catch(() => {});
   }
