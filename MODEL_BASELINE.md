@@ -129,3 +129,13 @@ Do not substitute it for the fallback.
   material returns when switched on.
 - v7 is a recovery pass after v6 appearance regressions. Keep v4 and v6 sources intact
   so individual categories can be swapped back without rebuilding the avatar.
+
+## Wardrobe v77
+
+- The approved avatar and underwear switch are unchanged. The avatar SHA-256 is
+  `FCCE27580ABD4D9AC129D2CDA11FA587AEDC1A4811862318F878FAB34A9B8588`.
+- Separate Meshy garments are loaded on demand from `assets/wardrobe-v77/`.
+  Front, back and angled renders were reviewed before selecting the garments.
+- The previous thin jeans, midweight jacket, gloves, snood and footwear remain
+  available. New candidates with poor fit were rejected. Footwear no longer
+  hides the avatar's feet. Socks use distinct colors.

@@ -23,6 +23,8 @@
 
     const loader = new THREE.GLTFLoader();
     const wearables = new Map();
+    const updatedKinds = new Set(['cap', 'hoodie', 'lightJacket', 'longShirt', 'shorts', 'shortShirt', 'sportsPants', 'sweatshirt', 'tee', 'thermalBottom', 'thermalTop', 'thickHat', 'thickJeans', 'thinHat', 'winterJacket']);
+    const requestedWearables = new Set();
       const state = { root: new THREE.Group(), bones: {}, rotation: 0, startX: 0, startRotation: 0, dragging: false, baseLoaded: false, wardrobeLoads: 0, underwearWorn: false, underwearMaterials: [], underwearBlend: null, footMeshes: [] };
     let baseBounds = null;
     const aliases = { shirt: 'longShirt', pants: 'sportsPants', jacket: 'midJacket' };
@@ -76,6 +78,17 @@
       return false;
     }
 
+    function loadUpdatedWearable(kind) {
+      if (!updatedKinds.has(kind) || requestedWearables.has(kind)) return;
+      requestedWearables.add(kind);
+      loader.load(`./assets/wardrobe-v7/${kind}-v77.glb?v=77`, (gltf) => {
+        gltf.scene.visible = false;
+        addWearable(kind, gltf.scene);
+        state.root.add(gltf.scene);
+        applyItems(state.active || []);
+      }, undefined, () => { requestedWearables.delete(kind); });
+    }
+
     function applyItems(items) {
       if (!state.root) return;
       const list = Array.isArray(items) ? items : [];
@@ -83,6 +96,7 @@
       for (const item of list) {
         if (!item.worn) continue;
         const kind = aliases[item.kind] || item.kind;
+        loadUpdatedWearable(kind);
         for (const object of wearables.get(kind) || []) object.visible = true;
       }
       const hasOuterBottom = ['jeans', 'thinJeans', 'thickJeans', 'sportsPants', 'shorts'].some((kind) =>
@@ -97,9 +111,6 @@
       if (hasNonThickBottom) {
         for (const object of wearables.get('sportsPants') || []) object.visible = false;
       }
-      const hasFootwear = ['shoes', 'waterproofShoes', 'boots'].some((kind) =>
-        list.some((item) => item.worn && (aliases[item.kind] || item.kind) === kind));
-      for (const feet of state.footMeshes) feet.visible = !hasFootwear;
       // Keep the boxer switch independent from every other clothing slot.
       // With the briefs hidden, blend only the small center seam under shorts.
       // The briefs are painted into the base avatar texture. Cover that UV
@@ -345,7 +356,6 @@
         // expands it into a non-indexed mesh, which previously made the
         // underwear overlay return without creating anything.
         makeSkinColorUnderwearOverlay(object);
-        separateAvatarFeet(object);
       }
       canvas.hidden = false;
       fallback.hidden = true;
@@ -357,12 +367,12 @@
     });
 
     const wardrobeSources = options.wardrobeUrls || (options.wardrobeUrl ? [{ url: options.wardrobeUrl }] : [
-      { url: './assets/wardrobe-v7/tops-v7.glb?v=75' },
-      { url: './assets/wardrobe-v7/outerwear-v7.glb?v=75', allowedKinds: ['lightJacket', 'midJacket', 'winterJacket'] },
-      { url: './assets/wardrobe-v7/bottoms-v7.glb?v=75', allowedKinds: ['jeans', 'thickJeans', 'thermalBottom', 'sportsPants', 'shorts'] },
-      { url: './assets/wardrobe-v7/thinJeans-v75.glb?v=75', forcedKind: 'thinJeans' },
-      { url: './assets/wardrobe-v7/accessories-v7.glb?v=75', allowedKinds: ['shortSocks', 'longSocks', 'shoes', 'waterproofShoes', 'thinGloves', 'thickGloves', 'thinHat', 'thickHat', 'cap', 'scarf', 'spikes'] },
-      { url: './assets/wardrobe-v7/accessories-classic-v7.glb?v=75', allowedKinds: ['boots'] },
+      { url: './assets/wardrobe-v7/tops-v7.glb?v=77' },
+      { url: './assets/wardrobe-v7/outerwear-v7.glb?v=77', allowedKinds: ['lightJacket', 'midJacket', 'winterJacket'] },
+      { url: './assets/wardrobe-v7/bottoms-v7.glb?v=77', allowedKinds: ['jeans', 'thickJeans', 'thermalBottom', 'sportsPants', 'shorts'] },
+      { url: './assets/wardrobe-v7/thinJeans-v75.glb?v=77', forcedKind: 'thinJeans' },
+      { url: './assets/wardrobe-v7/accessories-v7.glb?v=77', allowedKinds: ['shortSocks', 'longSocks', 'shoes', 'waterproofShoes', 'thinGloves', 'thickGloves', 'thinHat', 'thickHat', 'cap', 'scarf', 'spikes'] },
+      { url: './assets/wardrobe-v7/accessories-classic-v7.glb?v=77', allowedKinds: ['boots'] },
     ]);
     wardrobeSources.forEach(({ url: wardrobeUrl, allowedKinds, forcedKind, positionY }) => loader.load(wardrobeUrl, (gltf) => {
       const wardrobeRoot = gltf.scene;
@@ -378,6 +388,7 @@
         const kind = getWearableKind(object.name);
         if (kind) {
           object.visible = false;
+          if (updatedKinds.has(kind)) return;
           if (allowedKinds && !allowedKinds.includes(kind)) return;
           if (kind === 'shortSocks' || kind === 'longSocks') {
             const sockColor = kind === 'shortSocks' ? 0x387e79 : 0x254466;
@@ -389,6 +400,18 @@
                 next.color?.setHex(sockColor);
                 next.roughness = 0.88;
                 next.needsUpdate = true;
+                return next;
+              };
+              part.material = Array.isArray(part.material) ? part.material.map(recolor) : recolor(part.material);
+            });
+          }
+          if (kind === 'waterproofShoes') {
+            object.traverse((part) => {
+              if (!part.isMesh || !part.material) return;
+              const recolor = (material) => {
+                const next = material.clone();
+                next.color?.multiply(new THREE.Color(0x899eaa));
+                next.roughness = 0.48;
                 return next;
               };
               part.material = Array.isArray(part.material) ? part.material.map(recolor) : recolor(part.material);

@@ -21,6 +21,7 @@ const wardrobeSources = [
   ['thinJeans-v75.glb', 'wardrobe-v75', 'thinJeans.glb'],
   ['accessories-v7.glb', 'wardrobe-v6', 'accessories-v6.glb'],
   ['accessories-classic-v7.glb', 'wardrobe-v4', 'accessories-v4.glb'],
+  ...['cap', 'hoodie', 'lightJacket', 'longShirt', 'shorts', 'shortShirt', 'sportsPants', 'sweatshirt', 'tee', 'thermalBottom', 'thermalTop', 'thickHat', 'thickJeans', 'thinHat', 'winterJacket'].map(kind => [`${kind}-v77.glb`, 'wardrobe-v77', `${kind}.glb`]),
 ];
 
 fs.mkdirSync(path.join(output, 'assets'), { recursive: true });
