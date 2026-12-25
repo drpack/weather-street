@@ -1,12 +1,12 @@
-const CACHE_NAME = 'weather-street-v106-phone-framing';
+const CACHE_NAME = 'weather-street-v107-stable-avatar-city';
 const APP_FILES = [
   './',
   './index.html',
-  './styles.css?v=106',
-  './avatar3d.js?v=106',
+  './styles.css?v=107',
+  './avatar3d.js?v=107',
   './vendor/three/three.min.js',
   './vendor/three/GLTFLoader.js',
-  './app.js?v=106',
+  './app.js?v=107',
   './manifest.webmanifest',
   './assets/icon.svg',
   './assets/icon-192.png',

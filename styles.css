@@ -53,6 +53,7 @@ button { -webkit-tap-highlight-color: transparent; }
 .avatar-load-status { position: absolute; z-index: 3; bottom: 12px; left: 50%; transform: translateX(-50%); max-width: 55%; padding: 8px 12px; border-radius: 12px; background: #101d1c; color: #eff5e5; font-size: 12px; text-align: center; }
 .avatar-load-status button { display: block; margin: 5px auto 0; border: 0; border-radius: 7px; padding: 5px 9px; color: #101d1c; background: #c5ed76; cursor: pointer; }
 .avatar-weather-hint { position: absolute; z-index: 3; bottom: 8px; left: 50%; transform: translateX(-50%); width: min(78%, 280px); margin: 0; padding: 7px 10px; border-radius: 10px; background: #101d1c; color: #eff5e5; font-size: 11px; text-align: center; pointer-events: none; }
+.avatar-card > .avatar-weather-hint { position: static; transform: none; width: auto; margin: 6px 10px; }
 .avatar-slots-paired { --slot-width: clamp(70px, 24cqw, 150px); position: absolute; z-index: 2; inset: 10px 0; display: grid; grid-template-columns: var(--slot-width) minmax(0, 1fr) var(--slot-width); grid-auto-rows: max-content; align-content: start; gap: 6px 0; overflow-x: hidden; overflow-y: auto; scrollbar-width: none; pointer-events: none; }
 .avatar-slots-paired::-webkit-scrollbar { display: none; }
 .avatar-slots-paired > .avatar-slot { justify-self: start; touch-action: pan-y; }
@@ -159,6 +160,9 @@ button { -webkit-tap-highlight-color: transparent; }
 .updated-at { margin: 12px 0 0; color: #a8b4ac; font-size: 10px; }
 .quiet-button { margin-top: 12px; border: 0; padding: 5px 0; color: var(--lime); background: transparent; font-size: 11px; font-weight: 720; }
 .city-toggle { position: relative; z-index: 1; display: block; }
+.weather-links { position: relative; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin-top: 8px; }
+.weather-links .quiet-button { margin: 0; }
+.status-message:empty { display: none; }
 .city-form { position: relative; z-index: 1; margin-top: 12px; padding: 13px; border: 1px solid rgba(255,255,255,.12); border-radius: 15px; background: rgba(255,255,255,.045); }
 .city-form > label { display: block; margin-bottom: 7px; color: #d6dfd6; font-size: 11px; font-weight: 700; }
 .city-search-row { display: flex; gap: 7px; }

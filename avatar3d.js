@@ -6,7 +6,9 @@
 
     const stage = canvas.parentElement;
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(32, 1, 0.05, 100);
+    // Orthographic framing keeps the character the same size throughout a turn.
+    const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.05, 100);
+    let viewportAspect = 1;
     const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'low-power' });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.7));
     renderer.outputEncoding = THREE.sRGBEncoding;
@@ -73,39 +75,60 @@
     const tuckedShirts = new WeakMap();
       const state = { root: new THREE.Group(), bones: {}, rotation: 0, startX: 0, startRotation: 0, dragging: false, baseLoaded: false, wardrobeLoads: 0, underwearWorn: false, underwearMaterials: [], underwearBlend: null, footMeshes: [] };
     let baseBounds = null;
+    let framingBounds = null;
     const aliases = { shirt: 'longShirt', pants: 'sportsPants', jacket: 'midJacket' };
     const wearableKinds = ['thermalBottom', 'thermalTop', 'waterproofShoes', 'shortShirt', 'longShirt', 'sweatshirt', 'lightJacket', 'midJacket', 'winterJacket', 'thinJeans', 'thickJeans', 'sportsPants', 'shortSocks', 'longSocks', 'thinGloves', 'thickGloves', 'thinHat', 'thickHat', 'underwear', 'shorts', 'shoes', 'boots', 'tee', 'jeans', 'hoodie', 'cap', 'scarf', 'spikes'];
 
     function resize() {
       const width = Math.max(1, stage.clientWidth);
       const height = Math.max(1, stage.clientHeight);
-      camera.aspect = width / height;
-      camera.fov = 32;
-      camera.updateProjectionMatrix();
+      viewportAspect = width / height;
       renderer.setSize(width, height, false);
       fitCamera();
     }
 
     function fitCamera() {
       if (!baseBounds) return;
-      const size = baseBounds.getSize(new THREE.Vector3());
-      const center = baseBounds.getCenter(new THREE.Vector3());
-      // The model rotates around the root, so its depth and width exchange as
-      // it turns. Fit the entire swept volume, including perspective depth.
+      const bounds = framingBounds || baseBounds;
+      const size = bounds.getSize(new THREE.Vector3());
+      const center = bounds.getCenter(new THREE.Vector3());
+      // Fit the swept width for every yaw angle. The vertical scale stays
+      // constant while dragging, with a small margin for idle motion.
       const pivot = state.root.position;
-      const radius = Math.max(...[baseBounds.min.x, baseBounds.max.x].flatMap(x =>
-        [baseBounds.min.z, baseBounds.max.z].map(z => Math.hypot(x - pivot.x, z - pivot.z))));
+      const radius = Math.max(...[bounds.min.x, bounds.max.x].flatMap(x =>
+        [bounds.min.z, bounds.max.z].map(z => Math.hypot(x - pivot.x, z - pivot.z))));
       center.x = pivot.x;
       center.z = pivot.z;
-      center.y -= size.y * 0.025;
-      const halfHeight = Math.max(center.y - baseBounds.min.y, baseBounds.max.y - center.y) + size.y * 0.02;
-      const tangent = Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5));
-      const verticalDistance = halfHeight / (tangent * 0.90) + radius;
-      const horizontalSlope = tangent * camera.aspect * 0.92;
-      const horizontalDistance = radius * Math.sqrt(1 + 1 / (horizontalSlope * horizontalSlope));
-      const distance = Math.max(1, verticalDistance, horizontalDistance);
-      camera.position.set(center.x, center.y, center.z + distance);
+      const halfHeight = Math.max(size.y / (2 * 0.96), radius / (viewportAspect * 0.96));
+      const halfWidth = halfHeight * viewportAspect;
+      camera.left = -halfWidth;
+      camera.right = halfWidth;
+      camera.top = halfHeight;
+      camera.bottom = -halfHeight;
+      camera.updateProjectionMatrix();
+      camera.position.set(center.x, center.y, center.z + 10);
       camera.lookAt(center);
+    }
+
+    function updateFramingBounds() {
+      if (!baseBounds) return;
+      framingBounds = baseBounds.clone();
+      state.root.updateMatrixWorld(true);
+      const toRoot = new THREE.Matrix4().copy(state.root.matrixWorld).invert();
+      const transform = new THREE.Matrix4();
+      const box = new THREE.Box3();
+      for (const objects of wearables.values()) for (const object of objects) {
+        if (!object.visible) continue;
+        object.traverseVisible(part => {
+          if (!part.isMesh || !part.geometry) return;
+          if (!part.geometry.boundingBox) part.geometry.computeBoundingBox();
+          if (!part.geometry.boundingBox) return;
+          transform.multiplyMatrices(toRoot, part.matrixWorld);
+          box.copy(part.geometry.boundingBox).applyMatrix4(transform);
+          framingBounds.union(box);
+        });
+      }
+      fitCamera();
     }
 
     function addWearable(kind, object) {
@@ -373,6 +396,7 @@
       // trousers. Garments remain in front because they sit farther out from
       // the body surface.
       updateUnderwearCover(!state.underwearWorn, false);
+      updateFramingBounds();
     }
 
     function updateUnderwearCover(showSkinColor, blendUnderShorts = false) {

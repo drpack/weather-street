@@ -590,6 +590,7 @@ function renderWeather() {
   if (!weather) return;
   ui.weatherEmpty.hidden = true;
   ui.weatherContent.hidden = false;
+  ui.refresh.hidden = false;
   ui.weatherTitle.textContent = weather.demo ? 'Предпросмотр' : (weather.placeLabel || 'Погода по геопозиции');
   ui.weatherIcon.textContent = weatherEmoji(weather.symbolCode);
   ui.temperature.textContent = temperatureLabel(weather.temperatureC);
@@ -705,8 +706,27 @@ function renderRecommendation() {
   ui.outdoor.textContent = notes.join(' ');
 }
 
-async function loadWeather(latitude, longitude, placeLabel = '', background = false) {
+async function resolveCurrentCity(latitude, longitude) {
+  // Only use the free client endpoint for a fresh device geolocation fix.
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 10000);
+  try {
+    const params = new URLSearchParams({ latitude: String(latitude), longitude: String(longitude), localityLanguage: 'ru' });
+    const response = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?${params}`, { signal: controller.signal });
+    if (!response.ok) return '';
+    const data = await response.json();
+    const city = data.city || data.locality || data.principalSubdivision;
+    return [...new Set([city, data.countryName].filter(Boolean))].join(', ');
+  } catch {
+    return '';
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+async function loadWeather(latitude, longitude, placeLabel = '', background = false, resolveCity = false) {
   const request = ++state.weatherRequest;
+  const cityLookup = resolveCity ? resolveCurrentCity(latitude, longitude) : null;
   if (!background) {
     ui.locate.disabled = true;
     ui.locateLabel.textContent = 'Получаю прогноз…';
@@ -754,6 +774,16 @@ async function loadWeather(latitude, longitude, placeLabel = '', background = fa
     };
     showStatus('');
     renderWeather();
+    if (cityLookup) cityLookup.then((label) => {
+      if (request !== state.weatherRequest || !state.weatherLocation || !state.weather) return;
+      if (!label) {
+        ui.weatherTitle.textContent = 'Город не определён';
+        return;
+      }
+      state.weatherLocation.placeLabel = label;
+      state.weather.placeLabel = label;
+      ui.weatherTitle.textContent = label;
+    });
   } catch (error) {
     if (request === state.weatherRequest) {
       if (state.weather) {
@@ -793,7 +823,7 @@ function requestLocation() {
   }
   showStatus('Жду разрешение на определение местоположения…');
   navigator.geolocation.getCurrentPosition(
-    (position) => loadWeather(position.coords.latitude, position.coords.longitude),
+    (position) => loadWeather(position.coords.latitude, position.coords.longitude, '', false, true),
     (error) => {
       const message = error.code === error.PERMISSION_DENIED
         ? 'Разреши доступ к местоположению в настройках браузера и нажми ещё раз.'
@@ -949,7 +979,7 @@ async function startApp() {
       updateReloaded = true;
       location.reload();
     });
-    navigator.serviceWorker.register('./service-worker.js?v=106', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('./service-worker.js?v=107', { updateViaCache: 'none' })
       .then((registration) => registration.update().catch(() => {}))
       .catch(() => {});
   }
