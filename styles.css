@@ -103,6 +103,24 @@ button { -webkit-tap-highlight-color: transparent; }
 .outfit-chevron::after { content: '▾'; }
 .outfit-toggle[aria-expanded="true"] .outfit-chevron::after { content: '▴'; }
 
+.avatar-card { container-type: inline-size; }
+.avatar-toolbar { flex-wrap: nowrap; gap: 4px; margin: 0 4px; padding: 7px 2px 3px; overflow-x: auto; scrollbar-width: thin; }
+.avatar-toolbar > * { flex: 0 0 auto; }
+.avatar-toolbar .mode-switch { gap: 1px; padding: 2px; }
+.avatar-toolbar .mode-button { min-height: 30px; padding: 3px 6px; font-size: 11px; }
+.outfit-toggle, .conditions-toggle { min-height: 34px; padding: 3px 6px; border: 1px solid #34483e; border-radius: 9px; color: #eff5e5; background: #20312b; font-size: 11px; font-weight: 730; white-space: nowrap; cursor: pointer; }
+.conditions-toggle[aria-expanded="true"] .outfit-chevron::after { content: '▴'; }
+.conditions-toggle:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
+.toolbar-temperature { display: inline-flex; align-items: center; gap: 2px; min-height: 30px; padding: 0 2px; color: #dce6dd; font-size: 11px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.toolbar-temperature b { color: var(--lime); font-size: 12px; }
+.temp-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@container (min-width: 460px) {
+  .avatar-toolbar { gap: 8px; margin: 0 10px; }
+  .temp-label { position: static; width: auto; height: auto; clip-path: none; }
+  .temp-icon { display: none; }
+}
+.compact-recommendation:has(.recommendation-content[hidden]):has(.recommendation-empty[hidden]) { display: none; }
+
 .weather-card { overflow: hidden; position: relative; padding: 22px; border-radius: 24px; color: #f7faef; background: var(--forest); box-shadow: 0 12px 30px rgba(16, 29, 28, .12); }
 .weather-card::after { content: ""; position: absolute; right: -58px; bottom: -134px; width: 270px; height: 270px; border: 1px solid rgba(197, 237, 118, .12); border-radius: 50%; box-shadow: 0 0 0 27px rgba(197, 237, 118, .035), 0 0 0 58px rgba(197, 237, 118, .025); pointer-events: none; }
 .weather-head, .weather-content, .weather-empty { position: relative; z-index: 1; }

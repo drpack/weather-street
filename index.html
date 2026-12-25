@@ -7,7 +7,7 @@
     <meta name="description" content="Погода рядом с вами и совет, что надеть из вашего гардероба." />
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" href="./assets/icon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="./styles.css?v=102" />
+    <link rel="stylesheet" href="./styles.css?v=103" />
     <title>Что надеть?</title>
   </head>
   <body>
@@ -27,6 +27,11 @@
           <button id="outfitToggle" class="outfit-toggle" type="button" aria-expanded="false" aria-controls="outfitDetails" hidden>
             Комплект <span id="outfitCode"></span> <span class="outfit-chevron" aria-hidden="true"></span>
           </button>
+          <button id="conditionsToggle" class="conditions-toggle" type="button" aria-expanded="false" aria-controls="outdoorConditions" hidden>
+            <span id="conditionsCompact">Условия</span> <span class="outfit-chevron" aria-hidden="true"></span>
+          </button>
+          <span id="clothingTemperature" class="toolbar-temperature" title="Температура для одежды" hidden><span class="temp-icon" aria-hidden="true">👕</span><span class="temp-label">Для одежды </span><b id="adjustedTemp">—°</b></span>
+          <span id="airTemperature" class="toolbar-temperature" title="Температура воздуха" hidden><span class="temp-icon" aria-hidden="true">🌡</span><span class="temp-label">Воздух </span><b id="airTemp">—°</b></span>
         </div>
         <div id="outdoorConditions" class="outdoor-conditions" aria-live="polite" hidden>
           <p class="conditions-heading">Условия на улице</p>
@@ -40,7 +45,6 @@
         <div class="compact-recommendation" aria-label="Подбор одежды">
           <div id="recommendationEmpty" class="recommendation-empty"><p>Определи местоположение, чтобы подобрать одежду.</p></div>
           <div id="recommendationContent" class="recommendation-content" hidden>
-            <div class="compact-recommendation-head"><span>Для одежды <b id="adjustedTemp">—°</b></span></div>
             <p id="adjustmentSummary" class="adjustment-summary"></p>
             <div id="outfitDetails" hidden>
               <div id="outfitText" class="compact-outfit-text"></div>
@@ -108,8 +112,8 @@
     </main>
     <script src="./vendor/three/three.min.js" defer></script>
     <script src="./vendor/three/GLTFLoader.js" defer></script>
-  <script src="./avatar3d.js?v=102" defer></script>
-  <script src="./app.js?v=102" defer></script>
+  <script src="./avatar3d.js?v=103" defer></script>
+  <script src="./app.js?v=103" defer></script>
   </body>
 </html>
 

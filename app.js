@@ -24,6 +24,8 @@ const ui = {
   updated: byId('updatedAt'),
   modes: [...document.querySelectorAll('.mode-button')],
   outdoorConditions: byId('outdoorConditions'),
+  conditionsToggle: byId('conditionsToggle'),
+  conditionsCompact: byId('conditionsCompact'),
   rainCondition: byId('rainCondition'),
   snowCondition: byId('snowCondition'),
   iceCondition: byId('iceCondition'),
@@ -33,6 +35,9 @@ const ui = {
   outfitToggle: byId('outfitToggle'),
   outfitDetails: byId('outfitDetails'),
   adjustedTemp: byId('adjustedTemp'),
+  clothingTemperature: byId('clothingTemperature'),
+  airTemperature: byId('airTemperature'),
+  airTemp: byId('airTemp'),
   adjustmentSummary: byId('adjustmentSummary'),
   outfitCode: byId('outfitCode'),
   outfitText: byId('outfitText'),
@@ -601,12 +606,24 @@ function renderWeather() {
 }
 
 function renderOutdoorConditions(conditions, demo = false, stale = false) {
-  ui.outdoorConditions.hidden = !conditions;
+  ui.conditionsToggle.hidden = !conditions;
+  ui.outdoorConditions.hidden = !conditions || ui.conditionsToggle.getAttribute('aria-expanded') !== 'true';
+  if (!conditions) ui.conditionsToggle.setAttribute('aria-expanded', 'false');
   if (!conditions) return;
   ui.rainCondition.textContent = conditions.raining ? 'Дождь идёт' : conditions.wet ? 'Недавно был дождь' : 'Дождя нет';
   ui.snowCondition.textContent = conditions.snowing ? 'Снег идёт' : conditions.snowOnGround ? 'Снег на земле' : 'Снега нет';
   const labels = { high: 'Высокий риск гололёда', possible: 'Возможен гололёд', low: 'Признаков гололёда нет', unknown: 'Риск гололёда неизвестен' };
   ui.iceCondition.textContent = labels[conditions.iceRisk];
+  const weatherLabels = [];
+  if (conditions.wet) weatherLabels.push('Дождь');
+  if (conditions.snow) weatherLabels.push('Снег');
+  if (conditions.iceRisk === 'high' || conditions.iceRisk === 'possible') weatherLabels.push('⚠');
+  ui.conditionsCompact.textContent = weatherLabels.length > 1
+    ? [conditions.wet ? '🌧' : '', conditions.snow ? '❄' : '', weatherLabels.includes('⚠') ? '⚠' : ''].filter(Boolean).join(' ')
+    : weatherLabels[0] || 'Сухо';
+  const conditionDescription = `${ui.rainCondition.textContent}. ${ui.snowCondition.textContent}. ${labels[conditions.iceRisk]}.`;
+  ui.conditionsToggle.setAttribute('aria-label', `Условия на улице. ${conditionDescription}`);
+  ui.conditionsToggle.title = conditionDescription;
   ui.iceCondition.dataset.risk = conditions.iceRisk;
   ui.rainCondition.dataset.active = String(conditions.wet);
   ui.snowCondition.dataset.active = String(conditions.snow);
@@ -646,6 +663,9 @@ function renderRecommendation() {
   ui.recommendationEmpty.hidden = Boolean(weather && ready);
   ui.recommendationContent.hidden = !(weather && ready);
   ui.outfitToggle.hidden = !(weather && ready);
+  ui.clothingTemperature.hidden = !(weather && ready);
+  ui.airTemperature.hidden = !weather;
+  if (weather) ui.airTemp.textContent = temperatureLabel(weather.temperatureC);
   if (!weather || !ready) setOutfitExpanded(false);
   if (!weather || !ready) return;
 
@@ -882,6 +902,11 @@ ui.refresh.addEventListener('click', () => {
 ui.cityToggle.addEventListener('click', () => showCityForm(ui.cityForm.hidden));
 ui.cityForm.addEventListener('submit', searchCity);
 ui.outfitToggle.addEventListener('click', () => setOutfitExpanded(ui.outfitDetails.hidden));
+ui.conditionsToggle.addEventListener('click', () => {
+  const expanded = ui.outdoorConditions.hidden;
+  ui.conditionsToggle.setAttribute('aria-expanded', String(expanded));
+  ui.outdoorConditions.hidden = !expanded;
+});
 ui.modes.forEach((button) => button.addEventListener('click', () => {
   state.mode = button.dataset.mode;
   localStorage.setItem('weather-street-mode', state.mode);
@@ -937,7 +962,7 @@ async function startApp() {
       updateReloaded = true;
       location.reload();
     });
-    navigator.serviceWorker.register('./service-worker.js?v=102', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('./service-worker.js?v=103', { updateViaCache: 'none' })
       .then((registration) => registration.update().catch(() => {}))
       .catch(() => {});
   }
