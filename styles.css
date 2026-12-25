@@ -159,10 +159,10 @@ html.phone-preview .avatar-stage { height: 620px; }
   .weather-options { grid-template-columns: repeat(3, max-content); column-gap: 17px; }
   .avatar-card { padding: 7px; }
   .avatar-stage { height: 650px; }
-  .avatar-slots { width: 144px; gap: 7px; }
+  .avatar-slots { width: 164px; gap: 7px; }
   .avatar-slot { position: relative; min-height: 49px; grid-template-columns: 28px minmax(0, 1fr); gap: 6px; padding: 6px; }
   .avatar-slot-name { grid-column: 2; grid-row: 1; font-size: 11px; }
-  .avatar-slot-state { position: absolute; left: 23px; bottom: 3px; width: 13px; height: 13px; border-radius: 50%; background: #15231f; font-size: 10px; line-height: 13px; }
+  .avatar-slot-state { position: absolute; grid-area: auto; left: 24px; bottom: 3px; width: 13px; height: 13px; border-radius: 50%; background: #15231f; font-size: 10px; line-height: 13px; }
 }
 
 @media (max-width: 360px) {
