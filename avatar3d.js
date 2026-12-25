@@ -9,7 +9,7 @@
     // Orthographic framing keeps the character the same size throughout a turn.
     const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.05, 100);
     let viewportAspect = 1;
-    const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'low-power' });
+    const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, preserveDrawingBuffer: true, powerPreference: 'low-power' });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.7));
     renderer.outputEncoding = THREE.sRGBEncoding;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;

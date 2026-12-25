@@ -1,9 +1,9 @@
-const CACHE_NAME = 'weather-street-v108-weather-landscape';
+const CACHE_NAME = 'weather-street-v109-weather-landscape';
 const APP_FILES = [
   './',
   './index.html',
   './styles.css?v=108',
-  './avatar3d.js?v=108',
+  './avatar3d.js?v=109',
   './weather-tools.js?v=108',
   './landscape.js?v=108',
   './vendor/three/three.min.js',
