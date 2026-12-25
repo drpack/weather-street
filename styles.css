@@ -119,6 +119,15 @@ button { -webkit-tap-highlight-color: transparent; }
   .temp-label { position: static; width: auto; height: auto; clip-path: none; }
   .temp-icon { display: none; }
 }
+@container (max-width: 420px) {
+  .avatar-toolbar { gap: 3px; margin: 0 2px; padding-inline: 0; }
+  .avatar-toolbar .mode-switch { padding: 1px; border-radius: 8px; }
+  .avatar-toolbar .mode-button { min-height: 29px; padding: 2px 4px; font-size: 10px; }
+  .avatar-toolbar .outfit-toggle, .avatar-toolbar .conditions-toggle { min-height: 31px; padding: 2px 4px; font-size: 10px; }
+  .avatar-toolbar .outfit-chevron { display: none; }
+  .toolbar-temperature { padding: 0; gap: 1px; font-size: 11px; }
+  .toolbar-temperature b { font-size: 11px; }
+}
 .compact-recommendation:has(.recommendation-content[hidden]):has(.recommendation-empty[hidden]) { display: none; }
 
 .weather-card { overflow: hidden; position: relative; padding: 22px; border-radius: 24px; color: #f7faef; background: var(--forest); box-shadow: 0 12px 30px rgba(16, 29, 28, .12); }
