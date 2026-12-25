@@ -104,6 +104,7 @@ button { -webkit-tap-highlight-color: transparent; }
 .outfit-toggle[aria-expanded="true"] .outfit-chevron::after { content: '▴'; }
 
 .avatar-card { container-type: inline-size; }
+.avatar-toolbar .outfit-toggle, .avatar-toolbar .conditions-toggle { display: inline-flex; align-items: center; gap: 3px; cursor: default; }
 .avatar-toolbar { flex-wrap: nowrap; gap: 4px; margin: 0 4px; padding: 7px 2px 3px; overflow-x: auto; scrollbar-width: thin; }
 .avatar-toolbar > * { flex: 0 0 auto; }
 .avatar-toolbar .mode-switch { gap: 1px; padding: 2px; }

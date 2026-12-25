@@ -607,8 +607,7 @@ function renderWeather() {
 
 function renderOutdoorConditions(conditions, demo = false, stale = false) {
   ui.conditionsToggle.hidden = !conditions;
-  ui.outdoorConditions.hidden = !conditions || ui.conditionsToggle.getAttribute('aria-expanded') !== 'true';
-  if (!conditions) ui.conditionsToggle.setAttribute('aria-expanded', 'false');
+  ui.outdoorConditions.hidden = !conditions;
   if (!conditions) return;
   ui.rainCondition.textContent = conditions.raining ? 'Дождь идёт' : conditions.wet ? 'Недавно был дождь' : 'Дождя нет';
   ui.snowCondition.textContent = conditions.snowing ? 'Снег идёт' : conditions.snowOnGround ? 'Снег на земле' : 'Снега нет';
@@ -666,7 +665,6 @@ function renderRecommendation() {
   ui.clothingTemperature.hidden = !(weather && ready);
   ui.airTemperature.hidden = !weather;
   if (weather) ui.airTemp.textContent = temperatureLabel(weather.temperatureC);
-  if (!weather || !ready) setOutfitExpanded(false);
   if (!weather || !ready) return;
 
   const isSnow = Boolean(weather.conditions?.snow);
@@ -705,11 +703,6 @@ function renderRecommendation() {
   if (weather.demo) notes.push('Сейчас включён демонстрационный пример. Нажми «Определить местоположение», чтобы запросить реальную погоду.');
   ui.outdoor.hidden = notes.length === 0;
   ui.outdoor.textContent = notes.join(' ');
-}
-
-function setOutfitExpanded(expanded) {
-  ui.outfitToggle.setAttribute('aria-expanded', String(expanded));
-  ui.outfitDetails.hidden = !expanded;
 }
 
 async function loadWeather(latitude, longitude, placeLabel = '', background = false) {
@@ -901,12 +894,6 @@ ui.refresh.addEventListener('click', () => {
 });
 ui.cityToggle.addEventListener('click', () => showCityForm(ui.cityForm.hidden));
 ui.cityForm.addEventListener('submit', searchCity);
-ui.outfitToggle.addEventListener('click', () => setOutfitExpanded(ui.outfitDetails.hidden));
-ui.conditionsToggle.addEventListener('click', () => {
-  const expanded = ui.outdoorConditions.hidden;
-  ui.conditionsToggle.setAttribute('aria-expanded', String(expanded));
-  ui.outdoorConditions.hidden = !expanded;
-});
 ui.modes.forEach((button) => button.addEventListener('click', () => {
   state.mode = button.dataset.mode;
   localStorage.setItem('weather-street-mode', state.mode);
@@ -962,7 +949,7 @@ async function startApp() {
       updateReloaded = true;
       location.reload();
     });
-    navigator.serviceWorker.register('./service-worker.js?v=104', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('./service-worker.js?v=105', { updateViaCache: 'none' })
       .then((registration) => registration.update().catch(() => {}))
       .catch(() => {});
   }

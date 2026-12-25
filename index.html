@@ -7,7 +7,7 @@
     <meta name="description" content="Погода рядом с вами и совет, что надеть из вашего гардероба." />
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" href="./assets/icon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="./styles.css?v=104" />
+    <link rel="stylesheet" href="./styles.css?v=105" />
     <title>Что надеть?</title>
   </head>
   <body>
@@ -24,12 +24,8 @@
             <button class="mode-button is-active" data-mode="walk" type="button" aria-pressed="true">Пешком</button>
             <button class="mode-button" data-mode="car" type="button" aria-pressed="false">На машине</button>
           </div>
-          <button id="outfitToggle" class="outfit-toggle" type="button" aria-expanded="false" aria-controls="outfitDetails" hidden>
-            Комплект <span id="outfitCode"></span> <span class="outfit-chevron" aria-hidden="true"></span>
-          </button>
-          <button id="conditionsToggle" class="conditions-toggle" type="button" aria-expanded="false" aria-controls="outdoorConditions" hidden>
-            <span id="conditionsCompact">Условия</span> <span class="outfit-chevron" aria-hidden="true"></span>
-          </button>
+          <span id="outfitToggle" class="outfit-toggle" hidden>Комплект <span id="outfitCode"></span></span>
+          <span id="conditionsToggle" class="conditions-toggle" hidden><span id="conditionsCompact">Условия</span></span>
           <span id="clothingTemperature" class="toolbar-temperature" title="Температура для одежды" hidden><span class="temp-icon" aria-hidden="true">👕</span><span class="temp-label">Для одежды </span><b id="adjustedTemp">—°</b></span>
           <span id="airTemperature" class="toolbar-temperature" title="Температура воздуха" hidden><span class="temp-icon" aria-hidden="true">🌡</span><span class="temp-label">Воздух </span><b id="airTemp">—°</b></span>
         </div>
@@ -46,7 +42,7 @@
           <div id="recommendationEmpty" class="recommendation-empty"><p>Определи местоположение, чтобы подобрать одежду.</p></div>
           <div id="recommendationContent" class="recommendation-content" hidden>
             <p id="adjustmentSummary" class="adjustment-summary"></p>
-            <div id="outfitDetails" hidden>
+            <div id="outfitDetails">
               <div id="outfitText" class="compact-outfit-text"></div>
               <div id="footwearNote" class="footwear-note" hidden></div>
               <div id="outdoorNote" class="outdoor-note" hidden></div>
@@ -112,8 +108,8 @@
     </main>
     <script src="./vendor/three/three.min.js" defer></script>
     <script src="./vendor/three/GLTFLoader.js" defer></script>
-  <script src="./avatar3d.js?v=104" defer></script>
-  <script src="./app.js?v=104" defer></script>
+  <script src="./avatar3d.js?v=105" defer></script>
+  <script src="./app.js?v=105" defer></script>
   </body>
 </html>
 
