@@ -30,6 +30,8 @@ const ui = {
   iceReason: byId('iceReason'),
   recommendationEmpty: byId('recommendationEmpty'),
   recommendationContent: byId('recommendationContent'),
+  outfitToggle: byId('outfitToggle'),
+  outfitDetails: byId('outfitDetails'),
   adjustedTemp: byId('adjustedTemp'),
   adjustmentSummary: byId('adjustmentSummary'),
   outfitCode: byId('outfitCode'),
@@ -643,6 +645,8 @@ function renderRecommendation() {
   });
   ui.recommendationEmpty.hidden = Boolean(weather && ready);
   ui.recommendationContent.hidden = !(weather && ready);
+  ui.outfitToggle.hidden = !(weather && ready);
+  if (!weather || !ready) setOutfitExpanded(false);
   if (!weather || !ready) return;
 
   const isSnow = Boolean(weather.conditions?.snow);
@@ -661,7 +665,7 @@ function renderRecommendation() {
     wet: isWet, snow: isSnow, ice: hasIce, symbolCode: weather.symbolCode,
   });
   ui.adjustedTemp.textContent = temperatureLabel(effectiveTemp);
-  ui.outfitCode.textContent = `${modeCode} · ${state.mode === 'walk' ? 'Пешком' : 'На машине'}`;
+  ui.outfitCode.textContent = modeCode;
   ui.outfitText.textContent = outfitText;
 
   const adjustments = [];
@@ -681,6 +685,11 @@ function renderRecommendation() {
   if (weather.demo) notes.push('Сейчас включён демонстрационный пример. Нажми «Определить местоположение», чтобы запросить реальную погоду.');
   ui.outdoor.hidden = notes.length === 0;
   ui.outdoor.textContent = notes.join(' ');
+}
+
+function setOutfitExpanded(expanded) {
+  ui.outfitToggle.setAttribute('aria-expanded', String(expanded));
+  ui.outfitDetails.hidden = !expanded;
 }
 
 async function loadWeather(latitude, longitude, placeLabel = '', background = false) {
@@ -872,6 +881,7 @@ ui.refresh.addEventListener('click', () => {
 });
 ui.cityToggle.addEventListener('click', () => showCityForm(ui.cityForm.hidden));
 ui.cityForm.addEventListener('submit', searchCity);
+ui.outfitToggle.addEventListener('click', () => setOutfitExpanded(ui.outfitDetails.hidden));
 ui.modes.forEach((button) => button.addEventListener('click', () => {
   state.mode = button.dataset.mode;
   localStorage.setItem('weather-street-mode', state.mode);
@@ -927,7 +937,7 @@ async function startApp() {
       updateReloaded = true;
       location.reload();
     });
-    navigator.serviceWorker.register('./service-worker.js?v=100', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('./service-worker.js?v=101', { updateViaCache: 'none' })
       .then((registration) => registration.update().catch(() => {}))
       .catch(() => {});
   }

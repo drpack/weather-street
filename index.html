@@ -7,15 +7,20 @@
     <meta name="description" content="Погода рядом с вами и совет, что надеть из вашего гардероба." />
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" href="./assets/icon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="./styles.css?v=100" />
+    <link rel="stylesheet" href="./styles.css?v=101" />
     <title>Что надеть?</title>
   </head>
   <body>
     <main class="app-shell">
       <section class="avatar-card" aria-label="Персонаж и одежда">
-        <div class="mode-switch" role="group" aria-label="Способ передвижения">
-          <button class="mode-button is-active" data-mode="walk" type="button" aria-pressed="true"><span aria-hidden="true">↟</span> Пешком</button>
-          <button class="mode-button" data-mode="car" type="button" aria-pressed="false"><span aria-hidden="true">↗</span> На машине</button>
+        <div class="avatar-toolbar">
+          <div class="mode-switch" role="group" aria-label="Способ передвижения">
+            <button class="mode-button is-active" data-mode="walk" type="button" aria-pressed="true">Пешком</button>
+            <button class="mode-button" data-mode="car" type="button" aria-pressed="false">На машине</button>
+          </div>
+          <button id="outfitToggle" class="outfit-toggle" type="button" aria-expanded="false" aria-controls="outfitDetails" hidden>
+            Комплект <span id="outfitCode"></span> <span class="outfit-chevron" aria-hidden="true"></span>
+          </button>
         </div>
         <div id="outdoorConditions" class="outdoor-conditions" aria-live="polite" hidden>
           <p class="conditions-heading">Условия на улице</p>
@@ -29,18 +34,13 @@
         <div class="compact-recommendation" aria-label="Подбор одежды">
           <div id="recommendationEmpty" class="recommendation-empty"><p>Определи местоположение, чтобы подобрать одежду.</p></div>
           <div id="recommendationContent" class="recommendation-content" hidden>
-            <details class="compact-outfit">
-              <summary>
-                <span class="compact-recommendation-head">
-                  <strong class="outfit-code">Комплект <span id="outfitCode"></span> <span class="outfit-chevron" aria-hidden="true"></span></strong>
-                  <span>Для одежды <b id="adjustedTemp">—°</b></span>
-                </span>
-                <span id="adjustmentSummary" class="adjustment-summary"></span>
-              </summary>
+            <div class="compact-recommendation-head"><span>Для одежды <b id="adjustedTemp">—°</b></span></div>
+            <p id="adjustmentSummary" class="adjustment-summary"></p>
+            <div id="outfitDetails" hidden>
               <div id="outfitText" class="compact-outfit-text"></div>
               <div id="footwearNote" class="footwear-note" hidden></div>
               <div id="outdoorNote" class="outdoor-note" hidden></div>
-            </details>
+            </div>
           </div>
         </div>
         <div id="avatarStage" class="avatar-stage" tabindex="0" role="application" aria-label="Объёмный персонаж. Перетаскивайте мышью или пальцем, чтобы повернуть.">
@@ -108,8 +108,8 @@
     </main>
     <script src="./vendor/three/three.min.js" defer></script>
     <script src="./vendor/three/GLTFLoader.js" defer></script>
-  <script src="./avatar3d.js?v=100" defer></script>
-  <script src="./app.js?v=100" defer></script>
+  <script src="./avatar3d.js?v=101" defer></script>
+  <script src="./app.js?v=101" defer></script>
   </body>
 </html>
 
