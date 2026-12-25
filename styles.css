@@ -77,6 +77,31 @@ button { -webkit-tap-highlight-color: transparent; }
 .condition-badge[data-active="true"] { color: #b9e1f8; border-color: #507e98; }
 .condition-badge[data-risk="high"], .condition-badge[data-risk="possible"] { color: #ffcf9d; border-color: #9e6946; background: #493125; }
 .condition-reason { margin: 7px 0 0; color: #b3c0b4; font-size: 11px; line-height: 1.4; }
+.avatar-card > .mode-switch { position: relative; z-index: 1; margin: 5px 10px 0; padding: 3px; gap: 3px; background: #20312b; border: 1px solid #34483e; border-radius: 12px; }
+.avatar-card .mode-button { min-height: 34px; border-radius: 9px; color: #bdcbbf; font-size: 12px; cursor: pointer; }
+.avatar-card .mode-button.is-active { color: #15231b; background: var(--lime); box-shadow: none; }
+.avatar-card .outdoor-conditions { padding: 9px 12px 5px; margin-top: 8px; }
+.avatar-card .conditions-heading { margin-bottom: 5px; }
+.avatar-card .condition-badge { padding: 4px 7px; }
+.avatar-card .condition-reason { margin-top: 5px; }
+.condition-explanation { margin-top: 4px; color: #b3c0b4; font-size: 10px; }
+.condition-explanation summary { cursor: pointer; }
+.avatar-card::before { display: none; }
+.avatar-stage::before { content: ""; position: absolute; top: 120px; left: 50%; width: 255px; height: 255px; border: 1px solid rgba(197, 237, 118, .13); border-radius: 50%; transform: translateX(-50%); box-shadow: 0 0 0 27px rgba(197, 237, 118, .035), 0 0 0 58px rgba(197, 237, 118, .025); pointer-events: none; }
+.compact-recommendation { position: relative; z-index: 1; margin: 0 12px 3px; padding: 8px 0; border-top: 1px solid #35473d; border-bottom: 1px solid #35473d; }
+.compact-recommendation .recommendation-content, .compact-recommendation .recommendation-empty { margin: 0; }
+.compact-recommendation .recommendation-empty { padding: 0; border: 0; background: none; color: #bdcbbf; }
+.compact-recommendation-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; color: #c4d1c5; font-size: 11px; }
+.compact-recommendation-head .outfit-code { color: #eff5e5; font-size: 12px; }
+.compact-recommendation-head b { color: var(--lime); font-size: 15px; }
+.compact-recommendation .adjustment-summary { margin: 3px 0 5px; color: #b3c0b4; font-size: 11px; }
+.compact-outfit summary { cursor: pointer; color: #dce6dd; font-size: 11px; line-height: 1.4; list-style: none; }
+.compact-outfit summary::-webkit-details-marker { display: none; }
+.compact-outfit-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.compact-outfit[open] .compact-outfit-text { display: block; }
+.expand-label { color: var(--lime); font-size: 10px; font-weight: 700; }
+.expand-label::after { content: 'Подробнее ▾'; }
+.compact-outfit[open] .expand-label::after { content: 'Свернуть ▴'; }
 
 .weather-card { overflow: hidden; position: relative; padding: 22px; border-radius: 24px; color: #f7faef; background: var(--forest); box-shadow: 0 12px 30px rgba(16, 29, 28, .12); }
 .weather-card::after { content: ""; position: absolute; right: -58px; bottom: -134px; width: 270px; height: 270px; border: 1px solid rgba(197, 237, 118, .12); border-radius: 50%; box-shadow: 0 0 0 27px rgba(197, 237, 118, .035), 0 0 0 58px rgba(197, 237, 118, .025); pointer-events: none; }
