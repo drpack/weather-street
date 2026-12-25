@@ -6,6 +6,7 @@
   "scripts": {
     "start": "node server.js",
     "preview": "node make_preview.js",
+    "test": "node tests/wardrobe.test.js",
     "build": "node build_static.js"
   },
   "engines": {

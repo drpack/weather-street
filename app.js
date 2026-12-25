@@ -37,6 +37,7 @@ const ui = {
   avatarStage: byId('avatarStage'),
   avatarCanvas: byId('avatarCanvas'),
   avatarFallback: byId('avatarFallback'),
+  avatarWeatherHint: byId('avatarWeatherHint'),
   avatarSlotsLeft: byId('avatarSlotsLeft'),
   avatarSlotsRight: byId('avatarSlotsRight'),
 };
@@ -44,6 +45,10 @@ const ui = {
 const state = {
   mode: localStorage.getItem('weather-street-mode') || 'walk',
   weather: null,
+  weatherLocation: null,
+  weatherFetchedAt: 0,
+  weatherRequest: 0,
+  backgroundRefreshPending: false,
   outfits: new Map(),
   rules: [],
   installPrompt: null,
@@ -93,38 +98,10 @@ function updateAvatarVisual() {
   state.avatarRenderer?.setUnderwearState(underwear?.worn ?? true);
 }
 
-function renderAvatarWardrobe(outfitText) {
-  const previousWorn = new Map(state.avatarItems.map((item) => [item.label.toLowerCase(), item.worn]));
-  let zone = '';
-  const labels = outfitText.split(/[;→,]/).flatMap((part) => part.split(/\s+и\s+(?=(?:(?:длинные|толстые|тёплые|теплые|тонкие|короткие)\s+)?(?:трус|джинс|штаны|шорт|футболк|рубашк|свитшот|худи|кофт|куртк|сапог|кроссов|носк|кепк|шапк|снуд|перчат|шип))/i)).map((part) => {
-    let label = part.trim().replace(/[.!]+$/, '');
-    if (/^низ:/i.test(label)) zone = 'low';
-    if (/^верх:/i.test(label)) zone = 'top';
-    label = label.replace(/^(верх|низ):\s*/i, '');
-    return { label, zone };
-  }).filter((part) => part.label);
-  const seen = new Set();
-  const parsedItems = labels.filter(({ label }) => {
-    const key = label.toLowerCase();
-    if (!key || seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  }).map(({ label, zone: itemZone }) => ({
-    label,
-    zone: itemZone,
-    kind: avatarItemKind(label, itemZone),
-    // Every wardrobe slot starts empty. Weather recommendations are shown
-    // separately so users can try garments one at a time.
-    worn: previousWorn.get(label.toLowerCase()) ?? false,
-  }));
-  if (!parsedItems.some((item) => item.kind === 'underwear')) {
-    parsedItems.unshift({
-      label: 'Трусы',
-      zone: 'low',
-      kind: 'underwear',
-      worn: previousWorn.get('трусы') ?? false,
-    });
-  }
+function renderAvatarWardrobe(items) {
+  const previousWorn = new Map(state.avatarItems.map(item => [item.kind, item.worn]));
+  const parsedItems = items.map(item => ({ ...item, worn: previousWorn.get(item.kind) ?? false }));
+  const oldScroll = [ui.avatarSlotsLeft.scrollTop, ui.avatarSlotsRight.scrollTop];
   state.avatarItems = parsedItems;
 
   ui.avatarSlotsLeft.replaceChildren();
@@ -179,6 +156,8 @@ function renderAvatarWardrobe(outfitText) {
     const lowerSlot = ['underwear', 'thermalBottom', 'sportsPants', 'jeans', 'thinJeans', 'thickJeans', 'shorts', 'shortSocks', 'longSocks', 'shoes', 'waterproofShoes', 'boots', 'spikes'].includes(item.kind);
     (lowerSlot ? ui.avatarSlotsRight : ui.avatarSlotsLeft).append(button);
   });
+  ui.avatarSlotsLeft.scrollTop = oldScroll[0];
+  ui.avatarSlotsRight.scrollTop = oldScroll[1];
   updateAvatarVisual();
 }
 
@@ -313,12 +292,79 @@ function allWardrobeItems() {
   return entries.map(([label, zone]) => ({ label, zone, kind: avatarItemKind(label, zone), worn: false }));
 }
 
-function renderAllAvatarWardrobe() {
-  const lowerKinds = new Set(['underwear', 'thermalBottom', 'sportsPants', 'jeans', 'thinJeans', 'thickJeans', 'shorts', 'shortSocks', 'longSocks', 'shoes', 'waterproofShoes', 'boots', 'spikes']);
-  const items = allWardrobeItems();
-  const lower = items.filter((item) => lowerKinds.has(item.kind)).map((item) => `низ: ${item.label}`);
-  const upper = items.filter((item) => !lowerKinds.has(item.kind)).map((item) => `верх: ${item.label}`);
-  renderAvatarWardrobe([...lower, ...upper].join('; '));
+function renderWeatherWardrobe(outfitText, temperature, conditions) {
+  const catalog = allWardrobeItems();
+  const selected = new Set();
+  const normalizeNumber = value => Number(value.replace(/[−–]/g, '-'));
+  const range = /при\s+([+−–-]?\d+)\s*(?:…|\.\.\.|–)\s*([+−–-]?\d+)\s*°/i;
+  let text = outfitText.toLowerCase();
+  // The car row may mention an extra layer for a long walk after parking.
+  text = text.split('.').filter(sentence => !sentence.includes('если до места')).join('.');
+  // Some rows refer to another outfit by its code.
+  text = text.replace(/как\s+([wc]\d+)/gi, (match, code) => {
+    for (const row of state.outfits.values()) {
+      if (row.комплект_пешком_код.toLowerCase() === code) return row.комплект_пешком_полный.toLowerCase();
+      if (row.комплект_авто_код.toLowerCase() === code) return row.комплект_авто_полный.toLowerCase();
+    }
+    return match;
+  });
+  const patterns = {
+    underwear: /трус/,
+    thermalTop: /термобель[её]\s+с длинным рукавом/,
+    thermalBottom: /термобель[её]/,
+    sportsPants: /спортивн[а-яё]*\s+штан/,
+    thinJeans: /тонк[а-яё]*\s+джинс/,
+    thickJeans: /толст[а-яё]*\s+джинс/,
+    shorts: /шорт/,
+    tee: /футболк/,
+    shortShirt: /рубашк[а-яё]*\s+с коротк[а-яё]*\s+рукав/,
+    longShirt: /рубашк[а-яё]*\s+с длинн[а-яё]*\s+рукав/,
+    sweatshirt: /свитшот/,
+    hoodie: /худи|кофта/,
+    lightJacket: /летн[а-яё]*\s+куртк/,
+    midJacket: /весенне[-–]осенн[а-яё]*\s+куртк|пуховик/,
+    winterJacket: /зимн[а-яё]*\s+куртк/,
+    shortSocks: /коротк[а-яё]*\s+носк/,
+    longSocks: /длинн[а-яё]*\s+носк/,
+    shoes: /кроссов/,
+    boots: /сапог/,
+    cap: /кепк/,
+    thinHat: /тонк[а-яё]*\s+шапк/,
+    thickHat: /толст[а-яё]*\s+шапк/,
+    scarf: /снуд/,
+    thinGloves: /перчат/,
+    thickGloves: /толст[а-яё]*\s+перчат/,
+    spikes: /шип/,
+  };
+  for (const clause of text.split(/[;,.]/).map(part => part.trim()).filter(Boolean)) {
+    if (/если до места|по ощущениям/.test(clause)) continue;
+    const interval = clause.match(range);
+    if (interval && (temperature < normalizeNumber(interval[1]) || temperature > normalizeNumber(interval[2]))) continue;
+    const below = clause.match(/температур[а-яё]*\s+ниже\s+([+−–-]?\d+)\s*°/);
+    if (below && temperature >= normalizeNumber(below[1])) continue;
+    if (/при сильном холоде/.test(clause) && temperature > -5) continue;
+    if (/на солнце/.test(clause) && !['clearsky_day', 'fair_day'].includes(conditions.symbolCode)) continue;
+    if (/при сухой погоде/.test(clause) && (conditions.wet || conditions.snow)) continue;
+    for (const [kind, pattern] of Object.entries(patterns)) {
+      if (!pattern.test(clause)) continue;
+      if (kind === 'thermalBottom' && patterns.thermalTop.test(clause)) continue;
+      if (kind === 'shoes' && /непромокаем[а-яё]*\s+кроссов/.test(clause)) continue;
+      if (kind === 'thinGloves' && patterns.thickGloves.test(clause)) continue;
+      selected.add(kind);
+    }
+  }
+  // The table's footwear rules override the dry-weather footwear.
+  if (conditions.ice || conditions.snow || conditions.wet) {
+    selected.delete('shoes');
+    selected.delete('shortSocks');
+    selected.add(temperature <= 0 ? 'boots' : 'waterproofShoes');
+    selected.add('longSocks');
+    if (conditions.ice) selected.add('spikes');
+  }
+  const items = catalog.filter(item => selected.has(item.kind));
+  if (state.avatarItems.map(item => item.kind).join() !== items.map(item => item.kind).join()) {
+    renderAvatarWardrobe(items);
+  }
 }
 
 function getRule(category, conditionPart) {
@@ -507,6 +553,10 @@ function renderRecommendation() {
   const outfit = state.outfits.get(effectiveTemp);
   const modeCode = state.mode === 'walk' ? outfit.комплект_пешком_код : outfit.комплект_авто_код;
   const outfitText = state.mode === 'walk' ? outfit.комплект_пешком_полный : outfit.комплект_авто_полный;
+  ui.avatarWeatherHint.hidden = true;
+  renderWeatherWardrobe(outfitText, effectiveTemp, {
+    wet: isWet, snow: isSnow, ice: hasIce, symbolCode: weather.symbolCode,
+  });
   ui.adjustedTemp.textContent = temperatureLabel(effectiveTemp);
   ui.outfitCode.textContent = `${modeCode} · ${state.mode === 'walk' ? 'Пешком' : 'На машине'}`;
   ui.outfitText.textContent = outfitText;
@@ -530,11 +580,14 @@ function renderRecommendation() {
   ui.outdoor.textContent = notes.join(' ');
 }
 
-async function loadWeather(latitude, longitude, placeLabel = '') {
-  ui.locate.disabled = true;
-  ui.locateLabel.textContent = 'Получаю прогноз…';
-  ui.refresh.disabled = true;
-  showStatus('Запрашиваю прогноз Open-Meteo для текущих координат…');
+async function loadWeather(latitude, longitude, placeLabel = '', background = false) {
+  const request = ++state.weatherRequest;
+  if (!background) {
+    ui.locate.disabled = true;
+    ui.locateLabel.textContent = 'Получаю прогноз…';
+    ui.refresh.disabled = true;
+    showStatus('Запрашиваю прогноз Open-Meteo для текущих координат…');
+  }
   try {
     const params = new URLSearchParams({
       latitude: Number(latitude).toFixed(4),
@@ -553,6 +606,9 @@ async function loadWeather(latitude, longitude, placeLabel = '') {
     if (!Number.isFinite(Number(current.temperature_2m)) || !Number.isFinite(Number(current.wind_speed_10m))) {
       throw new Error('В ответе Open-Meteo нет температуры или скорости ветра.');
     }
+    if (request !== state.weatherRequest) return;
+    state.weatherLocation = { latitude, longitude, placeLabel };
+    state.weatherFetchedAt = Date.now();
     const symbolCode = openMeteoSymbol(weatherCode);
     state.weather = {
       temperatureC: Number(current.temperature_2m),
@@ -572,13 +628,29 @@ async function loadWeather(latitude, longitude, placeLabel = '') {
     showStatus('');
     renderWeather();
   } catch (error) {
-    showStatus(error.message || 'Не удалось получить прогноз. Проверь, доступен ли Open-Meteo через VPN, и повтори попытку.', true);
+    if (request === state.weatherRequest) {
+      showStatus(background ? 'Не удалось обновить погоду. Пока показан последний прогноз.' :
+        error.message || 'Не удалось получить прогноз. Проверь, доступен ли Open-Meteo через VPN, и повтори попытку.', true);
+    }
   } finally {
-    ui.locate.disabled = false;
-    ui.locateLabel.textContent = 'Определить местоположение';
-    ui.refresh.disabled = false;
+    if (!background) {
+      ui.locate.disabled = false;
+      ui.locateLabel.textContent = 'Определить местоположение';
+      ui.refresh.disabled = false;
+    }
   }
 }
+
+const weatherRefreshInterval = 15 * 60 * 1000;
+function refreshWeatherIfDue() {
+  if (document.hidden || ui.locate.disabled || state.backgroundRefreshPending || !state.weatherLocation ||
+      Date.now() - state.weatherFetchedAt < weatherRefreshInterval) return;
+  const { latitude, longitude, placeLabel } = state.weatherLocation;
+  state.backgroundRefreshPending = true;
+  loadWeather(latitude, longitude, placeLabel, true).finally(() => { state.backgroundRefreshPending = false; });
+}
+setInterval(refreshWeatherIfDue, weatherRefreshInterval);
+document.addEventListener('visibilitychange', refreshWeatherIfDue);
 
 function requestLocation() {
   if (!('geolocation' in navigator)) {
@@ -725,7 +797,7 @@ async function startApp() {
   try {
     await loadClothingTable();
     const preview = new URLSearchParams(location.search).get('preview') === '1';
-    renderAllAvatarWardrobe();
+    renderAvatarWardrobe([]);
     if (preview) {
       document.documentElement.classList.add('phone-preview');
       activateDemoPreview();
@@ -752,7 +824,7 @@ async function startApp() {
       updateReloaded = true;
       location.reload();
     });
-    navigator.serviceWorker.register('./service-worker.js?v=93', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('./service-worker.js?v=94', { updateViaCache: 'none' })
       .then((registration) => registration.update().catch(() => {}))
       .catch(() => {});
   }
