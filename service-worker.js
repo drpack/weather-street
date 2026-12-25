@@ -1,12 +1,14 @@
-const CACHE_NAME = 'weather-street-v107-stable-avatar-city';
+const CACHE_NAME = 'weather-street-v108-weather-landscape';
 const APP_FILES = [
   './',
   './index.html',
-  './styles.css?v=107',
-  './avatar3d.js?v=107',
+  './styles.css?v=108',
+  './avatar3d.js?v=108',
+  './weather-tools.js?v=108',
+  './landscape.js?v=108',
   './vendor/three/three.min.js',
   './vendor/three/GLTFLoader.js',
-  './app.js?v=107',
+  './app.js?v=108',
   './manifest.webmanifest',
   './assets/icon.svg',
   './assets/icon-192.png',

@@ -7,6 +7,8 @@ const files = [
   'index.html',
   'styles.css',
   'avatar3d.js',
+  'weather-tools.js',
+  'landscape.js',
   'app.js',
   'manifest.webmanifest',
   'service-worker.js',

@@ -79,12 +79,17 @@
     const aliases = { shirt: 'longShirt', pants: 'sportsPants', jacket: 'midJacket' };
     const wearableKinds = ['thermalBottom', 'thermalTop', 'waterproofShoes', 'shortShirt', 'longShirt', 'sweatshirt', 'lightJacket', 'midJacket', 'winterJacket', 'thinJeans', 'thickJeans', 'sportsPants', 'shortSocks', 'longSocks', 'thinGloves', 'thickGloves', 'thinHat', 'thickHat', 'underwear', 'shorts', 'shoes', 'boots', 'tee', 'jeans', 'hoodie', 'cap', 'scarf', 'spikes'];
 
+    let lastWidth = 0, lastHeight = 0;
     function resize() {
       const width = Math.max(1, stage.clientWidth);
       const height = Math.max(1, stage.clientHeight);
+      if (width === lastWidth && height === lastHeight) return;
+      lastWidth = width;
+      lastHeight = height;
       viewportAspect = width / height;
       renderer.setSize(width, height, false);
       fitCamera();
+      if (state.baseLoaded) renderer.render(scene, camera);
     }
 
     function fitCamera() {
@@ -647,6 +652,7 @@
       }
       canvas.hidden = false;
       fallback.hidden = true;
+      fitCamera();
       resize();
       applyItems(state.active || []);
       loadWardrobe();
@@ -719,8 +725,11 @@
     }
 
     const clock = new THREE.Clock();
+    let frameId = 0, stageVisible = true;
     function frame() {
-      requestAnimationFrame(frame);
+      frameId = 0;
+      if (!stageVisible || document.hidden) return;
+      frameId = requestAnimationFrame(frame);
       clock.getDelta();
       if (state.root) {
         const time = performance.now() * 0.001;
@@ -732,6 +741,14 @@
     }
     resize();
     frame();
+    function resumeRendering() {
+      if (!frameId && stageVisible && !document.hidden) frameId = requestAnimationFrame(frame);
+    }
+    if ('IntersectionObserver' in window) new IntersectionObserver(entries => {
+      stageVisible = entries[0].isIntersecting;
+      if (stageVisible) resumeRendering();
+    }).observe(stage);
+    document.addEventListener('visibilitychange', resumeRendering);
     if ('ResizeObserver' in window) new ResizeObserver(resize).observe(stage);
     else window.addEventListener('resize', resize);
 

@@ -7,7 +7,7 @@
     <meta name="description" content="Погода рядом с вами и совет, что надеть из вашего гардероба." />
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" href="./assets/icon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="./styles.css?v=107" />
+    <link rel="stylesheet" href="./styles.css?v=108" />
     <title>Что надеть?</title>
   </head>
   <body>
@@ -25,7 +25,6 @@
             <button class="mode-button" data-mode="car" type="button" aria-pressed="false">На машине</button>
           </div>
           <span id="outfitToggle" class="outfit-toggle" hidden>Комплект <span id="outfitCode"></span></span>
-          <span id="conditionsToggle" class="conditions-toggle" hidden><span id="conditionsCompact">Условия</span></span>
           <span id="clothingTemperature" class="toolbar-temperature" title="Температура для одежды" hidden><span class="temp-icon" aria-hidden="true">👕</span><span class="temp-label">Для одежды </span><b id="adjustedTemp">—°</b></span>
           <span id="airTemperature" class="toolbar-temperature" title="Температура воздуха" hidden><span class="temp-icon" aria-hidden="true">🌡</span><span class="temp-label">Воздух </span><b id="airTemp">—°</b></span>
         </div>
@@ -36,7 +35,6 @@
             <span id="snowCondition" class="condition-badge"></span>
             <span id="iceCondition" class="condition-badge"></span>
           </div>
-          <details class="condition-explanation"><summary>Как оценён гололёд</summary><p id="iceReason" class="condition-reason"></p></details>
         </div>
         <div class="compact-recommendation" aria-label="Подбор одежды">
           <div id="recommendationEmpty" class="recommendation-empty"><p>Определи местоположение, чтобы подобрать одежду.</p></div>
@@ -82,8 +80,38 @@
           <div class="weather-stats">
             <div class="weather-stat"><span>Ветер</span><strong id="windValue">—</strong></div>
             <div class="weather-stat"><span>Порывы</span><strong id="gustValue">—</strong></div>
-            <div class="weather-stat"><span>Осадки сейчас</span><strong id="precipValue">—</strong></div>
+            <div class="weather-stat"><span id="precipLabel">Осадки</span><strong id="precipValue">—</strong></div>
           </div>
+          <div class="weather-stats extra-stats">
+            <div class="weather-stat"><span>Облачность</span><strong id="cloudValue">—</strong></div>
+            <div class="weather-stat"><span>Влажность</span><strong id="humidityValue">—</strong></div>
+            <div class="weather-stat"><span>УФ-индекс</span><strong id="uvValue">—</strong></div>
+            <div class="weather-stat"><span>Направление ветра</span><strong id="directionValue">—</strong></div>
+            <div class="weather-stat"><span>Качество воздуха · EU AQI</span><strong id="airQualityValue">—</strong></div>
+          </div>
+          <p id="airBreakdown" class="air-breakdown"></p>
+          <section class="pool-card" aria-labelledby="poolTitle">
+            <h3 id="poolTitle">Плавание в открытом бассейне</h3>
+            <p id="poolResult" class="pool-result">Нет данных</p>
+            <p id="poolDetail" class="pool-detail"></p>
+            <p id="poolNext" class="pool-detail"></p>
+            <p class="pool-detail">По температуре воздуха, ветру и порывам. Температура воды не учтена. При грозе плавать опасно.</p>
+            <details class="pool-thresholds"><summary>Пороги комфорта</summary>
+              <table><thead><tr><th>Воздух, °C</th><th>Ветер, км/ч</th><th>Порывы, км/ч</th></tr></thead>
+                <tbody><tr><td>−33…−15</td><td>≤ 5</td><td>≤ 10</td></tr>
+                  <tr><td>−14…−5</td><td>≤ 10</td><td>≤ 15</td></tr>
+                  <tr><td>−4…+5</td><td>≤ 15</td><td>≤ 25</td></tr>
+                  <tr><td>+6…+43</td><td>≤ 20</td><td>≤ 30</td></tr></tbody>
+              </table>
+            </details>
+          </section>
+          <section id="timeline" class="timeline" aria-labelledby="timelineTitle" hidden>
+            <div class="timeline-head"><h3 id="timelineTitle">Погода по часам</h3><button id="timelineNow" class="quiet-button" type="button">Сейчас</button></div>
+            <p id="timelineTime" class="timeline-time"></p>
+            <input id="timelineRange" type="range" min="-72" max="72" step="1" value="0" aria-label="Часы относительно текущего времени" />
+            <div class="timeline-ticks"><span>−72 ч</span><span>Сейчас</span><span>+72 ч</span></div>
+            <p id="timelineCaption" class="timeline-caption"></p>
+          </section>
           <p id="updatedAt" class="updated-at"></p>
         </div>
         <div class="weather-links">
@@ -106,13 +134,14 @@
         <p>Погода: <a href="https://open-meteo.com/en/docs" target="_blank" rel="noreferrer">Open-Meteo</a> · глобальный подбор моделей, включая MET Norway в Скандинавии.</p>
         <p>Для погоды приложение отправляет координаты в Open-Meteo. Источник данных: национальные метеослужбы, включая MET Norway.</p>
         <p>Для названия города по геопозиции координаты передаются в <a href="https://www.bigdatacloud.com/docs/article/fair-use-policy-for-free-client-side-reverse-geocoding-api" target="_blank" rel="noreferrer">BigDataCloud</a>.</p>
-        <p class="footer-note">Прогноз погоды — ориентир. При долгом дожде в этом гардеробе нет непромокаемой куртки.</p>
       </footer>
     </main>
     <script src="./vendor/three/three.min.js" defer></script>
     <script src="./vendor/three/GLTFLoader.js" defer></script>
-  <script src="./avatar3d.js?v=107" defer></script>
-  <script src="./app.js?v=107" defer></script>
+  <script src="./weather-tools.js?v=108" defer></script>
+  <script src="./landscape.js?v=108" defer></script>
+  <script src="./avatar3d.js?v=108" defer></script>
+  <script src="./app.js?v=108" defer></script>
   </body>
 </html>
 

@@ -21,15 +21,18 @@ const ui = {
   wind: byId('windValue'),
   gust: byId('gustValue'),
   precip: byId('precipValue'),
+  precipLabel: byId('precipLabel'),
   updated: byId('updatedAt'),
   modes: [...document.querySelectorAll('.mode-button')],
   outdoorConditions: byId('outdoorConditions'),
-  conditionsToggle: byId('conditionsToggle'),
-  conditionsCompact: byId('conditionsCompact'),
   rainCondition: byId('rainCondition'),
   snowCondition: byId('snowCondition'),
   iceCondition: byId('iceCondition'),
-  iceReason: byId('iceReason'),
+  cloud: byId('cloudValue'), humidity: byId('humidityValue'), uv: byId('uvValue'),
+  direction: byId('directionValue'), airQuality: byId('airQualityValue'), airBreakdown: byId('airBreakdown'),
+  poolResult: byId('poolResult'), poolDetail: byId('poolDetail'), poolNext: byId('poolNext'),
+  timeline: byId('timeline'), timelineRange: byId('timelineRange'), timelineTime: byId('timelineTime'),
+  timelineCaption: byId('timelineCaption'), timelineNow: byId('timelineNow'),
   recommendationEmpty: byId('recommendationEmpty'),
   recommendationContent: byId('recommendationContent'),
   outfitToggle: byId('outfitToggle'),
@@ -53,6 +56,10 @@ const ui = {
 const state = {
   mode: localStorage.getItem('weather-street-mode') || 'walk',
   weather: null,
+  liveWeather: null,
+  timeline: null,
+  air: null,
+  landscape: null,
   weatherLocation: null,
   weatherFetchedAt: 0,
   weatherRequest: 0,
@@ -598,36 +605,135 @@ function renderWeather() {
   ui.feelsLike.textContent = weather.apparentC == null ? '' : `Ощущается как ${temperatureLabel(weather.apparentC)}`;
   ui.wind.textContent = `${Math.round(weather.windKmh)} км/ч`;
   ui.gust.textContent = weather.gustKmh == null ? 'нет данных' : `${Math.round(weather.gustKmh)} км/ч`;
-  ui.precip.textContent = `${Number(weather.precipitationMm || 0).toLocaleString('ru-RU', { maximumFractionDigits: 1 })} мм`;
+  ui.precip.textContent = weather.precipitationMm == null ? '—' : `${Number(weather.precipitationMm).toLocaleString('ru-RU', { maximumFractionDigits: 1 })} мм`;
   const validAt = weather.validAt || weather.updatedAt;
-  const updated = validAt ? `Погодные условия на ${formatTime(validAt)}` : '';
+  const updated = Number.isFinite(validAt) ? `Погодные условия на ${WeatherTools.localDisplay(validAt, weather.timezone)}` : validAt ? `Погодные условия на ${formatTime(validAt)}` : '';
   ui.updated.textContent = `${weather.demo ? 'Демо-данные, не текущая погода' : updated}`;
   renderOutdoorConditions(weather.conditions, weather.demo, weather.stale);
+  renderWeatherExtras(weather);
+  state.landscape?.setWeather(weather);
   renderRecommendation();
 }
 
-function renderOutdoorConditions(conditions, demo = false, stale = false) {
-  ui.conditionsToggle.hidden = !conditions;
+function renderOutdoorConditions(conditions) {
   ui.outdoorConditions.hidden = !conditions;
   if (!conditions) return;
   ui.rainCondition.textContent = conditions.raining ? 'Дождь идёт' : conditions.wet ? 'Недавно был дождь' : 'Дождя нет';
   ui.snowCondition.textContent = conditions.snowing ? 'Снег идёт' : conditions.snowOnGround ? 'Снег на земле' : 'Снега нет';
-  const labels = { high: 'Высокий риск гололёда', possible: 'Возможен гололёд', low: 'Признаков гололёда нет', unknown: 'Риск гололёда неизвестен' };
+  const labels = { high: 'Есть признаки гололёда', possible: 'Возможны признаки гололёда', low: 'Признаков гололёда нет', unknown: 'Гололёд: нет данных' };
   ui.iceCondition.textContent = labels[conditions.iceRisk];
-  const weatherLabels = [];
-  if (conditions.wet) weatherLabels.push('Дождь');
-  if (conditions.snow) weatherLabels.push('Снег');
-  if (conditions.iceRisk === 'high' || conditions.iceRisk === 'possible') weatherLabels.push('⚠');
-  ui.conditionsCompact.textContent = weatherLabels.length > 1
-    ? [conditions.wet ? '🌧' : '', conditions.snow ? '❄' : '', weatherLabels.includes('⚠') ? '⚠' : ''].filter(Boolean).join(' ')
-    : weatherLabels[0] || 'Сухо';
-  const conditionDescription = `${ui.rainCondition.textContent}. ${ui.snowCondition.textContent}. ${labels[conditions.iceRisk]}.`;
-  ui.conditionsToggle.setAttribute('aria-label', `Условия на улице. ${conditionDescription}`);
-  ui.conditionsToggle.title = conditionDescription;
   ui.iceCondition.dataset.risk = conditions.iceRisk;
   ui.rainCondition.dataset.active = String(conditions.wet);
   ui.snowCondition.dataset.active = String(conditions.snow);
-  ui.iceReason.textContent = `${demo ? 'Демонстрация. ' : ''}${stale ? 'Данные не удалось обновить. ' : ''}${conditions.reason} Это оценка, состояние дороги может отличаться.`;
+}
+
+const weatherVariables = [
+  'temperature_2m', 'apparent_temperature', 'precipitation', 'rain', 'showers', 'snowfall',
+  'snow_depth', 'soil_temperature_0cm', 'weather_code', 'wind_speed_10m', 'wind_gusts_10m',
+  'wind_direction_10m', 'relative_humidity_2m', 'cloud_cover', 'uv_index', 'is_day',
+].join(',');
+
+function makeWeather(record, timeline, placeLabel, demo = false) {
+  const number = optionalWeatherNumber;
+  const stamp = WeatherTools.localStamp(record.time, timeline.timezone);
+  const snowDepth = WeatherTools.estimatedSnowDepth(record, timeline.hourly);
+  const current = { ...record, snow_depth: snowDepth, time: stamp };
+  return {
+    temperatureC: number(record.temperature_2m), apparentC: number(record.apparent_temperature),
+    windKmh: number(record.wind_speed_10m), gustKmh: number(record.wind_gusts_10m),
+    precipitationMm: number(record.precipitation), windDirection: number(record.wind_direction_10m),
+    cloudCover: number(record.cloud_cover), humidity: number(record.relative_humidity_2m),
+    uv: number(record.uv_index), isDay: number(record.is_day), snowDepth,
+    snowing: (number(record.snowfall) || 0) > 0 || [71, 73, 75, 77, 85, 86].includes(record.weather_code),
+    rain: (number(record.rain) || 0) + (number(record.showers) || 0),
+    code: number(record.weather_code), symbolCode: openMeteoSymbol(record.weather_code),
+    conditions: detectOutdoorConditions(current, timeline.localHourly),
+    validAt: record.time, timezone: timeline.timezone, localHour: Number(stamp.slice(11, 13)),
+    precipitationMinutes: number(record.interval) ? Number(record.interval) / 60 : 60,
+    placeLabel, demo, raw: record,
+  };
+}
+
+function directionLabel(degrees) {
+  if (degrees == null) return '—';
+  const names = ['С', 'СВ', 'В', 'ЮВ', 'Ю', 'ЮЗ', 'З', 'СЗ'];
+  return names[Math.round(degrees / 45) % 8] + ' · ' + Math.round(degrees) + '°';
+}
+
+function renderWeatherExtras(weather) {
+  const percent = n => n == null ? '—' : Math.round(n) + '%';
+  ui.cloud.textContent = percent(weather.cloudCover);
+  ui.humidity.textContent = percent(weather.humidity);
+  const uvBand = weather.uv == null ? '' : weather.uv < 3 ? 'низкий' : weather.uv < 6 ? 'умеренный' :
+    weather.uv < 8 ? 'высокий' : weather.uv < 11 ? 'очень высокий' : 'экстремальный';
+  ui.uv.textContent = weather.uv == null ? '—' : weather.uv.toLocaleString('ru-RU', { maximumFractionDigits: 1 }) + ' · ' + uvBand;
+  ui.precipLabel.textContent = 'Осадки за ' + Math.round(weather.precipitationMinutes) + ' мин';
+  ui.direction.textContent = directionLabel(weather.windDirection);
+  const air = state.timeline?.offset ? state.air?.byTime.get(weather.validAt) : state.air?.current;
+  const aqi = optionalWeatherNumber(air?.european_aqi);
+  const bands = ['Хорошее', 'Приемлемое', 'Умеренное', 'Плохое', 'Очень плохое', 'Чрезвычайно плохое'];
+  const index = aqi == null ? -1 : aqi <= 20 ? 0 : aqi <= 40 ? 1 : aqi <= 60 ? 2 : aqi <= 80 ? 3 : aqi <= 100 ? 4 : 5;
+  ui.airQuality.textContent = index < 0 ? 'Нет данных' : Math.round(aqi) + ' · ' + bands[index];
+  const pollutants = [
+    ['pm2_5', 'PM₂.₅'], ['pm10', 'PM₁₀'], ['nitrogen_dioxide', 'NO₂'],
+    ['ozone', 'O₃'], ['sulphur_dioxide', 'SO₂'],
+  ];
+  const ranked = pollutants.map(([key, name]) => ({
+    name, index: optionalWeatherNumber(air?.['european_aqi_' + key]), value: optionalWeatherNumber(air?.[key]),
+  })).filter(p => p.index !== null).sort((a, b) => b.index - a.index);
+  ui.airBreakdown.textContent = ranked.length
+    ? 'Наибольший вклад в индекс: ' + ranked.filter(p => p.index === ranked[0].index).map(p => p.name).join(', ') +
+      '. ' + ranked.map(p => p.name + ' ' + (p.value == null ? '—' : p.value.toLocaleString('ru-RU', { maximumFractionDigits: 1 }) + ' мкг/м³') + ' (индекс ' + Math.round(p.index) + ')').join(' · ')
+    : 'Данные о загрязнителях сейчас недоступны.';
+}
+
+function renderPool() {
+  if (!state.liveWeather || !state.timeline) return;
+  const timeline = state.timeline;
+  const result = WeatherTools.nearestPoolHour(state.liveWeather.raw, timeline.hourly, timeline.nowIndex);
+  const status = result.now.status;
+  ui.poolResult.dataset.status = status;
+  const storm = [95, 96, 99].includes(state.liveWeather.code);
+  ui.poolResult.textContent = storm ? 'Гроза · не плавать' : status === 'comfortable' ? 'Сейчас комфортно' :
+    status === 'uncomfortable' ? 'Сейчас некомфортно' : 'Недостаточно данных';
+  const raw = state.liveWeather.raw;
+  const values = [raw.temperature_2m, raw.wind_speed_10m, raw.wind_gusts_10m];
+  ui.poolDetail.textContent = values.every(v => optionalWeatherNumber(v) !== null)
+    ? 'Воздух ' + temperatureLabel(raw.temperature_2m) + ' · ветер ' + Math.round(raw.wind_speed_10m) +
+      ' км/ч · порывы ' + Math.round(raw.wind_gusts_10m) + ' км/ч' +
+      (result.now.reasons?.length ? ' · ' + result.now.reasons.join(', ') : '')
+    : 'Нет полного набора температуры, ветра и порывов.';
+  ui.poolNext.textContent = result.found
+    ? result.index === null ? 'Ближайшее подходящее время — сейчас.' :
+      'Ближайший подходящий час — ' + WeatherTools.localDisplay(timeline.hourly.time[result.index], timeline.timezone) + '.'
+    : 'В ближайшие 72 часа подходящий час по доступным данным не найден.';
+  if (storm) {
+    ui.poolResult.dataset.status = 'uncomfortable';
+    ui.poolDetail.textContent += ' Гроза — не выходи в бассейн.';
+  }
+}
+
+function selectWeatherHour(offset) {
+  const timeline = state.timeline;
+  if (!timeline) return;
+  const min = Math.max(-72, -timeline.nowIndex);
+  const max = Math.min(72, timeline.hourly.time.length - 1 - timeline.nowIndex);
+  timeline.offset = Math.max(min, Math.min(max, Math.round(offset)));
+  const i = timeline.nowIndex + timeline.offset;
+  if (timeline.offset === 0) state.weather = state.liveWeather;
+  else {
+    const record = WeatherTools.hourlyRecord(timeline.hourly, i, timeline.timezone);
+    if (!record || record.temperature_2m == null || record.wind_speed_10m == null) return;
+    record.time = timeline.hourly.time[i];
+    state.weather = makeWeather(record, timeline, state.liveWeather.placeLabel, state.liveWeather.demo);
+  }
+  ui.timelineRange.value = String(timeline.offset);
+  ui.timelineTime.textContent = timeline.offset === 0 ? 'Сейчас · ' + WeatherTools.localDisplay(state.liveWeather.validAt, timeline.timezone)
+    : WeatherTools.localDisplay(state.weather.validAt, timeline.timezone) + ' · ' + (timeline.offset > 0 ? '+' : '') + timeline.offset + ' ч';
+  const selectedPool = WeatherTools.poolComfort(state.weather.temperatureC, state.weather.windKmh, state.weather.gustKmh).status;
+  ui.timelineCaption.textContent = (timeline.offset < 0 ? 'Прошлая модельная оценка' : timeline.offset > 0 ? 'Прогноз' : 'Текущие условия') +
+    ' · время выбранной локации · бассейн: ' + (selectedPool === 'comfortable' ? 'комфортно' : selectedPool === 'uncomfortable' ? 'некомфортно' : 'нет данных');
+  renderWeather();
 }
 
 function footwearNote(effectiveTemp, isWet, isSnow, hasIce) {
@@ -706,6 +812,33 @@ function renderRecommendation() {
   ui.outdoor.textContent = notes.join(' ');
 }
 
+async function loadAirQuality(latitude, longitude, request) {
+  const fields = ['european_aqi', 'european_aqi_pm2_5', 'european_aqi_pm10',
+    'european_aqi_nitrogen_dioxide', 'european_aqi_ozone', 'european_aqi_sulphur_dioxide',
+    'pm2_5', 'pm10', 'nitrogen_dioxide', 'ozone', 'sulphur_dioxide'].join(',');
+  const params = new URLSearchParams({
+    latitude: Number(latitude).toFixed(4), longitude: Number(longitude).toFixed(4),
+    current: fields, hourly: fields, past_hours: '72', forecast_hours: '73', timeformat: 'unixtime', timezone: 'auto',
+  });
+  try {
+    const response = await fetch('https://air-quality-api.open-meteo.com/v1/air-quality?' + params);
+    if (!response.ok) throw new Error('Air quality unavailable');
+    const data = await response.json();
+    if (request !== state.weatherRequest) return;
+    const byTime = new Map();
+    for (const [i, time] of (data.hourly?.time || []).entries()) {
+      const record = {};
+      for (const [key, values] of Object.entries(data.hourly)) if (key !== 'time' && Array.isArray(values)) record[key] = values[i];
+      byTime.set(time, record);
+    }
+    state.air = { current: data.current || null, byTime };
+  } catch {
+    if (request !== state.weatherRequest) return;
+    state.air = null;
+  }
+  if (state.weather) renderWeatherExtras(state.weather);
+}
+
 async function resolveCurrentCity(latitude, longitude) {
   // Only use the free client endpoint for a fresh device geolocation fix.
   const controller = new AbortController();
@@ -737,10 +870,11 @@ async function loadWeather(latitude, longitude, placeLabel = '', background = fa
     const params = new URLSearchParams({
       latitude: Number(latitude).toFixed(4),
       longitude: Number(longitude).toFixed(4),
-      current: 'temperature_2m,apparent_temperature,precipitation,rain,showers,snowfall,snow_depth,soil_temperature_0cm,weather_code,wind_speed_10m,wind_gusts_10m',
-      hourly: 'temperature_2m,rain,showers,snowfall',
-      past_hours: '6',
-      forecast_hours: '1',
+      current: weatherVariables,
+      hourly: weatherVariables,
+      past_hours: '78',
+      forecast_hours: '73',
+      timeformat: 'unixtime',
       wind_speed_unit: 'kmh',
       precipitation_unit: 'mm',
       timezone: 'auto',
@@ -749,31 +883,28 @@ async function loadWeather(latitude, longitude, placeLabel = '', background = fa
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.reason || `Open-Meteo ответил с кодом ${response.status}.`);
     const current = data.current || {};
-    const weatherCode = optionalWeatherNumber(current.weather_code);
-    const precipitationMm = Number(current.precipitation || 0);
     if (optionalWeatherNumber(current.temperature_2m) === null || optionalWeatherNumber(current.wind_speed_10m) === null) {
       throw new Error('В ответе Open-Meteo нет температуры или скорости ветра.');
     }
     if (request !== state.weatherRequest) return;
     state.weatherLocation = { latitude, longitude, placeLabel };
     state.weatherFetchedAt = Date.now();
-    const symbolCode = openMeteoSymbol(weatherCode);
-    state.weather = {
-      temperatureC: Number(current.temperature_2m),
-      apparentC: optionalWeatherNumber(current.apparent_temperature),
-      windKmh: Number(current.wind_speed_10m),
-      gustKmh: optionalWeatherNumber(current.wind_gusts_10m),
-      precipitationMm,
-      symbolCode,
-      conditions: detectOutdoorConditions(current, data.hourly),
-      updatedAt: current.time || new Date().toISOString(),
-      validAt: current.time || null,
-      source: 'Open-Meteo',
-      placeLabel,
-      demo: false,
-    };
+    const oldOffset = background ? state.timeline?.offset || 0 : 0;
+    const timezone = data.timezone || 'UTC';
+    const hourly = data.hourly;
+    const nowIndex = WeatherTools.currentIndex(hourly?.time, current.time);
+    if (nowIndex < 0) throw new Error('В ответе нет почасового прогноза.');
+    const localHourly = { ...hourly, time: hourly.time.map(t => WeatherTools.localStamp(t, timezone)) };
+    state.timeline = { hourly, localHourly, timezone, nowIndex, offset: 0 };
+    state.liveWeather = makeWeather(current, state.timeline, placeLabel);
+    state.air = null;
     showStatus('');
-    renderWeather();
+    ui.timeline.hidden = false;
+    ui.timelineRange.min = String(Math.max(-72, -nowIndex));
+    ui.timelineRange.max = String(Math.min(72, hourly.time.length - 1 - nowIndex));
+    selectWeatherHour(oldOffset);
+    renderPool();
+    loadAirQuality(latitude, longitude, request);
     if (cityLookup) cityLookup.then((label) => {
       if (request !== state.weatherRequest || !state.weatherLocation || !state.weather) return;
       if (!label) {
@@ -781,6 +912,7 @@ async function loadWeather(latitude, longitude, placeLabel = '', background = fa
         return;
       }
       state.weatherLocation.placeLabel = label;
+      state.liveWeather.placeLabel = label;
       state.weather.placeLabel = label;
       ui.weatherTitle.textContent = label;
     });
@@ -890,25 +1022,59 @@ async function searchCity(event) {
 }
 
 function activateDemoPreview() {
-  state.weather = {
-    temperatureC: 8,
-    apparentC: 6,
-    windKmh: 17,
-    gustKmh: 24,
-    precipitationMm: 0.2,
-    symbolCode: 'lightrain',
-    updatedAt: new Date().toISOString(),
-    validAt: new Date().toISOString(),
-    conditions: detectOutdoorConditions({ temperature_2m: 8, weather_code: 61, rain: 0.2,
-      soil_temperature_0cm: 7, time: new Date().toISOString() }, { time: [] }),
-    demo: true,
-  };
-  renderWeather();
+  const now = Math.floor(Date.now() / 1000);
+  const hour = Math.floor(now / 3600) * 3600;
+  const hourly = { time: [] };
+  const keys = weatherVariables.split(',');
+  keys.forEach(key => { hourly[key] = []; });
+  const airByTime = new Map();
+  function sample(time) {
+    const h = new Date(time * 1000).getUTCHours();
+    const wave = Math.sin((h - 8) / 24 * Math.PI * 2);
+    const snow = Math.sin(time / 3600 / 7) > .8;
+    const rain = !snow && Math.sin(time / 3600 / 5) > .35 ? .4 : 0;
+    const temp = 7 + wave * 5 - (snow ? 6 : 0);
+    return { time, temperature_2m: temp, apparent_temperature: temp - 2, precipitation: rain + (snow ? .3 : 0),
+      rain, showers: 0, snowfall: snow ? .3 : 0, snow_depth: snow ? .025 : 0, soil_temperature_0cm: temp - 1,
+      weather_code: snow ? 71 : rain ? 61 : 2, wind_speed_10m: 10 + (1 + wave) * 4,
+      wind_gusts_10m: 18 + (1 + wave) * 5, wind_direction_10m: 230, relative_humidity_2m: 69,
+      cloud_cover: rain || snow ? 90 : 35, uv_index: Math.max(0, wave * 3), is_day: h >= 6 && h < 19 ? 1 : 0 };
+  }
+  for (let n = -78; n <= 72; n++) {
+    const t = hour + n * 3600, row = sample(t);
+    hourly.time.push(t);
+    keys.forEach(key => hourly[key].push(row[key] ?? null));
+    airByTime.set(t, { european_aqi: 32, european_aqi_pm2_5: 32, european_aqi_pm10: 20,
+      european_aqi_nitrogen_dioxide: 12, european_aqi_ozone: 18, european_aqi_sulphur_dioxide: 5,
+      pm2_5: 11, pm10: 20, nitrogen_dioxide: 9, ozone: 34, sulphur_dioxide: 4 });
+  }
+  const timezone = 'UTC';
+  state.timeline = { hourly, timezone, nowIndex: 78, offset: 0,
+    localHourly: { ...hourly, time: hourly.time.map(t => WeatherTools.localStamp(t, timezone)) } };
+  state.liveWeather = makeWeather(sample(now), state.timeline, 'Предпросмотр', true);
+  state.air = { current: airByTime.get(hour), byTime: airByTime };
+  ui.timeline.hidden = false;
+  ui.timelineRange.min = '-72'; ui.timelineRange.max = '72';
+  selectWeatherHour(0);
+  renderPool();
 }
 
 ui.locate.addEventListener('click', () => {
   localStorage.removeItem('weather-street-manual-place');
   requestLocation();
+});
+let timelineFrame = 0;
+ui.timelineRange.addEventListener('input', () => {
+  if (timelineFrame) cancelAnimationFrame(timelineFrame);
+  timelineFrame = requestAnimationFrame(() => {
+    timelineFrame = 0;
+    selectWeatherHour(Number(ui.timelineRange.value));
+  });
+});
+ui.timelineNow.addEventListener('click', () => {
+  if (timelineFrame) cancelAnimationFrame(timelineFrame);
+  timelineFrame = 0;
+  selectWeatherHour(0);
 });
 ui.refresh.addEventListener('click', () => {
   try {
@@ -943,6 +1109,12 @@ ui.install.addEventListener('click', async () => {
 });
 
 async function startApp() {
+  try {
+    state.landscape = window.WeatherStreetLandscape?.create(ui.avatarStage) || null;
+    state.landscape?.setWeather({ isDay: 1, cloudCover: 35, localHour: 12 });
+  } catch (error) {
+    console.warn('Landscape unavailable', error);
+  }
   try {
     state.avatarRenderer = window.WeatherStreetAvatar?.create(ui.avatarCanvas, ui.avatarFallback) || null;
   } catch (error) {
@@ -979,7 +1151,7 @@ async function startApp() {
       updateReloaded = true;
       location.reload();
     });
-    navigator.serviceWorker.register('./service-worker.js?v=107', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('./service-worker.js?v=108', { updateViaCache: 'none' })
       .then((registration) => registration.update().catch(() => {}))
       .catch(() => {});
   }
