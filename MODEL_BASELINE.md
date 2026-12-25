@@ -170,3 +170,10 @@ New Meshy candidates were generated for comparison but could not be downloaded
 from the asset CDN in this environment. The published fits use existing
 Meshy garment assets and local fitting work.
 
+
+## Approved wardrobe and character, v91
+
+The user approved all current models and requested no further model changes.
+The complete published state is preserved on branch "approved-models-v91" at
+"29bd6ad271f3bfcfa5717a2000184a0aa300f887". Future UI changes should preserve
+the avatar, wardrobe assets and their fitting behavior.

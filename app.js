@@ -152,10 +152,12 @@ function renderAvatarWardrobe(outfitText) {
     button.title = item.label;
     const icon = document.createElement('span');
     icon.className = 'avatar-slot-icon';
-    icon.textContent = avatarItemIcon(item);
+    icon.dataset.kind = item.kind;
+    icon.setAttribute('aria-hidden', 'true');
+    icon.innerHTML = avatarItemIcon(item);
     const name = document.createElement('span');
     name.className = 'avatar-slot-name';
-    name.textContent = avatarItemShortName(item);
+    name.textContent = item.label;
     const stateMark = document.createElement('span');
     stateMark.className = 'avatar-slot-state';
     stateMark.textContent = item.worn ? '✓' : '＋';
@@ -181,21 +183,48 @@ function renderAvatarWardrobe(outfitText) {
 }
 
 function avatarItemIcon(item) {
-  if (item.kind === 'thermalTop' || item.kind === 'thermalBottom') return '◒';
-  if (item.kind === 'tee' || item.kind === 'shortShirt') return '👕';
-  if (item.kind === 'shirt' || item.kind === 'longShirt') return '▤';
-  if (item.kind === 'sweatshirt' || item.kind === 'hoodie' || /Jacket$/.test(item.kind)) return '🧥';
-  if (item.kind === 'underwear') return '🩲';
-  if (['jeans', 'thinJeans', 'thickJeans', 'sportsPants', 'shorts'].includes(item.kind)) return '👖';
-  if (item.kind === 'shortSocks' || item.kind === 'longSocks') return '🧦';
-  if (item.kind === 'shoes' || item.kind === 'waterproofShoes') return '👟';
-  if (item.kind === 'boots') return '🥾';
-  if (item.kind === 'cap') return '🧢';
-  if (item.kind === 'thinHat' || item.kind === 'thickHat') return '◉';
-  if (item.kind === 'scarf') return '🧣';
-  if (item.kind === 'thinGloves' || item.kind === 'thickGloves') return '🧤';
-  if (item.kind === 'spikes') return '⛓';
-  return '◌';
+  const shape = d => `<path class="slot-icon-fill" d="${d}"/>`;
+  const line = d => `<path d="${d}"/>`;
+  const tee = 'M8 4 3 7 1.8 12 6 14l1-3v9h10v-9l1 3 4.2-2L21 7 16 4c-1 3-7 3-8 0Z';
+  const sleeve = 'M8 4 4 6 1.5 17 5 18l2-7v9h10v-9l2 7 3.5-1L20 6 16 4c-1 3-7 3-8 0Z';
+  const shirt = 'M8 4 4 6 1.5 17 5 18l2-7v9h10v-9l2 7 3.5-1L20 6 16 4 12 6Z';
+  const jacket = 'M8 4 4 6 1.5 18 5 19l2-8v10h10V11l2 8 3.5-1L20 6 16 4 12 5Z';
+  const pants = 'M7 3h10l1 18h-5l-1-12-1 12H6Z';
+  const socks = 'M10 3h7v10l-5 6c-2 2-5 2-7 0l-2-2 2-3 3 1 2-3Z';
+  const shoe = 'M3 11 7 9l4 4 5 2 4 1c2 1 2 3 1 4H3c-1 0-2-2-1-4Z';
+  const hat = 'M4 15c0-7 3-11 8-11s8 4 8 11l1 1v4H3v-4Z';
+  const glove = 'M8 21 4 15 2 11c-1-2 1-3 2-2l3 3V5c0-2 3-2 3 0v5-7c0-2 3-2 3 0v7-6c0-2 3-2 3 0v7-4c0-2 3-2 3 0v8l-4 6Z';
+  const icons = {
+    thermalTop: shape(sleeve) + line('M9 8l2 3m4-3-2 3M8 16h8M9 18h6'),
+    tee: shape(tee) + line('M9 4c1 2 5 2 6 0'),
+    shortShirt: shape(tee) + line('m8 4 4 4 4-4M12 8v12m2-9h2'),
+    longShirt: shape(shirt) + line('m8 4 4 4 4-4M12 8v12m2-9h2M2 15l4 1m12 0 4-1'),
+    sweatshirt: shape(sleeve) + line('M8 17h8M8 19h8M2 15l4 1m12 0 4-1'),
+    hoodie: shape(jacket) + line('M8 5c-3-4 1-5 4-5s7 1 4 5l-4 3Z M10 8v4m4-4v4m-5 4h6l1 3H8Z'),
+    lightJacket: shape(jacket) + line('M12 5v16M8 4l2 4 2-3 2 3 2-4M8 15l2-2m4 0 2 2'),
+    midJacket: shape(jacket) + line('M12 5v16M7 10h10M7 13h10M7 16h10M7 19h10M8 4l4 3 4-3'),
+    winterJacket: shape('M8 4 4 6 1 18 5 19l2-8v12h10V11l2 8 4-1-3-12-4-2 2-3-3-1H9L6 1Z') + line('M12 5v18M7 10h10M7 14h10M7 18h10'),
+    underwear: shape('M3 6h18l-1 6-5 7H9l-5-7Z') + line('M3 9h18M5 12l5 3 2 4m7-7-5 3-2 4'),
+    thermalBottom: shape(pants) + line('M7 6h10M8 10l1 8m7-8-1 8'),
+    sportsPants: shape(pants) + line('M7 6h10M8 7 7 19m9-12 1 12M10 6l2 3 2-3'),
+    jeans: shape(pants) + line('M7 6h10M9 6l-1 4m7-4 1 4M12 6v4'),
+    thinJeans: shape(pants) + line('M7 6h10M9 6l-1 4m7-4 1 4M12 6v4'),
+    thickJeans: shape(pants) + line('M7 6h10M9 6l-1 4m7-4 1 4M12 6v4M6 18h5m2 0h5'),
+    shorts: shape('M6 4h12l2 13h-7l-1-6-1 6H4Z') + line('M6 7h12M8 7l-1 4m9-4 1 4'),
+    longSocks: shape(socks) + line('M10 6h7M10 9h7'),
+    shortSocks: shape('M10 9h7v5l-5 5c-2 2-5 2-7 0l-2-2 2-3 3 1 2-3Z') + line('M10 11h7'),
+    shoes: shape(shoe) + line('M2 18h20M8 11l3-1m-1 3 3-1m-1 3 3-1'),
+    waterproofShoes: shape(shoe) + line('M2 18h20M8 11l3-1m-1 3 3-1') + shape('M17 2l4 2v3c0 3-2 5-4 6-2-1-4-3-4-6V4Z') + line('m15 7 2 2 3-4'),
+    boots: shape('M5 3h9l-1 9 6 3 3 2v3H2v-5l3-4Z') + line('M2 18h20M6 6h7m-6 3h6m-5 3 5-1'),
+    cap: shape('M3 14c0-6 4-10 10-10 5 0 8 4 8 10l-6 2-12-2Z') + line('M3 14 1 17c5 2 11 2 15-1M13 4c-3 3-4 6-4 10'),
+    thinHat: shape(hat) + line('M3 16h18'),
+    thickHat: shape(hat) + line('M3 15h18M6 16v3m3-3v3m3-3v3m3-3v3m3-3v3M8 7l-1 6m5-8v8m4-6 1 6'),
+    scarf: shape('M5 6c4-3 10-3 14 0l2 8c-5 5-13 5-18 0Z') + line('M5 8c4 4 10 4 14 0M4 13c5 3 11 3 16 0'),
+    thinGloves: shape(glove) + line('M8 18h8'),
+    thickGloves: shape(glove) + line('M7 17h10m-9 2h8M9 13l2 2m2-3 2 2'),
+    spikes: shape('M3 9c3-4 15-4 18 0v5c-3 4-15 4-18 0Z') + line('M4 13c5 3 11 3 16 0m-14 3 1 5 3-4m4 0 3 4 1-5'),
+  };
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[item.kind] || line('M5 12h14M12 5v14')}</svg>`;
 }
 
 function avatarItemShortName(item) {
@@ -723,7 +752,7 @@ async function startApp() {
       updateReloaded = true;
       location.reload();
     });
-    navigator.serviceWorker.register('./service-worker.js?v=91', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('./service-worker.js?v=92', { updateViaCache: 'none' })
       .then((registration) => registration.update().catch(() => {}))
       .catch(() => {});
   }

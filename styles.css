@@ -52,15 +52,21 @@ button { -webkit-tap-highlight-color: transparent; }
 .avatar-fallback { position: absolute; z-index: 1; top: 50%; left: 50%; width: auto; height: 91%; transform: translate(-50%, -50%); pointer-events: none; }
 .avatar-load-status { position: absolute; z-index: 3; bottom: 12px; left: 50%; transform: translateX(-50%); max-width: 55%; padding: 8px 12px; border-radius: 12px; background: #101d1c; color: #eff5e5; font-size: 12px; text-align: center; }
 .avatar-load-status button { display: block; margin: 5px auto 0; border: 0; border-radius: 7px; padding: 5px 9px; color: #101d1c; background: #c5ed76; cursor: pointer; }
-.avatar-slots { position: absolute; z-index: 2; top: 10px; bottom: 10px; display: flex; overflow-x: hidden; overflow-y: auto; width: 78px; flex-direction: column; gap: 5px; overscroll-behavior: contain; scrollbar-width: thin; pointer-events: auto; touch-action: pan-y; }
+.avatar-slots { position: absolute; z-index: 2; top: 10px; bottom: 10px; display: flex; overflow-x: hidden; overflow-y: auto; width: 98px; flex-direction: column; gap: 6px; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #52645a transparent; pointer-events: auto; touch-action: pan-y; }
 .avatar-slots-left { left: 0; align-items: flex-start; }
 .avatar-slots-right { right: 0; align-items: flex-end; }
-.avatar-slot { display: grid; overflow: hidden; grid-template-columns: 19px minmax(0, 1fr) 11px; align-items: center; gap: 3px; width: 76px; min-height: 43px; border: 1px solid rgba(229, 239, 218, .18); border-radius: 11px; padding: 4px; color: #9aa99e; background: rgba(13, 23, 22, .76); box-shadow: 0 4px 11px rgba(0, 0, 0, .13); text-align: left; pointer-events: auto; transition: color .16s ease, border-color .16s ease, background .16s ease, transform .16s ease; }
+.avatar-slot { display: grid; flex: 0 0 auto; grid-template-columns: minmax(0, 1fr) 14px; align-items: center; gap: 3px 4px; width: calc(100% - 3px); min-height: 58px; border: 1px solid rgba(229, 239, 218, .18); border-radius: 12px; padding: 6px; color: #dce6dd; background: rgba(13, 23, 22, .88); box-shadow: 0 4px 11px rgba(0, 0, 0, .13); text-align: left; cursor: pointer; pointer-events: auto; transition: color .16s ease, border-color .16s ease, background .16s ease, transform .16s ease; }
 .avatar-slot:active { transform: scale(.96); }
 .avatar-slot.is-worn { border-color: rgba(197, 237, 118, .45); color: #eff5e5; background: rgba(48, 65, 53, .88); }
-.avatar-slot-icon { display: grid; place-items: center; width: 18px; height: 22px; color: var(--lime); font-size: 15px; line-height: 1; }
-.avatar-slot-name { overflow: hidden; font-size: 8px; font-weight: 720; line-height: 1.15; text-overflow: ellipsis; }
-.avatar-slot-state { color: #66776c; font-size: 10px; font-weight: 850; text-align: center; }
+.avatar-slot-icon { display: grid; place-items: center; width: 27px; height: 27px; color: #c5ed76; }
+.avatar-slot-icon svg { display: block; width: 100%; height: 100%; }
+.slot-icon-fill { fill: currentColor; fill-opacity: .16; }
+.avatar-slot-icon[data-kind$="Socks"], .avatar-slot-icon[data-kind$="Jeans"], .avatar-slot-icon[data-kind="shoes"], .avatar-slot-icon[data-kind="waterproofShoes"], .avatar-slot-icon[data-kind="boots"] { color: #91c9eb; }
+.avatar-slot-icon[data-kind$="Jacket"], .avatar-slot-icon[data-kind="hoodie"], .avatar-slot-icon[data-kind$="Gloves"], .avatar-slot-icon[data-kind$="Hat"] { color: #f2b987; }
+.avatar-slot-name { grid-column: 1 / -1; grid-row: 2; min-width: 0; font-size: 11px; font-weight: 680; line-height: 1.24; overflow-wrap: anywhere; hyphens: auto; }
+.avatar-slot-state { grid-column: 2; grid-row: 1; color: #a0b0a4; font-size: 13px; font-weight: 850; text-align: center; }
+.avatar-slot:focus-visible { outline: 2px solid var(--lime); outline-offset: -2px; }
+.avatar-stage { height: clamp(430px, 135vw, 620px); }
 .avatar-slot.is-worn .avatar-slot-state { color: var(--lime); }
 
 .weather-card { overflow: hidden; position: relative; padding: 22px; border-radius: 24px; color: #f7faef; background: var(--forest); box-shadow: 0 12px 30px rgba(16, 29, 28, .12); }
@@ -153,18 +159,17 @@ html.phone-preview .avatar-stage { height: 620px; }
   .weather-options { grid-template-columns: repeat(3, max-content); column-gap: 17px; }
   .avatar-card { padding: 7px; }
   .avatar-stage { height: 650px; }
-  .avatar-slots { width: 96px; gap: 7px; }
-  .avatar-slot { width: 92px; min-height: 47px; grid-template-columns: 23px minmax(0, 1fr) 12px; }
-  .avatar-slot-name { font-size: 9px; }
+  .avatar-slots { width: 144px; gap: 7px; }
+  .avatar-slot { position: relative; min-height: 49px; grid-template-columns: 28px minmax(0, 1fr); gap: 6px; padding: 6px; }
+  .avatar-slot-name { grid-column: 2; grid-row: 1; font-size: 11px; }
+  .avatar-slot-state { position: absolute; left: 23px; bottom: 3px; width: 13px; height: 13px; border-radius: 50%; background: #15231f; font-size: 10px; line-height: 13px; }
 }
 
 @media (max-width: 360px) {
   .avatar-card { padding: 3px; }
-  .avatar-stage { height: 580px; }
-  .avatar-slots { width: 70px; gap: 4px; }
-  .avatar-slot { width: 69px; min-height: 40px; grid-template-columns: 17px minmax(0, 1fr) 9px; gap: 2px; padding: 3px; }
-  .avatar-slot-icon { width: 16px; font-size: 13px; }
-  .avatar-slot-name { font-size: 7px; }
+  .avatar-slots { width: 85px; gap: 5px; }
+  .avatar-slot { padding: 5px; }
+  .avatar-slot-name { font-size: 10px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
