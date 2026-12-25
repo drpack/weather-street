@@ -90,8 +90,19 @@
       if (!baseBounds) return;
       const size = baseBounds.getSize(new THREE.Vector3());
       const center = baseBounds.getCenter(new THREE.Vector3());
-      const verticalDistance = size.y * 0.52 / Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5));
-      const horizontalDistance = size.x * 0.65 / (Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5)) * camera.aspect);
+      // The model rotates around the root, so its depth and width exchange as
+      // it turns. Fit the entire swept volume, including perspective depth.
+      const pivot = state.root.position;
+      const radius = Math.max(...[baseBounds.min.x, baseBounds.max.x].flatMap(x =>
+        [baseBounds.min.z, baseBounds.max.z].map(z => Math.hypot(x - pivot.x, z - pivot.z))));
+      center.x = pivot.x;
+      center.z = pivot.z;
+      center.y -= size.y * 0.025;
+      const halfHeight = Math.max(center.y - baseBounds.min.y, baseBounds.max.y - center.y) + size.y * 0.02;
+      const tangent = Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5));
+      const verticalDistance = halfHeight / (tangent * 0.90) + radius;
+      const horizontalSlope = tangent * camera.aspect * 0.92;
+      const horizontalDistance = radius * Math.sqrt(1 + 1 / (horizontalSlope * horizontalSlope));
       const distance = Math.max(1, verticalDistance, horizontalDistance);
       camera.position.set(center.x, center.y, center.z + distance);
       camera.lookAt(center);

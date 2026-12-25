@@ -237,6 +237,17 @@ html.phone-preview .avatar-stage { height: 620px; }
   .avatar-slot-name { font-size: 10px; }
 }
 
+/* On phones the character occupies the first screen. Browser chrome can
+   change the visible height, so use the dynamic viewport when supported. */
+@media (max-width: 600px) and (orientation: portrait) {
+  html:not(.phone-preview) .app-shell { width: 100%; max-width: none; padding: env(safe-area-inset-top) 0 calc(24px + env(safe-area-inset-bottom)); }
+  html:not(.phone-preview) .avatar-card { padding: 0; border: 0; border-radius: 0; box-shadow: none; }
+  html:not(.phone-preview) .avatar-stage { height: calc(100vh - env(safe-area-inset-top)); height: calc(100dvh - env(safe-area-inset-top)); }
+  html:not(.phone-preview) .weather-card { margin-inline: 12px; }
+  html:not(.phone-preview) .app-shell > :not(.avatar-card):not(.weather-card) { margin-inline: 12px; }
+}
+html.phone-preview .avatar-stage { height: auto; aspect-ratio: 9 / 20; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
