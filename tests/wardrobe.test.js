@@ -16,13 +16,21 @@ vm.runInContext([
 const rows = context.parseSemicolonCsv(fs.readFileSync('odezhda_po_pogode.csv', 'utf8'))
   .filter(row => row.тип_строки === 'Комплект');
 const catalog = Array.from(context.allWardrobeItems(), item => item.kind);
+for (let count = 1; count <= catalog.length; count += 1) {
+  const leftCount = Math.ceil(count / 2);
+  for (let index = 0; index < count; index += 1) {
+    const position = context.wardrobeSlotPosition(index, count);
+    assert.equal(position.column, index < leftCount ? 'left' : 'right');
+    assert.equal(position.row, index < leftCount ? index + 1 : index - leftCount + 1);
+  }
+}
 const before = (a, b) => assert(catalog.indexOf(a) >= 0 && catalog.indexOf(a) < catalog.indexOf(b), a + ' must precede ' + b);
 for (const [a, b] of [
-  ['shortSocks', 'shoes'], ['longSocks', 'waterproofShoes'], ['boots', 'spikes'],
+  ['shortSocks', 'shoes'], ['longSocks', 'waterproofShoes'], ['spikes', 'boots'],
   ['underwear', 'thermalBottom'], ['thermalBottom', 'sportsPants'], ['sportsPants', 'thickJeans'],
   ['thickJeans', 'thermalTop'], ['thermalTop', 'tee'], ['tee', 'longShirt'],
   ['longShirt', 'sweatshirt'], ['sweatshirt', 'hoodie'], ['hoodie', 'winterJacket'],
-  ['winterJacket', 'scarf'], ['scarf', 'cap'],
+  ['scarf', 'cap'], ['cap', 'shoes'], ['boots', 'winterJacket'], ['waterproofShoes', 'midJacket'],
 ]) before(a, b);
 for (const row of rows) context.state.outfits.set(Number(row.температура_после_поправок_С), row);
 assert.equal(rows.length, 77);

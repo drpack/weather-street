@@ -56,7 +56,7 @@ button { -webkit-tap-highlight-color: transparent; }
 .avatar-slots-paired { --slot-width: clamp(70px, 24cqw, 150px); position: absolute; z-index: 2; inset: 10px 0; display: grid; grid-template-columns: var(--slot-width) minmax(0, 1fr) var(--slot-width); grid-auto-rows: max-content; align-content: start; gap: 6px 0; overflow-x: hidden; overflow-y: auto; scrollbar-width: none; pointer-events: none; }
 .avatar-slots-paired::-webkit-scrollbar { display: none; }
 .avatar-slots-paired > .avatar-slot { justify-self: start; touch-action: pan-y; }
-.avatar-slots-paired > .avatar-slot:nth-child(even) { justify-self: end; }
+.avatar-slots-paired > .avatar-slot-right { justify-self: end; }
 .avatar-slot { display: grid; flex: 0 0 auto; grid-template-columns: minmax(0, 1fr) 14px; align-items: center; gap: 3px 4px; width: calc(100% - 3px); min-height: 58px; border: 1px solid rgba(229, 239, 218, .18); border-radius: 12px; padding: 6px; color: #dce6dd; background: rgba(13, 23, 22, .88); box-shadow: 0 4px 11px rgba(0, 0, 0, .13); text-align: left; cursor: pointer; pointer-events: auto; transition: color .16s ease, border-color .16s ease, background .16s ease, transform .16s ease; }
 .avatar-slot:active { transform: scale(.96); }
 .avatar-slot.is-worn { border-color: rgba(197, 237, 118, .45); color: #eff5e5; background: rgba(48, 65, 53, .88); }

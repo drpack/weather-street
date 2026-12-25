@@ -119,9 +119,8 @@ function renderAvatarWardrobe(items) {
     slot.button.setAttribute('aria-label', `${item.worn ? 'Снять' : 'Надеть'}: ${item.label}`);
     slot.mark.textContent = item.worn ? '✓' : '＋';
   }
-  let slotIndex = 0;
-  state.avatarItems.forEach((item) => {
-    if (item.kind === 'small' || item.kind === 'other') return;
+  const visibleItems = state.avatarItems.filter(item => item.kind !== 'small' && item.kind !== 'other');
+  visibleItems.forEach((item, slotIndex) => {
     const button = document.createElement('button');
     button.className = item.worn ? 'avatar-slot is-worn' : 'avatar-slot';
     button.type = 'button';
@@ -152,10 +151,11 @@ function renderAvatarWardrobe(items) {
       syncSlot(item);
       updateAvatarVisual();
     });
-    button.style.gridColumn = slotIndex % 2 === 0 ? '1' : '3';
-    button.style.gridRow = String(Math.floor(slotIndex / 2) + 1);
+    const position = wardrobeSlotPosition(slotIndex, visibleItems.length);
+    button.style.gridColumn = position.column === 'left' ? '1' : '3';
+    button.style.gridRow = String(position.row);
+    button.classList.toggle('avatar-slot-right', position.column === 'right');
     ui.avatarSlots.append(button);
-    slotIndex += 1;
   });
   ui.avatarSlots.scrollTop = oldScroll;
   updateAvatarVisual();
@@ -292,14 +292,23 @@ function allWardrobeItems() {
   return entries.map(([label, zone]) => ({ label, zone, kind: avatarItemKind(label, zone), worn: false })).sort(compareWardrobeLayers);
 }
 
-// Read each row from left to right, then move up the body. Alternatives share a layer.
+// Fill the left column from top to bottom, then the right column.
+function wardrobeSlotPosition(index, count) {
+  const leftCount = Math.ceil(count / 2);
+  return index < leftCount
+    ? { column: 'left', row: index + 1 }
+    : { column: 'right', row: index - leftCount + 1 };
+}
+
+// Order inner layers first, then footwear and finally jackets.
 function compareWardrobeLayers(a, b) {
   const order = [
-    'shortSocks', 'longSocks', 'shoes', 'waterproofShoes', 'boots', 'spikes',
+    'shortSocks', 'longSocks',
     'underwear', 'thermalBottom', 'sportsPants', 'shorts', 'thinJeans', 'thickJeans', 'jeans',
     'thermalTop', 'tee', 'shortShirt', 'longShirt', 'sweatshirt', 'hoodie',
-    'lightJacket', 'midJacket', 'winterJacket', 'thinGloves', 'thickGloves',
-    'scarf', 'thinHat', 'thickHat', 'cap',
+    'thinGloves', 'thickGloves', 'scarf', 'thinHat', 'thickHat', 'cap',
+    'spikes', 'shoes', 'waterproofShoes', 'boots',
+    'lightJacket', 'midJacket', 'winterJacket',
   ];
   const rank = kind => order.includes(kind) ? order.indexOf(kind) : order.length;
   return rank(a.kind) - rank(b.kind);
@@ -837,7 +846,7 @@ async function startApp() {
       updateReloaded = true;
       location.reload();
     });
-    navigator.serviceWorker.register('./service-worker.js?v=96', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('./service-worker.js?v=97', { updateViaCache: 'none' })
       .then((registration) => registration.update().catch(() => {}))
       .catch(() => {});
   }
