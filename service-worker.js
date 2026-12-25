@@ -1,12 +1,12 @@
-const CACHE_NAME = 'weather-street-v97-column-order';
+const CACHE_NAME = 'weather-street-v98-auto-conditions';
 const APP_FILES = [
   './',
   './index.html',
-  './styles.css?v=97',
-  './avatar3d.js?v=97',
+  './styles.css?v=98',
+  './avatar3d.js?v=98',
   './vendor/three/three.min.js',
   './vendor/three/GLTFLoader.js',
-  './app.js?v=97',
+  './app.js?v=98',
   './manifest.webmanifest',
   './assets/icon.svg',
   './assets/icon-192.png',

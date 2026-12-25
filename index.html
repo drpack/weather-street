@@ -7,7 +7,7 @@
     <meta name="description" content="Погода рядом с вами и совет, что надеть из вашего гардероба." />
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" href="./assets/icon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="./styles.css?v=97" />
+    <link rel="stylesheet" href="./styles.css?v=98" />
     <title>Что надеть?</title>
   </head>
   <body>
@@ -18,6 +18,15 @@
           <img id="avatarFallback" class="avatar-fallback" src="./assets/avatar-front.png" alt="Персонаж в очках с длинными волосами, собранными в хвост" draggable="false" hidden />
           <div id="avatarSlots" class="avatar-slots-paired" role="group" aria-label="Одежда по порядку надевания, сначала левый столбец, затем правый"></div>
           <p id="avatarWeatherHint" class="avatar-weather-hint" role="status">Определи местоположение, чтобы увидеть подходящую одежду.</p>
+        </div>
+        <div id="outdoorConditions" class="outdoor-conditions" aria-live="polite" hidden>
+          <p class="conditions-heading">Условия на улице · автоматически</p>
+          <div class="condition-badges">
+            <span id="rainCondition" class="condition-badge"></span>
+            <span id="snowCondition" class="condition-badge"></span>
+            <span id="iceCondition" class="condition-badge"></span>
+          </div>
+          <p id="iceReason" class="condition-reason"></p>
         </div>
       </section>
 
@@ -39,7 +48,6 @@
             <span class="button-icon" aria-hidden="true">⌖</span>
             <span id="locateLabel">Определить местоположение</span>
           </button>
-          <p id="statusMessage" class="status-message" role="status" aria-live="polite"></p>
         </div>
 
         <div id="weatherContent" class="weather-content" hidden>
@@ -58,6 +66,7 @@
           <p id="updatedAt" class="updated-at"></p>
           <button id="refreshBtn" class="quiet-button" type="button">Обновить погоду</button>
         </div>
+        <p id="statusMessage" class="status-message" role="status" aria-live="polite"></p>
         <button id="manualCityToggle" class="quiet-button city-toggle" type="button">Указать город вручную</button>
         <form id="cityForm" class="city-form" hidden>
           <label for="cityInput">Город</label>
@@ -85,12 +94,6 @@
           <button class="mode-button" data-mode="car" type="button" aria-pressed="false">
             <span aria-hidden="true">↗</span> На машине
           </button>
-        </div>
-
-        <div class="weather-options" aria-label="Уточнить условия на улице">
-          <label class="check-row"><input id="wetToggle" type="checkbox" /><span class="check-mark"></span><span>Дождь или мокрая дорога</span></label>
-          <label class="check-row"><input id="snowToggle" type="checkbox" /><span class="check-mark"></span><span>Снег или слякоть</span></label>
-          <label class="check-row"><input id="iceToggle" type="checkbox" /><span class="check-mark"></span><span>Гололёд</span></label>
         </div>
 
         <div id="recommendationEmpty" class="recommendation-empty">
@@ -124,8 +127,8 @@
     </main>
     <script src="./vendor/three/three.min.js" defer></script>
     <script src="./vendor/three/GLTFLoader.js" defer></script>
-  <script src="./avatar3d.js?v=97" defer></script>
-  <script src="./app.js?v=97" defer></script>
+  <script src="./avatar3d.js?v=98" defer></script>
+  <script src="./app.js?v=98" defer></script>
   </body>
 </html>
 

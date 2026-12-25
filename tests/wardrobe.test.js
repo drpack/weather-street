@@ -12,7 +12,27 @@ vm.runInContext([
   section('function parseSemicolonCsv(', 'async function loadClothingTable('),
   section('function allWardrobeItems(', 'function renderWeatherWardrobe('),
   section('function renderWeatherWardrobe(', 'function getRule('),
+  section('function optionalWeatherNumber(', 'function openMeteoSymbol('),
 ].join('\n'), context);
+const detect = (current, hourly = {}) => context.detectOutdoorConditions({ time: '2026-12-25T10:15', ...current }, hourly);
+assert.equal(detect({ weather_code: 66, temperature_2m: -1 }).iceRisk, 'high');
+assert.equal(detect({ weather_code: 48, temperature_2m: -2 }).iceRisk, 'possible');
+const snowfall = detect({ weather_code: 73, temperature_2m: -5, snowfall: 0.3, soil_temperature_0cm: -3 });
+assert(snowfall.snow && snowfall.snowing && !snowfall.wet && !snowfall.ice);
+assert(detect({ weather_code: 71, temperature_2m: 0, snowfall: 0.2, soil_temperature_0cm: 0 }).ice);
+const dryCold = detect({ weather_code: 0, temperature_2m: -12, soil_temperature_0cm: -8 });
+assert(!dryCold.ice && !dryCold.wet && !dryCold.snow);
+const refreeze = detect({ weather_code: 0, temperature_2m: -2, soil_temperature_0cm: -1 }, {
+  time: ['2026-12-25T07:00', '2026-12-25T11:00'], rain: [0.5, 5], snowfall: [0, 0], temperature_2m: [2, -3],
+});
+assert.equal(refreeze.iceRisk, 'possible');
+const futureRain = detect({ weather_code: 0, temperature_2m: -2, soil_temperature_0cm: -1 }, {
+  time: ['2026-12-25T11:00'], rain: [5], temperature_2m: [-3],
+});
+assert(!futureRain.ice);
+assert.equal(detect({ weather_code: 0, temperature_2m: 1, soil_temperature_0cm: null }).iceRisk, 'unknown');
+assert(detect({ weather_code: 61, temperature_2m: 8, rain: 0.2, soil_temperature_0cm: 7 }).wet);
+assert(detect({ weather_code: 0, temperature_2m: 1, snow_depth: 0.05 }).snowOnGround);
 const rows = context.parseSemicolonCsv(fs.readFileSync('odezhda_po_pogode.csv', 'utf8'))
   .filter(row => row.тип_строки === 'Комплект');
 const catalog = Array.from(context.allWardrobeItems(), item => item.kind);
