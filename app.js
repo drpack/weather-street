@@ -38,8 +38,7 @@ const ui = {
   avatarCanvas: byId('avatarCanvas'),
   avatarFallback: byId('avatarFallback'),
   avatarWeatherHint: byId('avatarWeatherHint'),
-  avatarSlotsLeft: byId('avatarSlotsLeft'),
-  avatarSlotsRight: byId('avatarSlotsRight'),
+  avatarSlots: byId('avatarSlots'),
 };
 
 const state = {
@@ -100,12 +99,11 @@ function updateAvatarVisual() {
 
 function renderAvatarWardrobe(items) {
   const previousWorn = new Map(state.avatarItems.map(item => [item.kind, item.worn]));
-  const parsedItems = items.map(item => ({ ...item, worn: previousWorn.get(item.kind) ?? false }));
-  const oldScroll = [ui.avatarSlotsLeft.scrollTop, ui.avatarSlotsRight.scrollTop];
+  const parsedItems = items.map(item => ({ ...item, worn: previousWorn.get(item.kind) ?? false })).sort(compareWardrobeLayers);
+  const oldScroll = ui.avatarSlots.scrollTop;
   state.avatarItems = parsedItems;
 
-  ui.avatarSlotsLeft.replaceChildren();
-  ui.avatarSlotsRight.replaceChildren();
+  ui.avatarSlots.replaceChildren();
   const slots = new Map();
   const alternatives = [
     ['thinJeans', 'thickJeans', 'shorts', 'jeans'], ['sportsPants', 'thinJeans', 'shorts', 'jeans'],
@@ -121,6 +119,7 @@ function renderAvatarWardrobe(items) {
     slot.button.setAttribute('aria-label', `${item.worn ? 'Снять' : 'Надеть'}: ${item.label}`);
     slot.mark.textContent = item.worn ? '✓' : '＋';
   }
+  let slotIndex = 0;
   state.avatarItems.forEach((item) => {
     if (item.kind === 'small' || item.kind === 'other') return;
     const button = document.createElement('button');
@@ -153,11 +152,12 @@ function renderAvatarWardrobe(items) {
       syncSlot(item);
       updateAvatarVisual();
     });
-    const lowerSlot = ['underwear', 'thermalBottom', 'sportsPants', 'jeans', 'thinJeans', 'thickJeans', 'shorts', 'shortSocks', 'longSocks', 'shoes', 'waterproofShoes', 'boots', 'spikes'].includes(item.kind);
-    (lowerSlot ? ui.avatarSlotsRight : ui.avatarSlotsLeft).append(button);
+    button.style.gridColumn = slotIndex % 2 === 0 ? '1' : '3';
+    button.style.gridRow = String(Math.floor(slotIndex / 2) + 1);
+    ui.avatarSlots.append(button);
+    slotIndex += 1;
   });
-  ui.avatarSlotsLeft.scrollTop = oldScroll[0];
-  ui.avatarSlotsRight.scrollTop = oldScroll[1];
+  ui.avatarSlots.scrollTop = oldScroll;
   updateAvatarVisual();
 }
 
@@ -289,7 +289,20 @@ function allWardrobeItems() {
     ['Тонкие перчатки', 'top'], ['Толстые перчатки', 'top'], ['Летняя куртка', 'top'],
     ['Весенне-осенняя куртка', 'top'], ['Зимняя куртка', 'top'], ['Шипы', 'low'],
   ];
-  return entries.map(([label, zone]) => ({ label, zone, kind: avatarItemKind(label, zone), worn: false }));
+  return entries.map(([label, zone]) => ({ label, zone, kind: avatarItemKind(label, zone), worn: false })).sort(compareWardrobeLayers);
+}
+
+// Read each row from left to right, then move up the body. Alternatives share a layer.
+function compareWardrobeLayers(a, b) {
+  const order = [
+    'shortSocks', 'longSocks', 'shoes', 'waterproofShoes', 'boots', 'spikes',
+    'underwear', 'thermalBottom', 'sportsPants', 'shorts', 'thinJeans', 'thickJeans', 'jeans',
+    'thermalTop', 'tee', 'shortShirt', 'longShirt', 'sweatshirt', 'hoodie',
+    'lightJacket', 'midJacket', 'winterJacket', 'thinGloves', 'thickGloves',
+    'scarf', 'thinHat', 'thickHat', 'cap',
+  ];
+  const rank = kind => order.includes(kind) ? order.indexOf(kind) : order.length;
+  return rank(a.kind) - rank(b.kind);
 }
 
 function renderWeatherWardrobe(outfitText, temperature, conditions) {
@@ -824,7 +837,7 @@ async function startApp() {
       updateReloaded = true;
       location.reload();
     });
-    navigator.serviceWorker.register('./service-worker.js?v=94', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('./service-worker.js?v=95', { updateViaCache: 'none' })
       .then((registration) => registration.update().catch(() => {}))
       .catch(() => {});
   }

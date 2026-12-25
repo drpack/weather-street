@@ -1,12 +1,12 @@
-const CACHE_NAME = 'weather-street-v94-weather-wardrobe';
+const CACHE_NAME = 'weather-street-v95-layer-order';
 const APP_FILES = [
   './',
   './index.html',
-  './styles.css?v=94',
-  './avatar3d.js?v=94',
+  './styles.css?v=95',
+  './avatar3d.js?v=95',
   './vendor/three/three.min.js',
   './vendor/three/GLTFLoader.js',
-  './app.js?v=94',
+  './app.js?v=95',
   './manifest.webmanifest',
   './assets/icon.svg',
   './assets/icon-192.png',

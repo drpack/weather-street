@@ -15,6 +15,15 @@ vm.runInContext([
 ].join('\n'), context);
 const rows = context.parseSemicolonCsv(fs.readFileSync('odezhda_po_pogode.csv', 'utf8'))
   .filter(row => row.тип_строки === 'Комплект');
+const catalog = Array.from(context.allWardrobeItems(), item => item.kind);
+const before = (a, b) => assert(catalog.indexOf(a) >= 0 && catalog.indexOf(a) < catalog.indexOf(b), a + ' must precede ' + b);
+for (const [a, b] of [
+  ['shortSocks', 'shoes'], ['longSocks', 'waterproofShoes'], ['boots', 'spikes'],
+  ['underwear', 'thermalBottom'], ['thermalBottom', 'sportsPants'], ['sportsPants', 'thickJeans'],
+  ['thickJeans', 'thermalTop'], ['thermalTop', 'tee'], ['tee', 'longShirt'],
+  ['longShirt', 'sweatshirt'], ['sweatshirt', 'hoodie'], ['hoodie', 'winterJacket'],
+  ['winterJacket', 'scarf'], ['scarf', 'cap'],
+]) before(a, b);
 for (const row of rows) context.state.outfits.set(Number(row.температура_после_поправок_С), row);
 assert.equal(rows.length, 77);
 for (const row of rows) {
@@ -24,6 +33,8 @@ for (const row of rows) {
     context.renderWeatherWardrobe(row['комплект_' + mode + '_полный'], temp,
       { wet: false, snow: false, ice: false, symbolCode: 'cloudy' });
     const kinds = Array.from(context.state.avatarItems, item => item.kind);
+    assert(kinds.every((kind, index) => index === 0 || catalog.indexOf(kinds[index - 1]) < catalog.indexOf(kind)),
+      temp + ' ' + mode + ' is out of layer order');
     assert(kinds.length >= 3, temp + ' ' + mode + ' has too few items');
     for (const group of [
       ['thinJeans', 'thickJeans', 'shorts'],
