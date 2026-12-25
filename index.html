@@ -7,7 +7,7 @@
     <meta name="description" content="Погода рядом с вами и совет, что надеть из вашего гардероба." />
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" href="./assets/icon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="./styles.css?v=99" />
+    <link rel="stylesheet" href="./styles.css?v=100" />
     <title>Что надеть?</title>
   </head>
   <body>
@@ -29,13 +29,15 @@
         <div class="compact-recommendation" aria-label="Подбор одежды">
           <div id="recommendationEmpty" class="recommendation-empty"><p>Определи местоположение, чтобы подобрать одежду.</p></div>
           <div id="recommendationContent" class="recommendation-content" hidden>
-            <div class="compact-recommendation-head">
-              <strong class="outfit-code">Одежда · <span id="outfitCode"></span></strong>
-              <span>Для одежды <b id="adjustedTemp">—°</b></span>
-            </div>
-            <p id="adjustmentSummary" class="adjustment-summary"></p>
             <details class="compact-outfit">
-              <summary><span id="outfitText" class="compact-outfit-text"></span><span class="expand-label"></span></summary>
+              <summary>
+                <span class="compact-recommendation-head">
+                  <strong class="outfit-code">Комплект <span id="outfitCode"></span> <span class="outfit-chevron" aria-hidden="true"></span></strong>
+                  <span>Для одежды <b id="adjustedTemp">—°</b></span>
+                </span>
+                <span id="adjustmentSummary" class="adjustment-summary"></span>
+              </summary>
+              <div id="outfitText" class="compact-outfit-text"></div>
               <div id="footwearNote" class="footwear-note" hidden></div>
               <div id="outdoorNote" class="outdoor-note" hidden></div>
             </details>
@@ -106,8 +108,8 @@
     </main>
     <script src="./vendor/three/three.min.js" defer></script>
     <script src="./vendor/three/GLTFLoader.js" defer></script>
-  <script src="./avatar3d.js?v=99" defer></script>
-  <script src="./app.js?v=99" defer></script>
+  <script src="./avatar3d.js?v=100" defer></script>
+  <script src="./app.js?v=100" defer></script>
   </body>
 </html>
 

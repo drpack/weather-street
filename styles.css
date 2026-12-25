@@ -97,11 +97,12 @@ button { -webkit-tap-highlight-color: transparent; }
 .compact-recommendation .adjustment-summary { margin: 3px 0 5px; color: #b3c0b4; font-size: 11px; }
 .compact-outfit summary { cursor: pointer; color: #dce6dd; font-size: 11px; line-height: 1.4; list-style: none; }
 .compact-outfit summary::-webkit-details-marker { display: none; }
-.compact-outfit-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-.compact-outfit[open] .compact-outfit-text { display: block; }
-.expand-label { color: var(--lime); font-size: 10px; font-weight: 700; }
-.expand-label::after { content: 'Подробнее ▾'; }
-.compact-outfit[open] .expand-label::after { content: 'Свернуть ▴'; }
+.compact-outfit summary:focus-visible { outline: 2px solid var(--lime); outline-offset: 3px; border-radius: 3px; }
+.compact-outfit .adjustment-summary { display: block; }
+.compact-outfit-text { margin-top: 6px; color: #dce6dd; font-size: 12px; line-height: 1.5; }
+.outfit-chevron { display: inline-block; color: var(--lime); }
+.outfit-chevron::after { content: '▾'; }
+.compact-outfit[open] .outfit-chevron::after { content: '▴'; }
 
 .weather-card { overflow: hidden; position: relative; padding: 22px; border-radius: 24px; color: #f7faef; background: var(--forest); box-shadow: 0 12px 30px rgba(16, 29, 28, .12); }
 .weather-card::after { content: ""; position: absolute; right: -58px; bottom: -134px; width: 270px; height: 270px; border: 1px solid rgba(197, 237, 118, .12); border-radius: 50%; box-shadow: 0 0 0 27px rgba(197, 237, 118, .035), 0 0 0 58px rgba(197, 237, 118, .025); pointer-events: none; }
