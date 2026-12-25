@@ -1,12 +1,12 @@
-const CACHE_NAME = 'weather-street-v101-single-toolbar';
+const CACHE_NAME = 'weather-street-v102-controls-below';
 const APP_FILES = [
   './',
   './index.html',
-  './styles.css?v=101',
-  './avatar3d.js?v=101',
+  './styles.css?v=102',
+  './avatar3d.js?v=102',
   './vendor/three/three.min.js',
   './vendor/three/GLTFLoader.js',
-  './app.js?v=101',
+  './app.js?v=102',
   './manifest.webmanifest',
   './assets/icon.svg',
   './assets/icon-192.png',

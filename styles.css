@@ -77,7 +77,7 @@ button { -webkit-tap-highlight-color: transparent; }
 .condition-badge[data-active="true"] { color: #b9e1f8; border-color: #507e98; }
 .condition-badge[data-risk="high"], .condition-badge[data-risk="possible"] { color: #ffcf9d; border-color: #9e6946; background: #493125; }
 .condition-reason { margin: 7px 0 0; color: #b3c0b4; font-size: 11px; line-height: 1.4; }
-.avatar-toolbar { position: relative; z-index: 1; display: flex; align-items: center; gap: 6px; margin: 5px 10px 0; }
+.avatar-toolbar { position: relative; z-index: 1; display: flex; align-items: center; gap: 6px; margin: 0 10px; padding-top: 8px; border-top: 1px solid #35473d; }
 .avatar-toolbar .mode-switch { display: flex; margin: 0; padding: 2px; gap: 2px; background: #20312b; border: 1px solid #34483e; border-radius: 10px; }
 .avatar-card .mode-button { min-height: 34px; padding: 4px 9px; border-radius: 8px; color: #bdcbbf; font-size: 12px; white-space: nowrap; cursor: pointer; }
 .avatar-card .mode-button.is-active { color: #15231b; background: var(--lime); box-shadow: none; }
