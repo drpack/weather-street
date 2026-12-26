@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const app = fs.readFileSync('app.js', 'utf8');
 const section = (start, end) => app.slice(app.indexOf(start), app.indexOf(end, app.indexOf(start)));
 const context = vm.createContext({
+  WeatherTools: require('../weather-tools'),
   state: { outfits: new Map(), avatarItems: [] },
   renderAvatarWardrobe(items) { context.state.avatarItems = items; },
 });
@@ -52,6 +53,10 @@ for (const [a, b] of [
   ['longShirt', 'sweatshirt'], ['sweatshirt', 'hoodie'], ['hoodie', 'winterJacket'],
   ['scarf', 'cap'], ['cap', 'shoes'], ['boots', 'winterJacket'], ['waterproofShoes', 'midJacket'],
 ]) before(a, b);
+for (const glove of ['thinGloves', 'thickGloves']) {
+  before('cap', glove);
+  for (const outer of ['shoes', 'waterproofShoes', 'boots', 'lightJacket', 'midJacket', 'winterJacket']) before(glove, outer);
+}
 for (const row of rows) context.state.outfits.set(Number(row.температура_после_поправок_С), row);
 assert.equal(rows.length, 77);
 for (const row of rows) {
@@ -70,6 +75,11 @@ for (const row of rows) {
       ['shortSocks', 'longSocks'], ['shoes', 'waterproofShoes', 'boots'],
     ]) assert(kinds.filter(kind => group.includes(kind)).length <= 1, temp + ' ' + mode + ': ' + kinds);
   }
+  const code = row.комплект_пешком_код;
+  context.state.avatarItems = [];
+  context.renderWeatherWardrobe(row.комплект_пешком_полный, Number(row.температура_после_поправок_С),
+    { wet: false, snow: false, ice: false, symbolCode: 'cloudy', walkCode: code });
+  if (/^W[1-5]$/.test(code)) assert(context.state.avatarItems.some(item => item.kind === 'scarf'), code + ' needs a scarf');
 }
 context.state.avatarItems = [];
 context.renderWeatherWardrobe(rows[40].комплект_пешком_полный, 7,

@@ -95,6 +95,74 @@
     }
     return Math.min(depth, .5);
   }
+  // The model's 0 cm land temperature is a proxy for pavement temperature.
+  // Track moisture and freezing in chronological order, including dry hours
+  // after rain. Three warm hours clear the accumulated ice estimate.
+  function outdoorConditions(current = {}, hourly = {}) {
+    const n = number;
+    const seconds = value => {
+      if (typeof value === 'number') return value;
+      if (typeof value !== 'string') return NaN;
+      return Date.parse(/[Z+]/.test(value.slice(10)) ? value : value + 'Z') / 1000;
+    };
+    const now = seconds(current.time);
+    const rainCodes = [51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82, 95, 96, 99];
+    const snowCodes = [71, 73, 75, 77, 85, 86];
+    const freezingCodes = [56, 57, 66, 67];
+    const rain = r => rainCodes.includes(n(r.weather_code)) || (n(r.rain) ?? 0) > 0 || (n(r.showers) ?? 0) > 0;
+    const snow = r => snowCodes.includes(n(r.weather_code)) || (n(r.snowfall) ?? 0) > 0;
+    const ground = r => n(r.soil_temperature_0cm) ?? n(r.temperature_2m);
+    const rows = [];
+    for (const [i, time] of (hourly.time || []).entries()) {
+      const t = seconds(time);
+      if (!Number.isFinite(now) || !Number.isFinite(t) || t > now || now - t > 48 * 3600) continue;
+      const row = { time: t };
+      for (const [key, values] of Object.entries(hourly)) if (key !== 'time' && Array.isArray(values)) row[key] = values[i];
+      rows.push(row);
+    }
+    rows.sort((a, b) => a.time - b.time);
+    let wetAt = -Infinity, frozenAt = -Infinity, warmHours = 0, lastTime = -Infinity;
+    let historyAvailable = false, recentWet = false;
+    function observe(row, t, hourlyRow) {
+      const g = ground(row), air = n(row.temperature_2m), depth = n(row.snow_depth);
+      const wet = rain(row) || (snow(row) || (depth !== null && depth > 0)) && air !== null && air > 0;
+      if (hourlyRow && [row.rain, row.showers, row.snowfall, row.soil_temperature_0cm, row.temperature_2m].some(v => n(v) !== null)) historyAvailable = true;
+      if (wet) {
+        wetAt = t;
+        if (now - t <= 2 * 3600 && rain(row)) recentWet = true;
+      }
+      const frost = n(row.dew_point_2m) !== null && g !== null && g <= 0 && g <= n(row.dew_point_2m) + 0.3;
+      const freezing = freezingCodes.includes(n(row.weather_code)) || n(row.weather_code) === 48;
+      if (freezing || (g !== null && g <= 0 && (t - wetAt <= 18 * 3600 || frost || snow(row) && g >= -2))) {
+        frozenAt = t;
+      }
+      if (hourlyRow) {
+        warmHours = g !== null && g > 2 ? (t - lastTime <= 5400 ? warmHours + 1 : 1) : 0;
+        if (warmHours >= 3) { frozenAt = -Infinity; if (!wet) wetAt = -Infinity; }
+        lastTime = t;
+      }
+    }
+    for (const row of rows) observe(row, row.time, true);
+    observe(current, Number.isFinite(now) ? now : 0, false);
+    const code = n(current.weather_code), air = n(current.temperature_2m), surface = n(current.soil_temperature_0cm);
+    const humidity = n(current.relative_humidity_2m), g = ground(current);
+    const raining = rain(current), snowing = snow(current), depth = n(current.snow_depth);
+    const snowOnGround = depth !== null && depth >= 0.01;
+    let iceRisk = 'low', reason = 'По доступной модели признаков обледенения нет.';
+    if (freezingCodes.includes(code)) {
+      iceRisk = 'high'; reason = 'Прогнозируются замерзающие дождь или морось.';
+    } else if (code === 48 || (Number.isFinite(now) && now - frozenAt <= 36 * 3600 && g !== null && g <= 1)) {
+      iceRisk = 'possible'; reason = 'Есть признаки замерзания влаги или недавней наледи.';
+    } else if (g !== null && g <= 0 && (raining || snowing && g >= -2 ||
+      g >= -5 && humidity !== null && humidity >= 75)) {
+      iceRisk = 'possible'; reason = 'Холодная поверхность и влага создают риск наледи.';
+    } else if (g === null || surface === null && !historyAvailable || !historyAvailable && Math.abs(g) <= 3) {
+      iceRisk = 'unknown'; reason = 'Недостаточно данных о поверхности или недавних осадках.';
+    }
+    return { wet: raining || recentWet && air !== null && air > 0 && (g === null || g > 0),
+      raining, snow: snowing || snowOnGround, snowing, snowOnGround,
+      ice: iceRisk === 'high' || iceRisk === 'possible', iceRisk, reason, surface };
+  }
   function poolHours(seconds, timezone) {
     const stamp = localStamp(seconds, timezone);
     if (!stamp) return null;
@@ -201,5 +269,5 @@
     // Meteorological direction is where the wind comes FROM. East is right.
     return { x: -Math.sin(angle) * v, y: Math.cos(angle) * v };
   }
-  return { number, airExplanation, poolComfort, poolHours, poolStatusAt, poolPeriods, periodDisplay, sunsetByDate, poolPeriodParts, localStamp, localDisplay, hourlyRecord, currentIndex, estimatedSnowDepth, nearestPoolHour, windVector };
+  return { number, airExplanation, poolComfort, poolHours, poolStatusAt, poolPeriods, periodDisplay, sunsetByDate, poolPeriodParts, localStamp, localDisplay, hourlyRecord, currentIndex, estimatedSnowDepth, outdoorConditions, nearestPoolHour, windVector };
 });

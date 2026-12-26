@@ -25,6 +25,18 @@ const hourly = { time: [31 * 3600, 32 * 3600, 33 * 3600], temperature_2m: [10, 1
 assert.equal(w.nearestPoolHour({ time: 31 * 3600, temperature_2m: 10, wind_speed_10m: 30, wind_gusts_10m: 40 }, hourly, 0).index, 2);
 assert.equal(w.currentIndex(hourly.time, 32 * 3600 + 1), 1);
 const stamp = s => Date.parse(s) / 1000;
+const iceTime = stamp('2026-12-25T18:00:00Z');
+const iceHistory = {
+  time: Array.from({ length: 25 }, (_, i) => iceTime - (24 - i) * 3600),
+  temperature_2m: Array.from({ length: 25 }, (_, i) => i < 8 ? 2 : -2),
+  soil_temperature_0cm: Array.from({ length: 25 }, (_, i) => i < 8 ? 2 : -1),
+  rain: Array.from({ length: 25 }, (_, i) => i === 5 ? 1 : 0),
+};
+assert.equal(w.outdoorConditions({ time: iceTime, temperature_2m: -2, soil_temperature_0cm: -1 }, iceHistory).iceRisk, 'possible');
+const thawed = { ...iceHistory, soil_temperature_0cm: iceHistory.soil_temperature_0cm.map((v, i) => i >= 15 && i <= 19 ? 4 : v) };
+assert.equal(w.outdoorConditions({ time: iceTime, temperature_2m: -2, soil_temperature_0cm: -1 }, thawed).iceRisk, 'low');
+assert.equal(w.outdoorConditions({ time: iceTime, weather_code: 3, temperature_2m: -2,
+  soil_temperature_0cm: -2, relative_humidity_2m: 79 }).iceRisk, 'possible');
 const status = (s, code = 0, zone = 'UTC') => w.poolStatusAt({
   temperature_2m: 10, wind_speed_10m: 5, wind_gusts_10m: 10, weather_code: code,
 }, stamp(s), zone).status;

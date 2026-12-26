@@ -320,7 +320,7 @@ function compareWardrobeLayers(a, b) {
     'shortSocks', 'longSocks',
     'underwear', 'thermalBottom', 'sportsPants', 'shorts', 'thinJeans', 'thickJeans', 'jeans',
     'thermalTop', 'tee', 'shortShirt', 'longShirt', 'sweatshirt', 'hoodie',
-    'thinGloves', 'thickGloves', 'scarf', 'thinHat', 'thickHat', 'cap',
+    'scarf', 'thinHat', 'thickHat', 'cap', 'thinGloves', 'thickGloves',
     'spikes', 'shoes', 'waterproofShoes', 'boots',
     'lightJacket', 'midJacket', 'winterJacket',
   ];
@@ -390,6 +390,7 @@ function renderWeatherWardrobe(outfitText, temperature, conditions) {
     }
   }
   // The table's footwear rules override the dry-weather footwear.
+  if (/^W[1-5]$/.test(conditions.walkCode || '')) selected.add('scarf');
   if (conditions.ice || conditions.snow || conditions.wet) {
     selected.delete('shoes');
     selected.delete('shortSocks');
@@ -507,61 +508,7 @@ function optionalWeatherNumber(value) {
 }
 
 function detectOutdoorConditions(current = {}, hourly = {}) {
-  const number = optionalWeatherNumber;
-  const code = number(current.weather_code);
-  const air = number(current.temperature_2m);
-  const surface = number(current.soil_temperature_0cm);
-  const snowDepth = number(current.snow_depth);
-  const rainCodes = [51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82, 95, 96, 99];
-  const snowCodes = [71, 73, 75, 77, 85, 86];
-  const freezingCodes = [56, 57, 66, 67];
-  const raining = rainCodes.includes(code) || (number(current.rain) ?? 0) > 0 || (number(current.showers) ?? 0) > 0;
-  const snowing = snowCodes.includes(code) || (number(current.snowfall) ?? 0) > 0;
-  const snowOnGround = snowDepth !== null && snowDepth >= 0.01;
-  // Model timestamps are local wall-clock times. Compare them in the same time frame.
-  const localTime = value => typeof value === 'string' ? Date.parse(value.slice(0, 16) + 'Z') : NaN;
-  const now = localTime(current.time);
-  let recentRain = false;
-  let recentlyWet = false;
-  let recentSnow = false;
-  let recentThaw = false;
-  let historyAvailable = false;
-  for (const [i, time] of (hourly.time || []).entries()) {
-    const age = (now - localTime(time)) / 3600000;
-    if (!Number.isFinite(age) || age < 0 || age > 6) continue;
-    const rain = number(hourly.rain?.[i]);
-    const showers = number(hourly.showers?.[i]);
-    const snow = number(hourly.snowfall?.[i]);
-    const temperature = number(hourly.temperature_2m?.[i]);
-    if (rain !== null || showers !== null || snow !== null) historyAvailable = true;
-    if ((rain ?? 0) + (showers ?? 0) > 0) {
-      recentRain = true;
-      if (age <= 2) recentlyWet = true;
-    }
-    if ((snow ?? 0) > 0) recentSnow = true;
-    if (temperature !== null && temperature > 0) recentThaw = true;
-  }
-  const groundTemperature = surface ?? air;
-  const freezingSurface = groundTemperature !== null && groundTemperature <= 0;
-  const snowRefreeze = (snowing || recentSnow || snowOnGround) &&
-    (recentThaw || (groundTemperature !== null && groundTemperature >= -2 && (snowing || recentSnow)));
-  const wet = raining || (recentlyWet && air !== null && air > 0 && !freezingSurface);
-  let iceRisk = 'low';
-  let reason = 'По доступным данным признаков обледенения нет. Состояние покрытия неизвестно.';
-  if (freezingCodes.includes(code)) {
-    iceRisk = 'high';
-    reason = 'Прогнозируются замерзающие дождь или морось.';
-  } else if (code === 48 || (freezingSurface && (raining || recentRain || snowRefreeze))) {
-    iceRisk = 'possible';
-    reason = code === 48 ? 'Прогнозируется туман с осаждением инея.' : surface !== null
-      ? 'Поверхность по модели не теплее 0 °C, есть признаки влаги или снега.'
-      : 'Воздух не теплее 0 °C и есть признаки влаги или снега. Температура поверхности неизвестна.';
-  } else if (groundTemperature === null || (!historyAvailable && Math.abs(groundTemperature) <= 3)) {
-    iceRisk = 'unknown';
-    reason = 'Недостаточно данных о температуре поверхности или недавних осадках.';
-  }
-  return { wet, raining, snow: snowing || snowOnGround, snowing, snowOnGround,
-    ice: iceRisk === 'high' || iceRisk === 'possible', iceRisk, reason, surface };
+  return WeatherTools.outdoorConditions(current, hourly);
 }
 
 function openMeteoSymbol(code) {
@@ -624,13 +571,14 @@ function renderOutdoorConditions(conditions) {
   const iceLabels = { high: 'Есть признаки гололёда', possible: 'Возможен гололёд', low: 'Признаков гололёда нет', unknown: 'Гололёд: нет данных' };
   ui.iceCondition.textContent = iceLabels[conditions.iceRisk];
   ui.iceCondition.dataset.risk = conditions.iceRisk;
+  ui.iceCondition.title = conditions.reason + ' Оценка по погодной модели, состояние тротуара неизвестно.';
   ui.rainCondition.dataset.active = String(conditions.wet);
   ui.snowCondition.dataset.active = String(conditions.snow);
 }
 
 const weatherVariables = [
   'temperature_2m', 'apparent_temperature', 'precipitation', 'rain', 'showers', 'snowfall',
-  'snow_depth', 'soil_temperature_0cm', 'weather_code', 'wind_speed_10m', 'wind_gusts_10m',
+  'snow_depth', 'soil_temperature_0cm', 'dew_point_2m', 'weather_code', 'wind_speed_10m', 'wind_gusts_10m',
   'wind_direction_10m', 'relative_humidity_2m', 'cloud_cover', 'uv_index', 'is_day',
 ].join(',');
 
@@ -648,7 +596,7 @@ function makeWeather(record, timeline, placeLabel, demo = false) {
     snowing: (number(record.snowfall) || 0) > 0 || [71, 73, 75, 77, 85, 86].includes(record.weather_code),
     rain: (number(record.rain) || 0) + (number(record.showers) || 0),
     code: number(record.weather_code), symbolCode: openMeteoSymbol(record.weather_code),
-    conditions: detectOutdoorConditions(current, timeline.localHourly),
+    conditions: detectOutdoorConditions({ ...current, time: record.time }, timeline.hourly),
     validAt: record.time, timezone: timeline.timezone, localHour: Number(stamp.slice(11, 13)),
     precipitationMinutes: number(record.interval) ? Number(record.interval) / 60 : 60,
     placeLabel, demo, raw: record,
@@ -809,6 +757,7 @@ function renderRecommendation() {
   ui.avatarWeatherHint.hidden = true;
   renderWeatherWardrobe(outfitText, effectiveTemp, {
     wet: isWet, snow: isSnow, ice: hasIce, symbolCode: weather.symbolCode,
+    walkCode: state.mode === 'walk' ? modeCode : '',
   });
   ui.adjustedTemp.textContent = temperatureLabel(effectiveTemp);
   ui.outfitCode.textContent = modeCode;
@@ -885,7 +834,7 @@ async function loadWeather(latitude, longitude, placeLabel = '', background = fa
       daily: 'sunset',
       past_days: '2',
       forecast_days: '7',
-      past_hours: '30',
+      past_hours: '74',
       forecast_hours: '145',
       timeformat: 'unixtime',
       wind_speed_unit: 'kmh',
@@ -1175,7 +1124,7 @@ async function startApp() {
       updateReloaded = true;
       location.reload();
     });
-    navigator.serviceWorker.register('./service-worker.js?v=117', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('./service-worker.js?v=118', { updateViaCache: 'none' })
       .then((registration) => registration.update().catch(() => {}))
       .catch(() => {});
   }

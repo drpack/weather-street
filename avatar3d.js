@@ -62,6 +62,7 @@
       attempt(1);
     }
     const wearables = new Map();
+    const thermalGeometry = new WeakMap();
     const updatedKinds = new Set(['cap', 'hoodie', 'lightJacket', 'longShirt', 'shorts', 'shortShirt', 'sportsPants', 'sweatshirt', 'tee', 'thermalBottom', 'thermalTop', 'thickHat', 'thickJeans', 'thinHat', 'winterJacket', 'shoes', 'waterproofShoes', 'boots', 'thinGloves', 'thickGloves', 'scarf', 'midJacket', 'thinJeans', 'spikes']);
     const fitted82 = new Set(['hoodie', 'longShirt', 'shorts', 'shortShirt', 'sweatshirt', 'tee', 'thermalTop', 'thickHat', 'thickJeans', 'thinHat', 'winterJacket', 'shoes', 'waterproofShoes', 'boots', 'midJacket', 'thinJeans', 'spikes']);
     const fitted83 = new Set(['thermalTop', 'longShirt', 'sweatshirt', 'hoodie', 'midJacket', 'thinJeans', 'thickJeans', 'shoes', 'waterproofShoes', 'boots', 'spikes']);
@@ -364,6 +365,64 @@
       }
     }
 
+    // The fitted thermal top and tee share a torso surface. Keep only the
+    // thermal sleeves under short sleeves, using connected components below
+    // the armpits to distinguish arms from the torso on the fitted mesh.
+    function thermalSleevesOnly(object, sleevesOnly) {
+      object.traverse(part => {
+        if (!part.isMesh || !part.geometry?.attributes?.position) return;
+        let entry = thermalGeometry.get(part);
+        if (!entry) {
+          entry = { full: part.geometry, sleeves: null };
+          thermalGeometry.set(part, entry);
+        }
+        if (!sleevesOnly) { part.geometry = entry.full; return; }
+        if (!entry.sleeves) {
+          const source = entry.full, pos = source.attributes.position;
+          const index = source.index;
+          if (!index) return;
+          const keys = [], parents = new Map();
+          for (let i = 0; i < pos.count; i++) {
+            keys.push([pos.getX(i), pos.getY(i), pos.getZ(i)].map(v => Math.round(v * 100000)).join(','));
+          }
+          function root(key) {
+            if (!parents.has(key)) parents.set(key, key);
+            let r = key;
+            while (parents.get(r) !== r) r = parents.get(r);
+            while (parents.get(key) !== key) { const next = parents.get(key); parents.set(key, r); key = next; }
+            return r;
+          }
+          function join(a, b) { parents.set(root(a), root(b)); }
+          for (let i = 0; i < index.count; i += 3) {
+            const a = index.getX(i), b = index.getX(i + 1), c = index.getX(i + 2);
+            if (Math.max(pos.getY(a), pos.getY(b), pos.getY(c)) >= 1.32) continue;
+            join(keys[a], keys[b]); join(keys[b], keys[c]);
+          }
+          const components = new Map();
+          for (let i = 0; i < pos.count; i++) {
+            if (!parents.has(keys[i])) continue;
+            const r = root(keys[i]), value = components.get(r) || { x: 0, count: 0 };
+            value.x += pos.getX(i); value.count++; components.set(r, value);
+          }
+          const arms = new Set([...components].filter(([, c]) => c.count > 30 && Math.abs(c.x / c.count) > 0.16).map(([r]) => r));
+          const kept = [];
+          for (let i = 0; i < index.count; i += 3) {
+            const a = index.getX(i), b = index.getX(i + 1), c = index.getX(i + 2);
+            const y = (pos.getY(a) + pos.getY(b) + pos.getY(c)) / 3;
+            const x = (pos.getX(a) + pos.getX(b) + pos.getX(c)) / 3;
+            const armBelow = [a, b, c].some(v => parents.has(keys[v]) && arms.has(root(keys[v])));
+            const sleeveBoundary = 0.175 + Math.max(0, y - 1.32) * 0.4;
+            if (y < 1.32 ? armBelow : y < 1.42 && Math.abs(x) > sleeveBoundary) kept.push(a, b, c);
+          }
+          const sleeves = new THREE.BufferGeometry();
+          for (const [name, attribute] of Object.entries(source.attributes)) sleeves.setAttribute(name, attribute);
+          sleeves.setIndex(kept);
+          entry.sleeves = sleeves;
+        }
+        part.geometry = entry.sleeves;
+      });
+    }
+
     function applyItems(items) {
       if (!state.root) return;
       const list = Array.isArray(items) ? items : [];
@@ -383,6 +442,12 @@
       const outerTop = [...topLayers].reverse().find(kind => [...(wearables.get(kind) || [])].some(object => object.visible));
       if (outerTop) for (const kind of topLayers) {
         if (kind !== outerTop) for (const object of wearables.get(kind) || []) object.visible = false;
+      }
+      const thermalRequested = list.some(item => item.worn && item.kind === 'thermalTop');
+      const showThermalSleeves = thermalRequested && ['tee', 'shortShirt'].includes(outerTop);
+      for (const object of wearables.get('thermalTop') || []) {
+        thermalSleevesOnly(object, showThermalSleeves);
+        if (showThermalSleeves) object.visible = true;
       }
       const topHem = { thermalTop: 1.04, tee: 1.04, shortShirt: 1.025, longShirt: 1.02,
         sweatshirt: 1.025, hoodie: 1.03, lightJacket: 1.01, midJacket: 1.01, winterJacket: 0.65 };
