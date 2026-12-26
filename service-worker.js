@@ -1,14 +1,14 @@
-const CACHE_NAME = 'weather-street-v111-pool-periods';
+const CACHE_NAME = 'weather-street-v112-layout';
 const APP_FILES = [
   './',
   './index.html',
-  './styles.css?v=111',
+  './styles.css?v=112',
   './avatar3d.js?v=109',
   './weather-tools.js?v=111',
   './landscape.js?v=108',
   './vendor/three/three.min.js',
   './vendor/three/GLTFLoader.js',
-  './app.js?v=111',
+  './app.js?v=112',
   './manifest.webmanifest',
   './assets/icon.svg',
   './assets/icon-192.png',

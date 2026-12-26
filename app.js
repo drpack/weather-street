@@ -724,9 +724,6 @@ function renderPool() {
   ui.poolNext.textContent = result.periods.length
     ? result.periods.map(p => '• ' + WeatherTools.periodDisplay(p, timeline.timezone, selected ? 'выбранное время' : 'сейчас')).join('\n')
     : 'В доступном прогнозе подходящих периодов нет.';
-  if (status === 'dangerous') {
-    ui.poolResult.dataset.status = 'uncomfortable';
-  }
   if (status === 'closed') {
     ui.poolResult.dataset.status = 'closed';
     const hours = result.now.hours;
@@ -749,6 +746,9 @@ function selectWeatherHour(offset) {
     state.weather = makeWeather(record, timeline, state.liveWeather.placeLabel, state.liveWeather.demo);
   }
   ui.timelineRange.value = String(timeline.offset);
+  const rangeMin = Number(ui.timelineRange.min), rangeMax = Number(ui.timelineRange.max);
+  const nowFraction = rangeMax > rangeMin ? (0 - rangeMin) / (rangeMax - rangeMin) : 0;
+  ui.timeline.style.setProperty('--now-position', 'calc(' + (nowFraction * 100) + '% + ' + (8 - 16 * nowFraction) + 'px)');
   ui.timelineTime.textContent = timeline.offset === 0 ? 'Сейчас · ' + WeatherTools.localDisplay(state.liveWeather.validAt, timeline.timezone)
     : WeatherTools.localDisplay(state.weather.validAt, timeline.timezone) + ' · ' + (timeline.offset > 0 ? '+' : '') + timeline.offset + ' ч';
   const selectedPool = WeatherTools.poolStatusAt(state.weather.raw, state.weather.validAt, timeline.timezone).status;
@@ -1166,7 +1166,7 @@ async function startApp() {
       updateReloaded = true;
       location.reload();
     });
-    navigator.serviceWorker.register('./service-worker.js?v=111', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('./service-worker.js?v=112', { updateViaCache: 'none' })
       .then((registration) => registration.update().catch(() => {}))
       .catch(() => {});
   }
