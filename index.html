@@ -7,7 +7,7 @@
     <meta name="description" content="Погода рядом с вами и совет, что надеть из вашего гардероба." />
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" href="./assets/icon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="./styles.css?v=108" />
+    <link rel="stylesheet" href="./styles.css?v=110" />
     <title>Что надеть?</title>
   </head>
   <body>
@@ -33,18 +33,12 @@
           <div class="condition-badges">
             <span id="rainCondition" class="condition-badge"></span>
             <span id="snowCondition" class="condition-badge"></span>
-            <span id="iceCondition" class="condition-badge"></span>
           </div>
         </div>
         <div class="compact-recommendation" aria-label="Подбор одежды">
           <div id="recommendationEmpty" class="recommendation-empty"><p>Определи местоположение, чтобы подобрать одежду.</p></div>
           <div id="recommendationContent" class="recommendation-content" hidden>
             <p id="adjustmentSummary" class="adjustment-summary"></p>
-            <div id="outfitDetails">
-              <div id="outfitText" class="compact-outfit-text"></div>
-              <div id="footwearNote" class="footwear-note" hidden></div>
-              <div id="outdoorNote" class="outdoor-note" hidden></div>
-            </div>
           </div>
         </div>
       </section>
@@ -52,7 +46,7 @@
       <section class="weather-card" aria-labelledby="weatherTitle">
         <div class="weather-head">
           <div>
-            <p class="eyebrow eyebrow-light">ПОГОДА РЯДОМ С ВАМИ</p>
+            <p id="weatherEyebrow" class="eyebrow eyebrow-light">ПОГОДА</p>
             <h2 id="weatherTitle">Текущее местоположение</h2>
           </div>
           <div class="weather-actions">
@@ -87,7 +81,7 @@
             <div class="weather-stat"><span>Влажность</span><strong id="humidityValue">—</strong></div>
             <div class="weather-stat"><span>УФ-индекс</span><strong id="uvValue">—</strong></div>
             <div class="weather-stat"><span>Направление ветра</span><strong id="directionValue">—</strong></div>
-            <div class="weather-stat"><span>Качество воздуха · EU AQI</span><strong id="airQualityValue">—</strong></div>
+            <div class="weather-stat"><span>Качество воздуха</span><strong id="airQualityValue">—</strong></div>
           </div>
           <p id="airBreakdown" class="air-breakdown"></p>
           <section class="pool-card" aria-labelledby="poolTitle">
@@ -95,15 +89,6 @@
             <p id="poolResult" class="pool-result">Нет данных</p>
             <p id="poolDetail" class="pool-detail"></p>
             <p id="poolNext" class="pool-detail"></p>
-            <p class="pool-detail">По температуре воздуха, ветру и порывам. Температура воды не учтена. При грозе плавать опасно.</p>
-            <details class="pool-thresholds"><summary>Пороги комфорта</summary>
-              <table><thead><tr><th>Воздух, °C</th><th>Ветер, км/ч</th><th>Порывы, км/ч</th></tr></thead>
-                <tbody><tr><td>−33…−15</td><td>≤ 5</td><td>≤ 10</td></tr>
-                  <tr><td>−14…−5</td><td>≤ 10</td><td>≤ 15</td></tr>
-                  <tr><td>−4…+5</td><td>≤ 15</td><td>≤ 25</td></tr>
-                  <tr><td>+6…+43</td><td>≤ 20</td><td>≤ 30</td></tr></tbody>
-              </table>
-            </details>
           </section>
           <section id="timeline" class="timeline" aria-labelledby="timelineTitle" hidden>
             <div class="timeline-head"><h3 id="timelineTitle">Погода по часам</h3><button id="timelineNow" class="quiet-button" type="button">Сейчас</button></div>
@@ -116,6 +101,7 @@
         </div>
         <div class="weather-links">
           <button id="refreshBtn" class="quiet-button" type="button" hidden>Обновить погоду</button>
+          <button id="geoBtn" class="quiet-button" type="button" hidden>По геопозиции</button>
           <button id="manualCityToggle" class="quiet-button city-toggle" type="button">Указать город вручную</button>
         </div>
         <p id="statusMessage" class="status-message" role="status" aria-live="polite"></p>
@@ -138,10 +124,10 @@
     </main>
     <script src="./vendor/three/three.min.js" defer></script>
     <script src="./vendor/three/GLTFLoader.js" defer></script>
-  <script src="./weather-tools.js?v=108" defer></script>
+  <script src="./weather-tools.js?v=110" defer></script>
   <script src="./landscape.js?v=108" defer></script>
   <script src="./avatar3d.js?v=109" defer></script>
-  <script src="./app.js?v=108" defer></script>
+  <script src="./app.js?v=110" defer></script>
   </body>
 </html>
 

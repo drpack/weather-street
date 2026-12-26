@@ -274,7 +274,9 @@ html.phone-preview .avatar-stage { height: auto; aspect-ratio: 9 / 20; }
 .timeline-ticks { display: flex; justify-content: space-between; color: #aebbb0; font-size: 10px; }
 .timeline .quiet-button { margin: 0; }
 .timeline-time { color: var(--lime); font-size: 12px; font-weight: 720; }
-.weather-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.weather-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.weather-stats.extra-stats { margin-top: 6px; }
+.weather-stat { align-content: start; gap: 5px; }
 .weather-stat strong { white-space: normal; overflow-wrap: anywhere; }
 .air-breakdown { margin-top: 10px; }
 @media (prefers-reduced-motion: reduce) { .landscape-weather { opacity: .8; } }

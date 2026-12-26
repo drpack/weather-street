@@ -73,13 +73,29 @@
     }
     return Math.min(depth, .5);
   }
-  function nearestPoolHour(current, hourly, index) {
-    const now = poolComfort(current.temperature_2m, current.wind_speed_10m, current.wind_gusts_10m);
-    const storm = code => [95, 96, 99].includes(code);
-    if (now.status === 'comfortable' && !storm(current.weather_code)) return { now, index: null, found: true };
+  function poolHours(seconds, timezone) {
+    const stamp = localStamp(seconds, timezone);
+    if (!stamp) return null;
+    const date = stamp.slice(5, 10);
+    const hour = Number(stamp.slice(11, 13));
+    const start = date === '01-01' ? 14 : 7;
+    const end = date === '12-31' ? 12 : 22;
+    return { start, end, open: hour >= start && hour < end };
+  }
+  function poolStatusAt(record, seconds, timezone) {
+    const comfort = poolComfort(record.temperature_2m, record.wind_speed_10m, record.wind_gusts_10m);
+    const hours = poolHours(seconds, timezone);
+    const storm = [95, 96, 97, 99].includes(record.weather_code);
+    const status = storm ? 'dangerous' : !hours ? 'unknown' : !hours.open ? 'closed' : comfort.status;
+    return { status, comfort, hours };
+  }
+  function nearestPoolHour(current, hourly, index, timezone = 'UTC') {
+    const now = poolStatusAt(current, number(current.time) ?? hourly?.time?.[index], timezone);
+    if (now.status === 'comfortable') return { now, index: null, found: true };
     for (let i = index + 1; i < (hourly?.time || []).length && i <= index + 72; i++) {
-      if (storm(hourly.weather_code?.[i])) continue;
-      const result = poolComfort(hourly.temperature_2m?.[i], hourly.wind_speed_10m?.[i], hourly.wind_gusts_10m?.[i]);
+      const record = hourlyRecord(hourly, i, timezone);
+      if (!record) continue;
+      const result = poolStatusAt(record, hourly.time[i], timezone);
       if (result.status === 'comfortable') return { now, index: i, found: true };
     }
     return { now, index: null, found: false };
@@ -90,5 +106,5 @@
     // Meteorological direction is where the wind comes FROM. East is right.
     return { x: -Math.sin(angle) * v, y: Math.cos(angle) * v };
   }
-  return { number, poolComfort, localStamp, localDisplay, hourlyRecord, currentIndex, estimatedSnowDepth, nearestPoolHour, windVector };
+  return { number, poolComfort, poolHours, poolStatusAt, localStamp, localDisplay, hourlyRecord, currentIndex, estimatedSnowDepth, nearestPoolHour, windVector };
 });

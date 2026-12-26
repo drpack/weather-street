@@ -6,6 +6,7 @@ const ui = {
   refresh: byId('refreshBtn'),
   status: byId('statusMessage'),
   cityToggle: byId('manualCityToggle'),
+  geo: byId('geoBtn'), weatherEyebrow: byId('weatherEyebrow'),
   cityForm: byId('cityForm'),
   cityInput: byId('cityInput'),
   citySearch: byId('citySearchBtn'),
@@ -27,7 +28,6 @@ const ui = {
   outdoorConditions: byId('outdoorConditions'),
   rainCondition: byId('rainCondition'),
   snowCondition: byId('snowCondition'),
-  iceCondition: byId('iceCondition'),
   cloud: byId('cloudValue'), humidity: byId('humidityValue'), uv: byId('uvValue'),
   direction: byId('directionValue'), airQuality: byId('airQualityValue'), airBreakdown: byId('airBreakdown'),
   poolResult: byId('poolResult'), poolDetail: byId('poolDetail'), poolNext: byId('poolNext'),
@@ -36,16 +36,12 @@ const ui = {
   recommendationEmpty: byId('recommendationEmpty'),
   recommendationContent: byId('recommendationContent'),
   outfitToggle: byId('outfitToggle'),
-  outfitDetails: byId('outfitDetails'),
   adjustedTemp: byId('adjustedTemp'),
   clothingTemperature: byId('clothingTemperature'),
   airTemperature: byId('airTemperature'),
   airTemp: byId('airTemp'),
   adjustmentSummary: byId('adjustmentSummary'),
   outfitCode: byId('outfitCode'),
-  outfitText: byId('outfitText'),
-  footwear: byId('footwearNote'),
-  outdoor: byId('outdoorNote'),
   avatarStage: byId('avatarStage'),
   avatarCanvas: byId('avatarCanvas'),
   avatarFallback: byId('avatarFallback'),
@@ -598,6 +594,9 @@ function renderWeather() {
   ui.weatherEmpty.hidden = true;
   ui.weatherContent.hidden = false;
   ui.refresh.hidden = false;
+  const isGeo = !weather.demo && state.weatherLocation?.source === 'geo';
+  ui.weatherEyebrow.textContent = isGeo ? 'ПОГОДА РЯДОМ С ВАМИ' : 'ПОГОДА';
+  ui.geo.hidden = weather.demo || isGeo;
   ui.weatherTitle.textContent = weather.demo ? 'Предпросмотр' : (weather.placeLabel || 'Погода по геопозиции');
   ui.weatherIcon.textContent = weatherEmoji(weather.symbolCode);
   ui.temperature.textContent = temperatureLabel(weather.temperatureC);
@@ -620,9 +619,6 @@ function renderOutdoorConditions(conditions) {
   if (!conditions) return;
   ui.rainCondition.textContent = conditions.raining ? 'Дождь идёт' : conditions.wet ? 'Недавно был дождь' : 'Дождя нет';
   ui.snowCondition.textContent = conditions.snowing ? 'Снег идёт' : conditions.snowOnGround ? 'Снег на земле' : 'Снега нет';
-  const labels = { high: 'Есть признаки гололёда', possible: 'Возможны признаки гололёда', low: 'Признаков гололёда нет', unknown: 'Гололёд: нет данных' };
-  ui.iceCondition.textContent = labels[conditions.iceRisk];
-  ui.iceCondition.dataset.risk = conditions.iceRisk;
   ui.rainCondition.dataset.active = String(conditions.wet);
   ui.snowCondition.dataset.active = String(conditions.snow);
 }
@@ -673,43 +669,47 @@ function renderWeatherExtras(weather) {
   const aqi = optionalWeatherNumber(air?.european_aqi);
   const bands = ['Хорошее', 'Приемлемое', 'Умеренное', 'Плохое', 'Очень плохое', 'Чрезвычайно плохое'];
   const index = aqi == null ? -1 : aqi <= 20 ? 0 : aqi <= 40 ? 1 : aqi <= 60 ? 2 : aqi <= 80 ? 3 : aqi <= 100 ? 4 : 5;
-  ui.airQuality.textContent = index < 0 ? 'Нет данных' : Math.round(aqi) + ' · ' + bands[index];
+  ui.airQuality.textContent = index < 0 ? 'Нет данных' : bands[index];
   const pollutants = [
-    ['pm2_5', 'PM₂.₅'], ['pm10', 'PM₁₀'], ['nitrogen_dioxide', 'NO₂'],
-    ['ozone', 'O₃'], ['sulphur_dioxide', 'SO₂'],
+    ['pm2_5', 'мелкие частицы пыли (PM₂.₅)'], ['pm10', 'крупные частицы пыли (PM₁₀)'],
+    ['nitrogen_dioxide', 'диоксид азота (NO₂)'], ['ozone', 'озон (O₃)'], ['sulphur_dioxide', 'диоксид серы (SO₂)'],
   ];
   const ranked = pollutants.map(([key, name]) => ({
     name, index: optionalWeatherNumber(air?.['european_aqi_' + key]), value: optionalWeatherNumber(air?.[key]),
   })).filter(p => p.index !== null).sort((a, b) => b.index - a.index);
   ui.airBreakdown.textContent = ranked.length
-    ? 'Наибольший вклад в индекс: ' + ranked.filter(p => p.index === ranked[0].index).map(p => p.name).join(', ') +
-      '. ' + ranked.map(p => p.name + ' ' + (p.value == null ? '—' : p.value.toLocaleString('ru-RU', { maximumFractionDigits: 1 }) + ' мкг/м³') + ' (индекс ' + Math.round(p.index) + ')').join(' · ')
+    ? 'На оценку воздуха больше всего влияют ' + ranked.filter(p => p.index === ranked[0].index)
+      .map(p => p.name + (p.value == null ? '' : ' — ' + p.value.toLocaleString('ru-RU', { maximumFractionDigits: 1 }) + ' мкг/м³')).join('; ') + '.'
     : 'Данные о загрязнителях сейчас недоступны.';
 }
 
 function renderPool() {
   if (!state.liveWeather || !state.timeline) return;
   const timeline = state.timeline;
-  const result = WeatherTools.nearestPoolHour(state.liveWeather.raw, timeline.hourly, timeline.nowIndex);
+  const result = WeatherTools.nearestPoolHour(state.liveWeather.raw, timeline.hourly, timeline.nowIndex, timeline.timezone);
   const status = result.now.status;
   ui.poolResult.dataset.status = status;
-  const storm = [95, 96, 99].includes(state.liveWeather.code);
-  ui.poolResult.textContent = storm ? 'Гроза · не плавать' : status === 'comfortable' ? 'Сейчас комфортно' :
-    status === 'uncomfortable' ? 'Сейчас некомфортно' : 'Недостаточно данных';
+  const labels = { dangerous: 'Сейчас опасно · гроза', closed: 'Бассейн сейчас закрыт',
+    comfortable: 'Сейчас комфортно', uncomfortable: 'Сейчас некомфортно', unknown: 'Недостаточно данных' };
+  ui.poolResult.textContent = labels[status];
   const raw = state.liveWeather.raw;
   const values = [raw.temperature_2m, raw.wind_speed_10m, raw.wind_gusts_10m];
   ui.poolDetail.textContent = values.every(v => optionalWeatherNumber(v) !== null)
     ? 'Воздух ' + temperatureLabel(raw.temperature_2m) + ' · ветер ' + Math.round(raw.wind_speed_10m) +
       ' км/ч · порывы ' + Math.round(raw.wind_gusts_10m) + ' км/ч' +
-      (result.now.reasons?.length ? ' · ' + result.now.reasons.join(', ') : '')
+      (result.now.comfort.reasons?.length ? ' · ' + result.now.comfort.reasons.join(', ') : '')
     : 'Нет полного набора температуры, ветра и порывов.';
   ui.poolNext.textContent = result.found
     ? result.index === null ? 'Ближайшее подходящее время — сейчас.' :
       'Ближайший подходящий час — ' + WeatherTools.localDisplay(timeline.hourly.time[result.index], timeline.timezone) + '.'
     : 'В ближайшие 72 часа подходящий час по доступным данным не найден.';
-  if (storm) {
+  if (status === 'dangerous') {
     ui.poolResult.dataset.status = 'uncomfortable';
-    ui.poolDetail.textContent += ' Гроза — не выходи в бассейн.';
+  }
+  if (status === 'closed') {
+    ui.poolResult.dataset.status = 'closed';
+    const hours = result.now.hours;
+    ui.poolDetail.textContent = 'Сегодня работает с ' + hours.start + ':00 до ' + hours.end + ':00.';
   }
 }
 
@@ -730,9 +730,10 @@ function selectWeatherHour(offset) {
   ui.timelineRange.value = String(timeline.offset);
   ui.timelineTime.textContent = timeline.offset === 0 ? 'Сейчас · ' + WeatherTools.localDisplay(state.liveWeather.validAt, timeline.timezone)
     : WeatherTools.localDisplay(state.weather.validAt, timeline.timezone) + ' · ' + (timeline.offset > 0 ? '+' : '') + timeline.offset + ' ч';
-  const selectedPool = WeatherTools.poolComfort(state.weather.temperatureC, state.weather.windKmh, state.weather.gustKmh).status;
+  const selectedPool = WeatherTools.poolStatusAt(state.weather.raw, state.weather.validAt, timeline.timezone).status;
+  const poolLabels = { dangerous: 'опасно, гроза', closed: 'закрыт', comfortable: 'комфортно', uncomfortable: 'некомфортно', unknown: 'нет данных' };
   ui.timelineCaption.textContent = (timeline.offset < 0 ? 'Прошлая модельная оценка' : timeline.offset > 0 ? 'Прогноз' : 'Текущие условия') +
-    ' · время выбранной локации · бассейн: ' + (selectedPool === 'comfortable' ? 'комфортно' : selectedPool === 'uncomfortable' ? 'некомфортно' : 'нет данных');
+    ' · время выбранной локации · бассейн: ' + poolLabels[selectedPool];
   renderWeather();
 }
 
@@ -791,7 +792,6 @@ function renderRecommendation() {
   });
   ui.adjustedTemp.textContent = temperatureLabel(effectiveTemp);
   ui.outfitCode.textContent = modeCode;
-  ui.outfitText.textContent = outfitText;
 
   const adjustments = [];
   if (wind > 0) adjustments.push(`ветер −${wind}°`);
@@ -800,16 +800,6 @@ function renderRecommendation() {
     ? `Воздух ${temperatureLabel(weather.temperatureC, 1)} · поправки: ${adjustments.join(' · ')}`
     : `Воздух ${temperatureLabel(weather.temperatureC, 1)} · дополнительных поправок нет`;
 
-  const shoes = footwearNote(effectiveTemp, isWet, isSnow, hasIce);
-  ui.footwear.hidden = !shoes;
-  ui.footwear.textContent = shoes;
-  const notes = [];
-  if (state.mode === 'car') {
-    notes.push('Для долгой прогулки после парковки переключись на «Пешком». В машине зимнюю куртку можно расстегнуть или снять.');
-  }
-  if (weather.demo) notes.push('Сейчас включён демонстрационный пример. Нажми «Определить местоположение», чтобы запросить реальную погоду.');
-  ui.outdoor.hidden = notes.length === 0;
-  ui.outdoor.textContent = notes.join(' ');
 }
 
 async function loadAirQuality(latitude, longitude, request) {
@@ -887,7 +877,12 @@ async function loadWeather(latitude, longitude, placeLabel = '', background = fa
       throw new Error('В ответе Open-Meteo нет температуры или скорости ветра.');
     }
     if (request !== state.weatherRequest) return;
-    state.weatherLocation = { latitude, longitude, placeLabel };
+    const source = resolveCity ? 'geo' : background ? state.weatherLocation?.source || 'manual' : 'manual';
+    state.weatherLocation = { latitude, longitude, placeLabel, source };
+    if (resolveCity) {
+      localStorage.removeItem('weather-street-manual-place');
+      showCityForm(false);
+    }
     state.weatherFetchedAt = Date.now();
     const oldOffset = background ? state.timeline?.offset || 0 : 0;
     const timezone = data.timezone || 'UTC';
@@ -1060,9 +1055,9 @@ function activateDemoPreview() {
 }
 
 ui.locate.addEventListener('click', () => {
-  localStorage.removeItem('weather-street-manual-place');
   requestLocation();
 });
+ui.geo.addEventListener('click', requestLocation);
 let timelineFrame = 0;
 ui.timelineRange.addEventListener('input', () => {
   if (timelineFrame) cancelAnimationFrame(timelineFrame);
@@ -1151,7 +1146,7 @@ async function startApp() {
       updateReloaded = true;
       location.reload();
     });
-    navigator.serviceWorker.register('./service-worker.js?v=109', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('./service-worker.js?v=110', { updateViaCache: 'none' })
       .then((registration) => registration.update().catch(() => {}))
       .catch(() => {});
   }
