@@ -172,11 +172,34 @@
     return date + ' · ' + clock.format(new Date(period.start * 1000)) + '–' +
       clock.format(new Date(period.end * 1000)) + (period.ongoing ? ' · ' + ongoingLabel : '');
   }
+  function sunsetByDate(daily, timezone) {
+    const result = {};
+    for (const value of daily?.sunset || []) {
+      const time = number(value);
+      if (time === null || time <= 0) continue;
+      const date = localStamp(time, timezone).slice(0, 10);
+      if (date) result[date] = time;
+    }
+    return result;
+  }
+  function poolPeriodParts(period, timezone, sunsets = {}) {
+    const date = localStamp(period.start, timezone).slice(0, 10);
+    const day = new Intl.DateTimeFormat('ru-RU', {
+      timeZone: timezone || 'UTC', weekday: 'short', day: 'numeric', month: 'short',
+    }).format(new Date(period.start * 1000));
+    const clock = new Intl.DateTimeFormat('ru-RU', {
+      timeZone: timezone || 'UTC', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+    });
+    const format = time => clock.format(new Date(time * 1000));
+    const sunset = number(sunsets[date]);
+    return { day, range: format(period.start) + '–' + format(period.end),
+      sunset: sunset === null ? null : format(sunset) };
+  }
   function windVector(degrees, speed) {
     const angle = (number(degrees) ?? 0) * Math.PI / 180;
     const v = Math.max(0, number(speed) ?? 0);
     // Meteorological direction is where the wind comes FROM. East is right.
     return { x: -Math.sin(angle) * v, y: Math.cos(angle) * v };
   }
-  return { number, airExplanation, poolComfort, poolHours, poolStatusAt, poolPeriods, periodDisplay, localStamp, localDisplay, hourlyRecord, currentIndex, estimatedSnowDepth, nearestPoolHour, windVector };
+  return { number, airExplanation, poolComfort, poolHours, poolStatusAt, poolPeriods, periodDisplay, sunsetByDate, poolPeriodParts, localStamp, localDisplay, hourlyRecord, currentIndex, estimatedSnowDepth, nearestPoolHour, windVector };
 });

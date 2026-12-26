@@ -60,6 +60,14 @@ assert.deepEqual(periods.map(p => [p.start, p.end, p.ongoing]), [
   [stamp('2026-12-31T07:00:00Z'), stamp('2026-12-31T12:00:00Z'), false],
 ]);
 assert.match(w.periodDisplay(periods[0], 'UTC'), /среда.*14:00–18:00.*сейчас/);
+const sunsets = w.sunsetByDate({ sunset: [
+  stamp('2026-12-30T16:42:00Z'), null, stamp('2026-12-31T16:43:00Z'),
+] }, 'Europe/Oslo');
+assert.equal(sunsets['2026-12-30'], stamp('2026-12-30T16:42:00Z'));
+assert.equal(w.poolPeriodParts(periods[0], 'Europe/Oslo', sunsets).sunset, '17:42');
+assert.equal(w.poolPeriodParts(periods[0], 'UTC', {}).sunset, null);
+const eastSunsets = w.sunsetByDate({ sunset: [stamp('2026-12-30T23:30:00Z')] }, 'Asia/Tokyo');
+assert.ok(eastSunsets['2026-12-31']);
 assert.equal(w.localStamp(0, 'UTC'), '1970-01-01T00:00');
 assert.equal(w.hourlyRecord(hourly, 1, 'UTC').time, '1970-01-02T08:00');
 assert.equal(w.estimatedSnowDepth({ time: 3600, snow_depth: 0 }, {

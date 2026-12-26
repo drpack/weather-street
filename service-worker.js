@@ -1,20 +1,20 @@
-const CACHE_NAME = 'weather-street-v115-model-cache';
+const CACHE_NAME = 'weather-street-v116-sunset-pwa';
 const MODEL_CACHE = 'weather-street-models-v1';
 const isVersionedModel = url => url.pathname.toLowerCase().endsWith('.glb') && url.searchParams.has('v');
 const APP_FILES = [
   './',
   './index.html',
-  './styles.css?v=113',
+  './styles.css?v=116',
   './avatar3d.js?v=115',
-  './weather-tools.js?v=114',
+  './weather-tools.js?v=116',
   './landscape.js?v=108',
   './vendor/three/three.min.js',
   './vendor/three/GLTFLoader.js',
-  './app.js?v=115',
-  './manifest.webmanifest',
-  './assets/icon.svg',
-  './assets/icon-192.png',
-  './assets/icon-512.png',
+  './app.js?v=116',
+  './manifest.webmanifest?v=116',
+  './assets/icon.svg?v=116',
+  './assets/icon-192.png?v=116',
+  './assets/icon-512.png?v=116',
   './assets/avatar-front.png',
   './assets/avatar-back.png',
   './odezhda_po_pogode.csv',

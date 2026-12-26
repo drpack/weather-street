@@ -288,7 +288,14 @@ html.phone-preview .avatar-stage { height: auto; aspect-ratio: 9 / 20; }
 .weather-stat { align-content: start; gap: 5px; }
 .weather-stat strong { white-space: normal; overflow-wrap: anywhere; }
 .air-breakdown { margin-top: 10px; white-space: pre-line; }
-.pool-periods { white-space: pre-line; line-height: 1.65; }
+.pool-periods { line-height: 1.65; }
+.pool-period-row { display: flex; align-items: center; gap: 8px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pool-period-day { flex: 1; min-width: 0; }
+.pool-period-sunset { display: inline-flex; align-items: center; gap: 3px; color: #ffd28b; }
+.pool-period-sunset svg { width: 15px; height: 15px; flex: none; }
+@media (max-width: 360px) {
+  .pool-period-row { gap: 4px; font-size: 10px; }
+}
 @media (prefers-reduced-motion: reduce) { .landscape-weather { opacity: .8; } }
 
 @media (prefers-reduced-motion: reduce) {

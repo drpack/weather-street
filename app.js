@@ -698,9 +698,30 @@ function renderPool() {
       ' км/ч · порывы ' + Math.round(raw.wind_gusts_10m) + ' км/ч' +
       (result.now.comfort.reasons?.length ? ' · ' + result.now.comfort.reasons.join(', ') : '')
     : 'Нет полного набора температуры, ветра и порывов.';
-  ui.poolNext.textContent = result.periods.length
-    ? result.periods.map(p => '• ' + WeatherTools.periodDisplay(p, timeline.timezone, selected ? 'выбранное время' : 'сейчас')).join('\n')
-    : 'В доступном прогнозе подходящих периодов нет.';
+  ui.poolNext.replaceChildren();
+  if (!result.periods.length) {
+    ui.poolNext.textContent = 'В доступном прогнозе подходящих периодов нет.';
+  } else {
+    for (const period of result.periods) {
+      const parts = WeatherTools.poolPeriodParts(period, timeline.timezone, timeline.sunsets);
+      const row = document.createElement('span');
+      row.className = 'pool-period-row';
+      const day = document.createElement('span');
+      day.className = 'pool-period-day';
+      day.textContent = parts.day;
+      const range = document.createElement('span');
+      range.textContent = parts.range;
+      if (period.ongoing) range.title = selected ? 'Выбранное время входит в период' : 'Период идёт сейчас';
+      const sunset = document.createElement('span');
+      sunset.className = 'pool-period-sunset';
+      sunset.title = parts.sunset ? 'Закат в этот день: ' + parts.sunset : 'Время заката недоступно';
+      sunset.setAttribute('aria-label', sunset.title);
+      sunset.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 17h20M6 17a6 6 0 0 1 12 0M12 3v4M3.5 9l2.5 2M20.5 9 18 11M5 21h14"/></svg>';
+      sunset.append(document.createTextNode(parts.sunset || '—'));
+      row.append(day, range, sunset);
+      ui.poolNext.append(row);
+    }
+  }
   if (status === 'closed') {
     ui.poolResult.dataset.status = 'closed';
     const hours = result.now.hours;
@@ -861,6 +882,9 @@ async function loadWeather(latitude, longitude, placeLabel = '', background = fa
       longitude: Number(longitude).toFixed(4),
       current: weatherVariables,
       hourly: weatherVariables,
+      daily: 'sunset',
+      past_days: '2',
+      forecast_days: '7',
       past_hours: '30',
       forecast_hours: '145',
       timeformat: 'unixtime',
@@ -889,7 +913,8 @@ async function loadWeather(latitude, longitude, placeLabel = '', background = fa
     const nowIndex = WeatherTools.currentIndex(hourly?.time, current.time);
     if (nowIndex < 0) throw new Error('В ответе нет почасового прогноза.');
     const localHourly = { ...hourly, time: hourly.time.map(t => WeatherTools.localStamp(t, timezone)) };
-    state.timeline = { hourly, localHourly, timezone, nowIndex, offset: 0 };
+    state.timeline = { hourly, localHourly, timezone, nowIndex, offset: 0,
+      sunsets: WeatherTools.sunsetByDate(data.daily, timezone) };
     state.liveWeather = makeWeather(current, state.timeline, placeLabel);
     state.air = null;
     showStatus('');
@@ -1042,7 +1067,14 @@ function activateDemoPreview() {
       pm2_5: 11, pm10: 20, nitrogen_dioxide: 9, ozone: 34, sulphur_dioxide: 4 });
   }
   const timezone = 'UTC';
+  const demoSunsets = [];
+  for (let day = -2; day <= 7; day++) {
+    const date = new Date(now * 1000);
+    date.setUTCHours(19, 30, 0, 0);
+    demoSunsets.push(date.getTime() / 1000 + day * 86400);
+  }
   state.timeline = { hourly, timezone, nowIndex: 30, offset: 0,
+    sunsets: WeatherTools.sunsetByDate({ sunset: demoSunsets }, timezone),
     localHourly: { ...hourly, time: hourly.time.map(t => WeatherTools.localStamp(t, timezone)) } };
   state.liveWeather = makeWeather(sample(now), state.timeline, 'Предпросмотр', true);
   state.air = { current: airByTime.get(hour), byTime: airByTime };
@@ -1143,7 +1175,7 @@ async function startApp() {
       updateReloaded = true;
       location.reload();
     });
-    navigator.serviceWorker.register('./service-worker.js?v=115', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('./service-worker.js?v=116', { updateViaCache: 'none' })
       .then((registration) => registration.update().catch(() => {}))
       .catch(() => {});
   }
