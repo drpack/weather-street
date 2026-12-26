@@ -1,4 +1,4 @@
-const CACHE_NAME = 'weather-street-v116-sunset-pwa';
+const CACHE_NAME = 'weather-street-v117-pwa-name';
 const MODEL_CACHE = 'weather-street-models-v1';
 const isVersionedModel = url => url.pathname.toLowerCase().endsWith('.glb') && url.searchParams.has('v');
 const APP_FILES = [
@@ -11,7 +11,7 @@ const APP_FILES = [
   './vendor/three/three.min.js',
   './vendor/three/GLTFLoader.js',
   './app.js?v=116',
-  './manifest.webmanifest?v=116',
+  './manifest.webmanifest?v=117',
   './assets/icon.svg?v=116',
   './assets/icon-192.png?v=116',
   './assets/icon-512.png?v=116',
