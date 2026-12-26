@@ -1,5 +1,16 @@
 const assert = require('node:assert/strict');
 const w = require('../weather-tools');
+for (const [key, name, explanation] of [
+  ['pm2_5', 'PM₂.₅', 'лёгкие'], ['pm10', 'PM₁₀', 'пыли'],
+  ['nitrogen_dioxide', 'NO₂', 'сгорании'], ['ozone', 'O₃', 'солнечном свету'],
+  ['sulphur_dioxide', 'SO₂', 'топлива'],
+]) {
+  const text = w.airExplanation({ ['european_aqi_' + key]: 45, [key]: 12.5 });
+  assert(text.includes(name) && text.includes(explanation) && text.includes('12,5'));
+  if (key !== 'ozone') assert(!text.includes('Озон'));
+}
+assert(w.airExplanation({ european_aqi_pm2_5: 30, european_aqi_ozone: 30 }).includes('Главные показатели'));
+assert(w.airExplanation(null).includes('недоступны'));
 
 for (const [temperature, wind, gust] of [[-33, 5, 10], [-15, 5, 10], [-14, 10, 15],
   [-5, 10, 15], [-4, 15, 25], [5, 15, 25], [6, 20, 30], [43, 20, 30]]) {

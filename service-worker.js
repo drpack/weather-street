@@ -1,14 +1,14 @@
-const CACHE_NAME = 'weather-street-v113-narrow-slots';
+const CACHE_NAME = 'weather-street-v114-air-explanations';
 const APP_FILES = [
   './',
   './index.html',
   './styles.css?v=113',
   './avatar3d.js?v=109',
-  './weather-tools.js?v=111',
+  './weather-tools.js?v=114',
   './landscape.js?v=108',
   './vendor/three/three.min.js',
   './vendor/three/GLTFLoader.js',
-  './app.js?v=113',
+  './app.js?v=114',
   './manifest.webmanifest',
   './assets/icon.svg',
   './assets/icon-192.png',

@@ -11,6 +11,25 @@
     { min: 6, max: 43, wind: 20, gust: 30 },
   ];
   const number = value => value == null || value === '' || !Number.isFinite(Number(value)) ? null : Number(value);
+  const airPollutants = [
+    { key: 'pm2_5', name: 'Мелкие частицы PM₂.₅', description: 'Это крошечные частицы дыма, сажи и пыли, которые могут проникать глубоко в лёгкие.' },
+    { key: 'pm10', name: 'Частицы PM₁₀', description: 'Это взвешенные в воздухе частицы пыли, почвы и других материалов размером до 10 микрометров.' },
+    { key: 'nitrogen_dioxide', name: 'Диоксид азота (NO₂)', description: 'Это газ, который появляется при сгорании топлива, например в двигателях и котельных.' },
+    { key: 'ozone', name: 'Озон (O₃)', description: 'У земли это газ, который образуется при реакции загрязняющих веществ на солнечном свету.' },
+    { key: 'sulphur_dioxide', name: 'Диоксид серы (SO₂)', description: 'Это газ, который выделяется при сгорании топлива с серой и при некоторых промышленных процессах.' },
+  ];
+  function airExplanation(air) {
+    const ranked = airPollutants.map(p => ({ ...p, index: number(air?.['european_aqi_' + p.key]), value: number(air?.[p.key]) }))
+      .filter(p => p.index !== null).sort((a, b) => b.index - a.index);
+    if (!ranked.length) return 'Данные о загрязнителях сейчас недоступны.';
+    const strongest = ranked.filter(p => p.index === ranked[0].index);
+    const levels = ['низкий', 'приемлемый', 'умеренный', 'высокий', 'очень высокий', 'чрезвычайно высокий'];
+    const level = n => levels[n <= 20 ? 0 : n <= 40 ? 1 : n <= 60 ? 2 : n <= 80 ? 3 : n <= 100 ? 4 : 5];
+    return [strongest.length === 1 ? 'Главный показатель оценки воздуха' : 'Главные показатели оценки воздуха',
+      ...strongest.map(p => p.name + ' · уровень ' + level(p.index) +
+        (p.value === null ? '' : ' · ' + p.value.toLocaleString('ru-RU', { maximumFractionDigits: 1 }) + ' мкг/м³') + '. ' + p.description),
+    ].join('\n');
+  }
   function poolComfort(temperature, wind, gust) {
     const t = number(temperature), w = number(wind), g = number(gust);
     if (t === null || w === null || g === null || w < 0 || g < 0) return { status: 'unknown' };
@@ -159,5 +178,5 @@
     // Meteorological direction is where the wind comes FROM. East is right.
     return { x: -Math.sin(angle) * v, y: Math.cos(angle) * v };
   }
-  return { number, poolComfort, poolHours, poolStatusAt, poolPeriods, periodDisplay, localStamp, localDisplay, hourlyRecord, currentIndex, estimatedSnowDepth, nearestPoolHour, windVector };
+  return { number, airExplanation, poolComfort, poolHours, poolStatusAt, poolPeriods, periodDisplay, localStamp, localDisplay, hourlyRecord, currentIndex, estimatedSnowDepth, nearestPoolHour, windVector };
 });

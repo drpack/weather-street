@@ -675,31 +675,7 @@ function renderWeatherExtras(weather) {
   const bands = ['Хорошее', 'Приемлемое', 'Умеренное', 'Плохое', 'Очень плохое', 'Чрезвычайно плохое'];
   const index = aqi == null ? -1 : aqi <= 20 ? 0 : aqi <= 40 ? 1 : aqi <= 60 ? 2 : aqi <= 80 ? 3 : aqi <= 100 ? 4 : 5;
   ui.airQuality.textContent = index < 0 ? 'Нет данных' : bands[index];
-  const pollutants = [
-    ['pm2_5', 'мелкие частицы пыли (PM₂.₅)'], ['pm10', 'крупные частицы пыли (PM₁₀)'],
-    ['nitrogen_dioxide', 'диоксид азота (NO₂)'], ['ozone', 'озон (O₃)'], ['sulphur_dioxide', 'диоксид серы (SO₂)'],
-  ];
-  const ranked = pollutants.map(([key, name]) => ({
-    name, index: optionalWeatherNumber(air?.['european_aqi_' + key]), value: optionalWeatherNumber(air?.[key]),
-  })).filter(p => p.index !== null).sort((a, b) => b.index - a.index);
-  if (!ranked.length) {
-    ui.airBreakdown.textContent = 'Данные о загрязнителях сейчас недоступны.';
-    return;
-  }
-  const strongest = ranked.filter(p => p.index === ranked[0].index);
-  const describe = p => p.name + (p.value == null ? '' : ' — ' + p.value.toLocaleString('ru-RU', { maximumFractionDigits: 1 }) + ' мкг/м³');
-  const ozone = ranked.find(p => p.name.startsWith('озон'));
-  const levels = ['низкий', 'приемлемый', 'умеренный', 'высокий', 'очень высокий', 'чрезвычайно высокий'];
-  const level = n => levels[n <= 20 ? 0 : n <= 40 ? 1 : n <= 60 ? 2 : n <= 80 ? 3 : n <= 100 ? 4 : 5];
-  const lines = ['На оценку воздуха сильнее всего влияет: ' + strongest.map(describe).join('; ') + '.'];
-  if (ozone) {
-    lines.push('Уровень озона у земли — ' + level(ozone.index) +
-      (ozone.value == null ? '' : ', ' + ozone.value.toLocaleString('ru-RU', { maximumFractionDigits: 1 }) + ' мкг/м³') + '.');
-    lines.push('Он образуется, когда загрязняющие вещества реагируют на солнечном свету. Точную причину уровня в этом месте прогноз не определяет.');
-  } else {
-    lines.push('Данные об озоне недоступны.');
-  }
-  ui.airBreakdown.textContent = lines.join('\n');
+  ui.airBreakdown.textContent = WeatherTools.airExplanation(air);
 }
 
 function renderPool() {
@@ -1167,7 +1143,7 @@ async function startApp() {
       updateReloaded = true;
       location.reload();
     });
-    navigator.serviceWorker.register('./service-worker.js?v=113', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('./service-worker.js?v=114', { updateViaCache: 'none' })
       .then((registration) => registration.update().catch(() => {}))
       .catch(() => {});
   }
