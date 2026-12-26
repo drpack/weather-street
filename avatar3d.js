@@ -68,6 +68,33 @@
     const shoeKinds = new Set(['shoes', 'waterproofShoes', 'boots']);
     const accessoryKinds = new Set(['thinGloves', 'thickGloves', 'scarf']);
     const requestedWearables = new Set();
+    const requestedWardrobes = new Set();
+    const assetQueue = [];
+    let activeAssetLoads = 0;
+    function drainAssetQueue() {
+      while (activeAssetLoads < 3 && assetQueue.length) {
+        const start = assetQueue.shift();
+        activeAssetLoads++;
+        start();
+      }
+    }
+    function loadClothingAsset(url, key, label, onLoad, onFailure) {
+      assetQueue.push(() => {
+        let finished = false;
+        const finish = () => {
+          if (finished) return;
+          finished = true;
+          activeAssetLoads--;
+          drainAssetQueue();
+        };
+        loadWithRetry(url, key, label, gltf => {
+          try { onLoad(gltf); } finally { finish(); }
+        }, () => {
+          try { onFailure?.(); } finally { finish(); }
+        });
+      });
+      drainAssetQueue();
+    }
     const clippedWearables = new WeakMap();
     const fittedSockGeometry = new WeakMap();
     const avatarFootMaterials = new Set();
@@ -170,7 +197,8 @@
       const url = ['midJacket', 'thickJeans'].includes(kind)
         ? `./assets/wardrobe-v86/${kind}.glb?v=91`
         : `./assets/wardrobe-v7/${kind}-v${version}.glb?v=91`;
-      loadWithRetry(url, kind, 'Одежда', (gltf) => {
+      loadClothingAsset(url, kind, 'Одежда', (gltf) => {
+        requestedWearables.add(kind);
         if (['shorts', 'sportsPants', 'shortShirt', 'thickJeans', 'thickGloves'].includes(kind)) {
           try { colorCotton(gltf.scene, kind); }
           catch (error) { console.warn('Could not recolor garment texture', error); }
@@ -343,7 +371,10 @@
       for (const item of list) {
         if (!item.worn) continue;
         const kind = aliases[item.kind] || item.kind;
-        loadUpdatedWearable(kind);
+        if (state.baseLoaded) {
+          loadUpdatedWearable(kind);
+          if (!updatedKinds.has(kind) && kind !== 'underwear') loadWardrobe(kind);
+        }
         for (const object of wearables.get(kind) || []) object.visible = true;
       }
       // These independently fitted meshes occupy the same surface. Show the
@@ -655,22 +686,27 @@
       fitCamera();
       resize();
       applyItems(state.active || []);
-      loadWardrobe();
     }, () => {
       canvas.hidden = true;
       fallback.hidden = false;
     });
 
     const wardrobeSources = options.wardrobeUrls || (options.wardrobeUrl ? [{ url: options.wardrobeUrl }] : [
-      { url: './assets/wardrobe-v7/tops-v7.glb?v=91' },
+      { url: './assets/wardrobe-v7/tops-v7.glb?v=91', allowedKinds: ['thermalTop', 'tee', 'shortShirt', 'longShirt', 'sweatshirt', 'hoodie'] },
       { url: './assets/wardrobe-v7/outerwear-v7.glb?v=91', allowedKinds: ['lightJacket', 'midJacket', 'winterJacket'] },
       { url: './assets/wardrobe-v7/bottoms-v7.glb?v=91', allowedKinds: ['jeans', 'thickJeans', 'thermalBottom', 'sportsPants', 'shorts'] },
       { url: './assets/wardrobe-v7/thinJeans-v75.glb?v=91', forcedKind: 'thinJeans' },
       { url: './assets/wardrobe-v7/accessories-v7.glb?v=91', allowedKinds: ['shortSocks', 'longSocks', 'shoes', 'waterproofShoes', 'thinGloves', 'thickGloves', 'thinHat', 'thickHat', 'cap', 'scarf', 'spikes'] },
       { url: './assets/wardrobe-v7/accessories-classic-v7.glb?v=91', allowedKinds: ['boots'] },
     ]);
-    function loadWardrobe() {
-    wardrobeSources.forEach(({ url: wardrobeUrl, allowedKinds, forcedKind, positionY }) => loadWithRetry(wardrobeUrl, wardrobeUrl, 'Каталог одежды', (gltf) => {
+    function loadWardrobe(kindNeeded) {
+    wardrobeSources.filter(source => source.forcedKind === kindNeeded ||
+      (!source.forcedKind && (!source.allowedKinds || source.allowedKinds.includes(kindNeeded))))
+      .forEach(({ url: wardrobeUrl, allowedKinds, forcedKind, positionY }) => {
+      if (requestedWardrobes.has(wardrobeUrl)) return;
+      requestedWardrobes.add(wardrobeUrl);
+      loadClothingAsset(wardrobeUrl, wardrobeUrl, 'Каталог одежды', (gltf) => {
+      requestedWardrobes.add(wardrobeUrl);
       const wardrobeRoot = gltf.scene;
       if (forcedKind) {
         if (updatedKinds.has(forcedKind)) return;
@@ -721,7 +757,8 @@
       state.root.add(wardrobeRoot);
       state.wardrobeLoads++;
       applyItems(state.active || []);
-    }, () => {}));
+    }, () => { requestedWardrobes.delete(wardrobeUrl); });
+    });
     }
 
     const clock = new THREE.Clock();

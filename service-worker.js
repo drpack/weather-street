@@ -1,14 +1,16 @@
-const CACHE_NAME = 'weather-street-v114-air-explanations';
+const CACHE_NAME = 'weather-street-v115-model-cache';
+const MODEL_CACHE = 'weather-street-models-v1';
+const isVersionedModel = url => url.pathname.toLowerCase().endsWith('.glb') && url.searchParams.has('v');
 const APP_FILES = [
   './',
   './index.html',
   './styles.css?v=113',
-  './avatar3d.js?v=109',
+  './avatar3d.js?v=115',
   './weather-tools.js?v=114',
   './landscape.js?v=108',
   './vendor/three/three.min.js',
   './vendor/three/GLTFLoader.js',
-  './app.js?v=114',
+  './app.js?v=115',
   './manifest.webmanifest',
   './assets/icon.svg',
   './assets/icon-192.png',
@@ -23,12 +25,47 @@ self.addEventListener('install', (event) => {
 });
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key)))).then(() => self.clients.claim()));
+  event.waitUntil((async () => {
+    const models = await caches.open(MODEL_CACHE);
+    for (const key of await caches.keys()) {
+      if (!key.startsWith('weather-street-') || key === CACHE_NAME || key === MODEL_CACHE) continue;
+      const old = await caches.open(key);
+      const modelRequests = (await old.keys()).filter(request => isVersionedModel(new URL(request.url)));
+      // Older releases stored models with the app shell. Keep those entries
+      // until they have been copied to the persistent model cache on use.
+      const migrated = await Promise.all(modelRequests.map(request => models.match(request)));
+      if (migrated.every(Boolean)) await caches.delete(key);
+    }
+    await self.clients.claim();
+  })());
 });
 
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (event.request.method !== 'GET' || url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
+  if (isVersionedModel(url)) {
+    let alreadyStored = false;
+    const responsePromise = (async () => {
+      try {
+        const cache = await caches.open(MODEL_CACHE);
+        const hit = await cache.match(event.request);
+        if (hit) { alreadyStored = true; return hit; }
+        const legacy = await caches.match(event.request);
+        if (legacy) return legacy;
+      } catch {
+        // Storage can be unavailable or full. The network remains usable.
+      }
+      return fetch(event.request);
+    })();
+    event.waitUntil(responsePromise.then(async response => {
+      if (!response.ok || alreadyStored) return;
+      const copy = response.clone();
+      const cache = await caches.open(MODEL_CACHE);
+      await cache.put(event.request, copy);
+    }).catch(() => {}));
+    event.respondWith(responsePromise);
+    return;
+  }
   const isAppShell = event.request.mode === 'navigate' || /\.(html|js|css|csv|webmanifest)$/i.test(url.pathname);
   const request = isAppShell ? new Request(event.request, { cache: 'no-store' }) : event.request;
   const responsePromise = (async () => {
