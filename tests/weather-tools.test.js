@@ -30,6 +30,25 @@ const holidayTimes = ['2026-12-31T12:00:00Z', '2027-01-01T13:00:00Z', '2027-01-0
 assert.equal(w.nearestPoolHour({ time: holidayTimes[0], temperature_2m: 10, wind_speed_10m: 5, wind_gusts_10m: 10 },
   { time: holidayTimes, temperature_2m: [10, 10, 10], wind_speed_10m: [5, 5, 5],
     wind_gusts_10m: [10, 10, 10], weather_code: [0, 0, 0] }, 0).index, 2);
+const first = stamp('2026-12-30T14:00:00Z');
+const periodsHourly = { time: [], temperature_2m: [], wind_speed_10m: [], wind_gusts_10m: [], weather_code: [] };
+for (let i = 0; i < 73; i++) {
+  const hour = new Date((first + i * 3600) * 1000).getUTCHours();
+  periodsHourly.time.push(first + i * 3600);
+  periodsHourly.temperature_2m.push(10);
+  periodsHourly.wind_speed_10m.push(hour >= 18 && hour < 20 ? 30 : 5);
+  periodsHourly.wind_gusts_10m.push(10);
+  periodsHourly.weather_code.push(0);
+}
+const live = { time: first + 1800, temperature_2m: 10, wind_speed_10m: 5, wind_gusts_10m: 10, weather_code: 0 };
+const periods = w.poolPeriods(live, periodsHourly, 0, 'UTC').periods;
+assert.equal(periods.length, 3);
+assert.deepEqual(periods.map(p => [p.start, p.end, p.ongoing]), [
+  [first, first + 4 * 3600, true],
+  [first + 6 * 3600, first + 8 * 3600, false],
+  [stamp('2026-12-31T07:00:00Z'), stamp('2026-12-31T12:00:00Z'), false],
+]);
+assert.match(w.periodDisplay(periods[0], 'UTC'), /среда.*14:00–18:00.*сейчас/);
 assert.equal(w.localStamp(0, 'UTC'), '1970-01-01T00:00');
 assert.equal(w.hourlyRecord(hourly, 1, 'UTC').time, '1970-01-02T08:00');
 assert.equal(w.estimatedSnowDepth({ time: 3600, snow_depth: 0 }, {

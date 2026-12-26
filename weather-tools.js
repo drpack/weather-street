@@ -23,13 +23,16 @@
     if (g > band.gust) reasons.push('порывы выше ' + band.gust + ' км/ч');
     return { status: reasons.length ? 'uncomfortable' : 'comfortable', band, reasons };
   }
+  const stampFormats = new Map();
   function localStamp(seconds, timezone) {
     if (!Number.isFinite(seconds)) return '';
     try {
-      const parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA', {
-        timeZone: timezone || 'UTC', year: 'numeric', month: '2-digit', day: '2-digit',
+      const zone = timezone || 'UTC';
+      if (!stampFormats.has(zone)) stampFormats.set(zone, new Intl.DateTimeFormat('en-CA', {
+        timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit',
         hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
-      }).formatToParts(new Date(seconds * 1000)).map(p => [p.type, p.value]));
+      }));
+      const parts = Object.fromEntries(stampFormats.get(zone).formatToParts(new Date(seconds * 1000)).map(p => [p.type, p.value]));
       return `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}`;
     } catch { return ''; }
   }
@@ -100,11 +103,61 @@
     }
     return { now, index: null, found: false };
   }
+  function poolPeriods(current, hourly, index, timezone = 'UTC', limit = 3) {
+    const nowTime = number(current.time) ?? hourly?.time?.[index];
+    const now = poolStatusAt(current, nowTime, timezone);
+    const periods = [];
+    if (!Number.isFinite(nowTime) || !hourly?.time || index < 0) return { now, periods };
+    const at = i => poolStatusAt({
+      temperature_2m: hourly.temperature_2m?.[i], wind_speed_10m: hourly.wind_speed_10m?.[i],
+      wind_gusts_10m: hourly.wind_gusts_10m?.[i], weather_code: hourly.weather_code?.[i],
+    }, hourly.time[i], timezone).status;
+    let active = null;
+    if (now.status === 'comfortable') {
+      let start = nowTime;
+      if (at(index) === 'comfortable') {
+        let j = index;
+        const day = localStamp(hourly.time[index], timezone).slice(0, 10);
+        while (j > 0 && index - j < 24 && hourly.time[j] - hourly.time[j - 1] === 3600 &&
+          localStamp(hourly.time[j - 1], timezone).slice(0, 10) === day && at(j - 1) === 'comfortable') j--;
+        start = hourly.time[j];
+      }
+      active = { start, end: Math.max(nowTime, (hourly.time[index] ?? nowTime) + 3600), ongoing: true };
+      periods.push(active);
+    }
+    const last = Math.min(hourly.time.length - 1, index + 72);
+    for (let i = index + 1; i <= last; i++) {
+      const time = hourly.time[i];
+      if (!Number.isFinite(time) || time > nowTime + 72 * 3600) break;
+      const suitable = at(i) === 'comfortable';
+      if (active && suitable && time === active.end) {
+        active.end = Math.min(time + 3600, nowTime + 72 * 3600);
+      } else {
+        active = null;
+        if (suitable) {
+          if (periods.length >= limit) break;
+          active = { start: time, end: Math.min(time + 3600, nowTime + 72 * 3600), ongoing: false };
+          periods.push(active);
+        }
+      }
+    }
+    return { now, periods };
+  }
+  function periodDisplay(period, timezone, ongoingLabel = 'сейчас') {
+    const date = new Intl.DateTimeFormat('ru-RU', {
+      timeZone: timezone || 'UTC', weekday: 'long', day: 'numeric', month: 'long',
+    }).format(new Date(period.start * 1000));
+    const clock = new Intl.DateTimeFormat('ru-RU', {
+      timeZone: timezone || 'UTC', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+    });
+    return date + ' · ' + clock.format(new Date(period.start * 1000)) + '–' +
+      clock.format(new Date(period.end * 1000)) + (period.ongoing ? ' · ' + ongoingLabel : '');
+  }
   function windVector(degrees, speed) {
     const angle = (number(degrees) ?? 0) * Math.PI / 180;
     const v = Math.max(0, number(speed) ?? 0);
     // Meteorological direction is where the wind comes FROM. East is right.
     return { x: -Math.sin(angle) * v, y: Math.cos(angle) * v };
   }
-  return { number, poolComfort, poolHours, poolStatusAt, localStamp, localDisplay, hourlyRecord, currentIndex, estimatedSnowDepth, nearestPoolHour, windVector };
+  return { number, poolComfort, poolHours, poolStatusAt, poolPeriods, periodDisplay, localStamp, localDisplay, hourlyRecord, currentIndex, estimatedSnowDepth, nearestPoolHour, windVector };
 });

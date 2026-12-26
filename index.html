@@ -7,7 +7,7 @@
     <meta name="description" content="Погода рядом с вами и совет, что надеть из вашего гардероба." />
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" href="./assets/icon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="./styles.css?v=110" />
+    <link rel="stylesheet" href="./styles.css?v=111" />
     <title>Что надеть?</title>
   </head>
   <body>
@@ -33,6 +33,7 @@
           <div class="condition-badges">
             <span id="rainCondition" class="condition-badge"></span>
             <span id="snowCondition" class="condition-badge"></span>
+            <span id="iceCondition" class="condition-badge"></span>
           </div>
         </div>
         <div class="compact-recommendation" aria-label="Подбор одежды">
@@ -88,13 +89,14 @@
             <h3 id="poolTitle">Плавание в открытом бассейне</h3>
             <p id="poolResult" class="pool-result">Нет данных</p>
             <p id="poolDetail" class="pool-detail"></p>
-            <p id="poolNext" class="pool-detail"></p>
+            <p class="pool-detail">Ближайшие подходящие периоды</p>
+            <p id="poolNext" class="pool-detail pool-periods"></p>
           </section>
           <section id="timeline" class="timeline" aria-labelledby="timelineTitle" hidden>
             <div class="timeline-head"><h3 id="timelineTitle">Погода по часам</h3><button id="timelineNow" class="quiet-button" type="button">Сейчас</button></div>
             <p id="timelineTime" class="timeline-time"></p>
-            <input id="timelineRange" type="range" min="-72" max="72" step="1" value="0" aria-label="Часы относительно текущего времени" />
-            <div class="timeline-ticks"><span>−72 ч</span><span>Сейчас</span><span>+72 ч</span></div>
+            <input id="timelineRange" type="range" min="-24" max="72" step="1" value="0" aria-label="Часы относительно текущего времени" />
+            <div class="timeline-ticks"><span>−24 ч</span><span>Сейчас</span><span>+72 ч</span></div>
             <p id="timelineCaption" class="timeline-caption"></p>
           </section>
           <p id="updatedAt" class="updated-at"></p>
@@ -116,18 +118,13 @@
         </form>
       </section>
 
-      <footer class="app-footer">
-        <p>Погода: <a href="https://open-meteo.com/en/docs" target="_blank" rel="noreferrer">Open-Meteo</a> · глобальный подбор моделей, включая MET Norway в Скандинавии.</p>
-        <p>Для погоды приложение отправляет координаты в Open-Meteo. Источник данных: национальные метеослужбы, включая MET Norway.</p>
-        <p>Для названия города по геопозиции координаты передаются в <a href="https://www.bigdatacloud.com/docs/article/fair-use-policy-for-free-client-side-reverse-geocoding-api" target="_blank" rel="noreferrer">BigDataCloud</a>.</p>
-      </footer>
     </main>
     <script src="./vendor/three/three.min.js" defer></script>
     <script src="./vendor/three/GLTFLoader.js" defer></script>
-  <script src="./weather-tools.js?v=110" defer></script>
+  <script src="./weather-tools.js?v=111" defer></script>
   <script src="./landscape.js?v=108" defer></script>
   <script src="./avatar3d.js?v=109" defer></script>
-  <script src="./app.js?v=110" defer></script>
+  <script src="./app.js?v=111" defer></script>
   </body>
 </html>
 

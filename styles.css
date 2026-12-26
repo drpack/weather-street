@@ -278,7 +278,8 @@ html.phone-preview .avatar-stage { height: auto; aspect-ratio: 9 / 20; }
 .weather-stats.extra-stats { margin-top: 6px; }
 .weather-stat { align-content: start; gap: 5px; }
 .weather-stat strong { white-space: normal; overflow-wrap: anywhere; }
-.air-breakdown { margin-top: 10px; }
+.air-breakdown { margin-top: 10px; white-space: pre-line; }
+.pool-periods { white-space: pre-line; line-height: 1.65; }
 @media (prefers-reduced-motion: reduce) { .landscape-weather { opacity: .8; } }
 
 @media (prefers-reduced-motion: reduce) {
