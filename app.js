@@ -314,15 +314,15 @@ function wardrobeSlotPosition(index, count) {
     : { column: 'right', row: index - leftCount + 1 };
 }
 
-// Order inner layers first, then footwear and finally jackets.
+// Order inner layers first, then gloves, jackets, spikes and footwear.
 function compareWardrobeLayers(a, b) {
   const order = [
     'shortSocks', 'longSocks',
     'underwear', 'thermalBottom', 'sportsPants', 'shorts', 'thinJeans', 'thickJeans', 'jeans',
     'thermalTop', 'tee', 'shortShirt', 'longShirt', 'sweatshirt', 'hoodie',
     'scarf', 'thinHat', 'thickHat', 'cap', 'thinGloves', 'thickGloves',
-    'spikes', 'shoes', 'waterproofShoes', 'boots',
     'lightJacket', 'midJacket', 'winterJacket',
+    'spikes', 'shoes', 'waterproofShoes', 'boots',
   ];
   const rank = kind => order.includes(kind) ? order.indexOf(kind) : order.length;
   return rank(a.kind) - rank(b.kind);
@@ -1124,7 +1124,7 @@ async function startApp() {
       updateReloaded = true;
       location.reload();
     });
-    navigator.serviceWorker.register('./service-worker.js?v=118', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('./service-worker.js?v=119', { updateViaCache: 'none' })
       .then((registration) => registration.update().catch(() => {}))
       .catch(() => {});
   }

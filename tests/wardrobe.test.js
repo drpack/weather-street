@@ -37,6 +37,10 @@ assert(detect({ weather_code: 0, temperature_2m: 1, snow_depth: 0.05 }).snowOnGr
 const rows = context.parseSemicolonCsv(fs.readFileSync('odezhda_po_pogode.csv', 'utf8'))
   .filter(row => row.тип_строки === 'Комплект');
 const catalog = Array.from(context.allWardrobeItems(), item => item.kind);
+assert.deepEqual(catalog.slice(-9), [
+  'thinGloves', 'thickGloves', 'lightJacket', 'midJacket', 'winterJacket',
+  'spikes', 'shoes', 'waterproofShoes', 'boots',
+]);
 for (let count = 1; count <= catalog.length; count += 1) {
   const leftCount = Math.ceil(count / 2);
   for (let index = 0; index < count; index += 1) {
@@ -51,11 +55,14 @@ for (const [a, b] of [
   ['underwear', 'thermalBottom'], ['thermalBottom', 'sportsPants'], ['sportsPants', 'thickJeans'],
   ['thickJeans', 'thermalTop'], ['thermalTop', 'tee'], ['tee', 'longShirt'],
   ['longShirt', 'sweatshirt'], ['sweatshirt', 'hoodie'], ['hoodie', 'winterJacket'],
-  ['scarf', 'cap'], ['cap', 'shoes'], ['boots', 'winterJacket'], ['waterproofShoes', 'midJacket'],
+  ['scarf', 'cap'], ['cap', 'shoes'], ['winterJacket', 'boots'], ['midJacket', 'waterproofShoes'],
 ]) before(a, b);
 for (const glove of ['thinGloves', 'thickGloves']) {
   before('cap', glove);
   for (const outer of ['shoes', 'waterproofShoes', 'boots', 'lightJacket', 'midJacket', 'winterJacket']) before(glove, outer);
+}
+for (const jacket of ['lightJacket', 'midJacket', 'winterJacket']) {
+  for (const footwear of ['spikes', 'shoes', 'waterproofShoes', 'boots']) before(jacket, footwear);
 }
 for (const row of rows) context.state.outfits.set(Number(row.температура_после_поправок_С), row);
 assert.equal(rows.length, 77);
