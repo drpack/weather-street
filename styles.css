@@ -54,19 +54,19 @@ button { -webkit-tap-highlight-color: transparent; }
 .avatar-load-status button { display: block; margin: 5px auto 0; border: 0; border-radius: 7px; padding: 5px 9px; color: #101d1c; background: #c5ed76; cursor: pointer; }
 .avatar-weather-hint { position: absolute; z-index: 3; bottom: 8px; left: 50%; transform: translateX(-50%); width: min(78%, 280px); margin: 0; padding: 7px 10px; border-radius: 10px; background: #101d1c; color: #eff5e5; font-size: 11px; text-align: center; pointer-events: none; }
 .avatar-card > .avatar-weather-hint { position: static; transform: none; width: auto; margin: 6px 10px; }
-.avatar-slots-paired { --slot-width: clamp(70px, 24cqw, 150px); position: absolute; z-index: 2; inset: 10px max(7px, env(safe-area-inset-right)) 10px max(7px, env(safe-area-inset-left)); display: grid; grid-template-columns: var(--slot-width) minmax(0, 1fr) var(--slot-width); grid-auto-rows: max-content; align-content: start; gap: 6px 0; overflow-x: hidden; overflow-y: auto; scrollbar-width: none; pointer-events: none; }
+.avatar-slots-paired { --slot-width: clamp(55px, 17cqw, 108px); position: absolute; z-index: 2; inset: 10px max(7px, env(safe-area-inset-right)) 10px max(7px, env(safe-area-inset-left)); display: grid; grid-template-columns: var(--slot-width) minmax(0, 1fr) var(--slot-width); grid-template-rows: repeat(var(--slot-rows, 1), minmax(0, 76px)); align-content: start; gap: 4px 0; overflow: hidden; pointer-events: none; }
 .avatar-slots-paired::-webkit-scrollbar { display: none; }
 .avatar-slots-paired > .avatar-slot { justify-self: start; touch-action: pan-y; }
 .avatar-slots-paired > .avatar-slot-right { justify-self: end; }
-.avatar-slot { display: grid; flex: 0 0 auto; grid-template-columns: minmax(0, 1fr) 14px; align-items: center; gap: 3px 4px; width: calc(100% - 3px); min-height: 58px; border: 1px solid rgba(229, 239, 218, .18); border-radius: 12px; padding: 6px; color: #dce6dd; background: rgba(13, 23, 22, .88); box-shadow: 0 4px 11px rgba(0, 0, 0, .13); text-align: left; cursor: pointer; pointer-events: auto; transition: color .16s ease, border-color .16s ease, background .16s ease, transform .16s ease; }
+.avatar-slot { display: grid; grid-template-columns: minmax(0, 1fr) 12px; grid-template-rows: auto minmax(0, 1fr); align-items: center; gap: 1px 2px; width: 100%; height: 100%; min-height: 0; border: 1px solid rgba(229, 239, 218, .18); border-radius: 9px; padding: 3px 4px; color: #dce6dd; background: rgba(13, 23, 22, .88); box-shadow: 0 3px 8px rgba(0, 0, 0, .13); text-align: left; cursor: pointer; pointer-events: auto; transition: color .16s ease, border-color .16s ease, background .16s ease, transform .16s ease; }
 .avatar-slot:active { transform: scale(.96); }
 .avatar-slot.is-worn { border-color: rgba(197, 237, 118, .45); color: #eff5e5; background: rgba(48, 65, 53, .88); }
-.avatar-slot-icon { display: grid; place-items: center; width: 27px; height: 27px; color: #c5ed76; }
+.avatar-slot-icon { display: grid; place-items: center; width: clamp(16px, 5cqw, 23px); height: clamp(16px, 5cqw, 23px); color: #c5ed76; }
 .avatar-slot-icon svg { display: block; width: 100%; height: 100%; }
 .slot-icon-fill { fill: currentColor; fill-opacity: .16; }
 .avatar-slot-icon[data-kind$="Socks"], .avatar-slot-icon[data-kind$="Jeans"], .avatar-slot-icon[data-kind="shoes"], .avatar-slot-icon[data-kind="waterproofShoes"], .avatar-slot-icon[data-kind="boots"] { color: #91c9eb; }
 .avatar-slot-icon[data-kind$="Jacket"], .avatar-slot-icon[data-kind="hoodie"], .avatar-slot-icon[data-kind$="Gloves"], .avatar-slot-icon[data-kind$="Hat"] { color: #f2b987; }
-.avatar-slot-name { grid-column: 1 / -1; grid-row: 2; min-width: 0; font-size: 11px; font-weight: 680; line-height: 1.24; overflow-wrap: anywhere; hyphens: auto; }
+.avatar-slot-name { grid-column: 1 / -1; grid-row: 2; align-self: center; min-width: 0; font-size: clamp(8px, 2.45cqw, 11px); font-weight: 680; line-height: 1.1; overflow-wrap: anywhere; hyphens: auto; }
 .avatar-slot-state { grid-column: 2; grid-row: 1; color: #a0b0a4; font-size: 13px; font-weight: 850; text-align: center; }
 .avatar-slot:focus-visible { outline: 2px solid var(--lime); outline-offset: -2px; }
 .avatar-stage { height: clamp(430px, 135vw, 620px); }
@@ -227,18 +227,19 @@ html.phone-preview .avatar-stage { height: 620px; }
   .avatar-stage { height: 650px; }
 }
 
-@container (min-width: 500px) {
-  .avatar-slots-paired { row-gap: 7px; }
-  .avatar-slot { position: relative; min-height: 49px; grid-template-columns: 28px minmax(0, 1fr); gap: 6px; padding: 6px; }
-  .avatar-slot-name { grid-column: 2; grid-row: 1; font-size: 11px; }
-  .avatar-slot-state { position: absolute; grid-area: auto; left: 24px; bottom: 3px; width: 13px; height: 13px; border-radius: 50%; background: #15231f; font-size: 10px; line-height: 13px; }
-}
-
 @media (max-width: 360px) {
   .avatar-card { padding: 3px; }
-  .avatar-slots-paired { row-gap: 5px; }
-  .avatar-slot { padding: 5px; }
-  .avatar-slot-name { font-size: 10px; }
+  .avatar-slots-paired { row-gap: 3px; }
+  .avatar-slot { padding: 2px 3px; }
+}
+
+@media (max-height: 500px) {
+  .avatar-stage { max-height: calc(100svh - 20px); }
+  .avatar-slots-paired { inset-block: 5px; row-gap: 2px; }
+  .avatar-slot { padding: 2px 3px; }
+  .avatar-slot-icon { width: 14px; height: 14px; }
+  .avatar-slot-name { font-size: 8px; line-height: 1.05; }
+  .avatar-slot-state { font-size: 10px; }
 }
 
 /* On phones the character occupies the first screen. Browser chrome can
@@ -249,6 +250,9 @@ html.phone-preview .avatar-stage { height: 620px; }
   html:not(.phone-preview) .avatar-stage { height: calc(100vh - env(safe-area-inset-top)); height: calc(100svh - env(safe-area-inset-top)); }
   html:not(.phone-preview) .weather-card { margin-inline: 12px; }
   html:not(.phone-preview) .app-shell > :not(.avatar-card):not(.weather-card) { margin-inline: 12px; }
+}
+@media (min-width: 601px) and (max-height: 680px) {
+  .avatar-stage { height: calc(100svh - 48px); }
 }
 html.phone-preview .avatar-stage { height: auto; aspect-ratio: 9 / 20; }
 

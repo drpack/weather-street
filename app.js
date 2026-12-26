@@ -133,6 +133,7 @@ function renderAvatarWardrobe(items) {
     slot.mark.textContent = item.worn ? '✓' : '＋';
   }
   const visibleItems = state.avatarItems.filter(item => item.kind !== 'small' && item.kind !== 'other');
+  ui.avatarSlots.style.setProperty('--slot-rows', String(Math.max(1, Math.ceil(visibleItems.length / 2))));
   visibleItems.forEach((item, slotIndex) => {
     const button = document.createElement('button');
     button.className = item.worn ? 'avatar-slot is-worn' : 'avatar-slot';
@@ -1166,7 +1167,7 @@ async function startApp() {
       updateReloaded = true;
       location.reload();
     });
-    navigator.serviceWorker.register('./service-worker.js?v=112', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('./service-worker.js?v=113', { updateViaCache: 'none' })
       .then((registration) => registration.update().catch(() => {}))
       .catch(() => {});
   }

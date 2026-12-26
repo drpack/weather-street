@@ -91,4 +91,16 @@ assert(kindsAt(17).includes('thinJeans') && !kindsAt(17).includes('shorts'));
 assert(kindsAt(18).includes('shorts') && !kindsAt(18).includes('thinJeans'));
 assert(kindsAt(27, 'пешком', 'clearsky_day').includes('cap'));
 assert(!kindsAt(27, 'пешком', 'cloudy').includes('cap'));
+let maxVisible = 0;
+for (const row of rows) for (const mode of ['пешком', 'авто']) {
+  for (const wet of [false, true]) for (const snow of [false, true]) for (const ice of [false, true]) {
+    for (const symbolCode of ['cloudy', 'clearsky_day']) {
+      context.state.avatarItems = [];
+      context.renderWeatherWardrobe(row['комплект_' + mode + '_полный'], Number(row.температура_после_поправок_С),
+        { wet, snow, ice, symbolCode });
+      maxVisible = Math.max(maxVisible, context.state.avatarItems.length);
+    }
+  }
+}
+assert(Math.ceil(maxVisible / 2) <= 8, 'More than eight slots per column need a layout review');
 console.log('Wardrobe checks passed for all 154 table entries.');
