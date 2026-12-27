@@ -866,6 +866,7 @@ async function loadWeather(latitude, longitude, placeLabel = '', background = fa
     if (request !== state.weatherRequest) return;
     const source = resolveCity ? 'geo' : background ? state.weatherLocation?.source || 'manual' : 'manual';
     state.weatherLocation = { latitude, longitude, placeLabel, source };
+    syncAndroidWeatherMonitor();
     if (resolveCity) {
       localStorage.removeItem('weather-street-manual-place');
       showCityForm(false);
@@ -928,7 +929,13 @@ setInterval(refreshWeatherIfDue, weatherRefreshInterval);
 document.addEventListener('visibilitychange', refreshWeatherIfDue);
 
 function requestLocation() {
-  if (!('geolocation' in navigator)) {
+  const nativeGeo = window.WeatherStreetNative?.geolocation;
+  const geolocation = nativeGeo ? {
+    getCurrentPosition(success, failure, options) {
+      nativeGeo.getCurrentPosition(options).then(success).catch(() => failure({ code: 1, PERMISSION_DENIED: 1, TIMEOUT: 3 }));
+    }
+  } : navigator.geolocation;
+  if (!geolocation) {
     const message = 'Этот браузер не предоставляет геолокацию. Укажи город вручную.';
     showStatus(message, true);
     ui.cityStatus.textContent = message;
@@ -936,7 +943,7 @@ function requestLocation() {
     return;
   }
   showStatus('Жду разрешение на определение местоположения…');
-  navigator.geolocation.getCurrentPosition(
+  geolocation.getCurrentPosition(
     (position) => loadWeather(position.coords.latitude, position.coords.longitude, '', false, true),
     (error) => {
       const message = error.code === error.PERMISSION_DENIED
@@ -1081,6 +1088,7 @@ ui.cityForm.addEventListener('submit', searchCity);
 ui.modes.forEach((button) => button.addEventListener('click', () => {
   state.mode = button.dataset.mode;
   localStorage.setItem('weather-street-mode', state.mode);
+  syncAndroidWeatherMonitor();
   renderRecommendation();
 }));
 window.addEventListener('beforeinstallprompt', (event) => {
@@ -1132,18 +1140,58 @@ async function startApp() {
     ui.recommendationEmpty.textContent = error.message || 'Не удалось загрузить таблицу одежды.';
     showStatus('Таблица одежды не загрузилась. Перезагрузи приложение.', true);
   }
-  if ('serviceWorker' in navigator && window.isSecureContext) {
+  if (!window.WeatherStreetNative && 'serviceWorker' in navigator && window.isSecureContext) {
     let updateReloaded = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
       if (updateReloaded) return;
       updateReloaded = true;
       location.reload();
     });
-    navigator.serviceWorker.register('./service-worker.js?v=124', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('./service-worker.js?v=125', { updateViaCache: 'none' })
       .then((registration) => registration.update().catch(() => {}))
       .catch(() => {});
   }
 }
 
+function syncAndroidWeatherMonitor() {
+  const monitor = window.WeatherStreetNative?.monitor;
+  const place = state.weatherLocation;
+  if (!monitor || !place) return Promise.resolve(false);
+  return monitor.configure({ latitude: Number(place.latitude), longitude: Number(place.longitude), mode: state.mode })
+    .then(() => true).catch(() => false);
+}
+function initAndroidWeatherMonitor() {
+  const native = window.WeatherStreetNative;
+  if (!native) return;
+  const links = document.querySelector('.weather-links');
+  const button = document.createElement('button');
+  button.type = 'button'; button.className = 'quiet-button';
+  button.textContent = 'Уведомления о погоде';
+  button.setAttribute('aria-pressed', 'false');
+  const status = document.createElement('p');
+  status.className = 'status-message'; status.setAttribute('role', 'status');
+  links.append(button); links.after(status);
+  let enabled = false;
+  function render() {
+    button.textContent = enabled ? 'Уведомления включены' : 'Уведомления о погоде';
+    button.setAttribute('aria-pressed', String(enabled));
+  }
+  native.monitor.getState().then(result => { enabled = result.enabled; render(); }).catch(() => {});
+  button.addEventListener('click', async () => {
+    button.disabled = true;
+    try {
+      if (!enabled) {
+        if (!await syncAndroidWeatherMonitor()) { status.textContent = 'Сначала выбери город или местоположение.'; return; }
+        const permission = await native.notifications.requestPermissions();
+        if (permission.display !== 'granted') { status.textContent = 'Разреши уведомления в настройках Android.'; return; }
+      }
+      await native.monitor.setEnabled({ enabled: !enabled });
+      enabled = !enabled; render();
+      status.textContent = enabled ? 'Будем проверять погоду для выбранного места в фоне.' : 'Уведомления выключены.';
+    } catch { status.textContent = 'Не удалось изменить настройку уведомлений.'; }
+    finally { button.disabled = false; }
+  });
+}
+initAndroidWeatherMonitor();
 startApp();
 

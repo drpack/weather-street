@@ -2,3 +2,10 @@ dist/
 node_modules/
 .tools/
 .push-private/
+android-web/
+android/app/src/main/assets/public/
+android/.gradle/
+android/**/build/
+android/local.properties
+*.jks
+*.keystore

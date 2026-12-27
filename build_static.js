@@ -67,4 +67,16 @@ for (const file of ['three.min.js', 'GLTFLoader.js', 'LICENSE']) {
   fs.copyFileSync(path.join(root, 'vendor', 'three', file), path.join(output, 'vendor', 'three', file));
 }
 fs.writeFileSync(path.join(output, '.nojekyll'), '', 'utf8');
+const apkManifest = path.join(root, 'downloads', 'apk-parts', 'manifest.json');
+if (fs.existsSync(apkManifest)) {
+  const manifest = JSON.parse(fs.readFileSync(apkManifest, 'utf8'));
+  const apk = Buffer.concat(manifest.parts.map(name => {
+    if (!/^apk-\d{3}\.part$/.test(name)) throw new Error('Invalid APK part name');
+    return fs.readFileSync(path.join(path.dirname(apkManifest), name));
+  }));
+  if (apk.length !== manifest.bytes || require('node:crypto').createHash('sha256').update(apk).digest('hex') !== manifest.sha256)
+    throw new Error('APK checksum mismatch');
+  fs.mkdirSync(path.join(output, 'downloads'), { recursive: true });
+  fs.writeFileSync(path.join(output, 'downloads', 'what-to-wear.apk'), apk);
+}
 console.log(`Built static app in ${path.relative(root, output)}.`);

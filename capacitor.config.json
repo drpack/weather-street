@@ -1,0 +1,6 @@
+{
+  "appId": "io.github.drpack.weatherstreet",
+  "appName": "Что надеть?",
+  "webDir": "android-web",
+  "server": { "androidScheme": "https" }
+}
