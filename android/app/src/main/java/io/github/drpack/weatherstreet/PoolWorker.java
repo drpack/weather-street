@@ -148,7 +148,12 @@ public class PoolWorker extends Worker {
                     if (period.start != target) continue;
                     if (Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
                             != android.content.pm.PackageManager.PERMISSION_GRANTED) return Result.success();
-                    notifyPool(context, period, forecast.zone);
+                    SimpleDateFormat day = new SimpleDateFormat("EEEE, d MMMM", new Locale("ru"));
+                    SimpleDateFormat clock = new SimpleDateFormat("HH:mm", Locale.ROOT);
+                    day.setTimeZone(forecast.zone); clock.setTimeZone(forecast.zone);
+                    NotificationHub.add(context, "poolStart", "pool-start-" + period.start,
+                            "Скоро комфортно плавать · " + day.format(new Date(period.start * 1000)) + " · "
+                                    + clock.format(new Date(period.start * 1000)) + "–" + clock.format(new Date(period.end * 1000)));
                     prefs.edit().putLong("pool-delivered", target).apply();
                     break;
                 }

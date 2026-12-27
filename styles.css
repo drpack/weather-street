@@ -164,6 +164,15 @@ button { -webkit-tap-highlight-color: transparent; }
 .weather-links .quiet-button { margin: 0; }
 .weather-links a.quiet-button { text-decoration: none; }
 .status-message:empty { display: none; }
+.notification-settings { margin-top: 10px; font-size: 13px; color: #becabf; }
+.notification-settings summary { color: var(--lime); cursor: pointer; font-weight: 720; }
+.notification-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr)); gap: 10px; margin-top: 10px; }
+.notification-fields fieldset { min-width: 0; border: 1px solid #ffffff30; border-radius: 12px; padding: 10px; }
+.notification-fields legend { color: #eef4e9; font-weight: 700; }
+.notification-fields label { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+.notification-fields input[type="time"] { margin-left: auto; color: inherit; background: #20302b; border: 1px solid #ffffff30; border-radius: 5px; padding: 3px; }
+.notification-fields input { accent-color: var(--lime); }
+.notification-fields small { display: block; line-height: 1.4; }
 .city-form { position: relative; z-index: 1; margin-top: 12px; padding: 13px; border: 1px solid rgba(255,255,255,.12); border-radius: 15px; background: rgba(255,255,255,.045); }
 .city-form > label { display: block; margin-bottom: 7px; color: #d6dfd6; font-size: 11px; font-weight: 700; }
 .city-search-row { display: flex; gap: 7px; }

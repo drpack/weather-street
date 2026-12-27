@@ -27,7 +27,7 @@ public class WeatherWorker extends Worker {
         return false;
     }
     // CSV parser also handles quoted fields and embedded newlines.
-    private static java.util.List<java.util.List<String>> readCsv(Context context) throws Exception {
+    static java.util.List<java.util.List<String>> readCsv(Context context) throws Exception {
         StringBuilder text = new StringBuilder();
         try (BufferedReader reader = new BufferedReader(new InputStreamReader(
                 context.getAssets().open("public/odezhda_po_pogode.csv"), StandardCharsets.UTF_8))) {
@@ -87,64 +87,16 @@ public class WeatherWorker extends Worker {
         Context context = getApplicationContext();
         SharedPreferences prefs = WeatherMonitorPlugin.prefs(context);
         if (!prefs.getBoolean("enabled", false)) return Result.success();
-        PoolWorker.refresh(context);
         String config = prefs.getString("config", "");
-        String[] parts = config.split(",");
-        if (parts.length != 3) return Result.success();
-        HttpURLConnection connection = null;
+        PoolWorker.refresh(context);
         try {
-            double lat = Double.parseDouble(parts[0]), lon = Double.parseDouble(parts[1]);
-            boolean car = parts[2].equals("car");
-            String url = "https://api.open-meteo.com/v1/forecast?latitude=" + lat + "&longitude=" + lon
-                + "&current=temperature_2m,wind_speed_10m,wind_gusts_10m,weather_code,rain,showers,snowfall,soil_temperature_0cm,relative_humidity_2m"
-                + "&wind_speed_unit=kmh";
-            connection = (HttpURLConnection)new URL(url).openConnection();
-            connection.setConnectTimeout(15000); connection.setReadTimeout(15000);
-            StringBuilder response = new StringBuilder();
-            try (BufferedReader r = new BufferedReader(new InputStreamReader(connection.getInputStream(), StandardCharsets.UTF_8))) {
-                String line; while ((line = r.readLine()) != null) response.append(line);
-            }
-            JSONObject w = new JSONObject(response.toString()).getJSONObject("current");
-            double temp = w.getDouble("temperature_2m"), wind = w.getDouble("wind_speed_10m"), gust = w.getDouble("wind_gusts_10m");
-            int code = w.getInt("weather_code");
-            boolean snow = codeIn(code, 71,73,75,77,85,86) || w.optDouble("snowfall", 0) > 0;
-            boolean wet = codeIn(code, 51,53,55,56,57,61,63,65,66,67,80,81,82,95,96,99)
-                || w.optDouble("rain", 0) > 0 || w.optDouble("showers", 0) > 0;
-            double ground = w.optDouble("soil_temperature_0cm", temp);
-            boolean ice = codeIn(code, 48,56,57,66,67) || ground <= 0 &&
-                (wet || snow && ground >= -2 || ground >= -5 && w.optDouble("relative_humidity_2m", 0) >= 75);
-            java.util.List<java.util.List<String>> rows = readCsv(context);
-            int effective = effectiveTemperature(temp, wind, gust, wet, snow, car, rows);
-            String outfit = "";
-            for (java.util.List<String> row : rows) {
-                if (row.size() > 5 && row.get(0).equals("Комплект") && row.get(1).equals(String.valueOf(effective))) {
-                    outfit = row.get(car ? 4 : 2); break;
-                }
-            }
-            if (outfit.isEmpty()) return Result.retry();
+            WeatherForecast forecast = WeatherForecast.fetch(config);
             if (!prefs.getBoolean("enabled", false) || !config.equals(prefs.getString("config", ""))) return Result.success();
-            String signature = outfit + "|" + ice, previous = prefs.getString("last", "");
-            if (!previous.isEmpty() && !previous.equals(signature)) {
-                String message = ice ? "Возможен гололёд. Комплект " + outfit :
-                    previous.startsWith(outfit + "|") ? "Признаки гололёда больше не обнаружены." :
-                    "Рекомендуемый комплект изменился на " + outfit;
-                notifyUser(context, message);
-            }
-            prefs.edit().putString("last", signature).apply();
+            long now = System.currentTimeMillis() / 1000;
+            WeatherAlerts.evaluate(context, config, forecast, now, readCsv(context));
+            EveningWorker.schedule(context, config, forecast, now);
+            if (NotificationSettings.enabled(context, "air")) WeatherAlerts.air(context, config, forecast, now);
             return Result.success();
         } catch (Exception e) { return Result.retry(); }
-        finally { if (connection != null) connection.disconnect(); }
-    }
-    private static void notifyUser(Context context, String message) {
-        if (Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
-                != android.content.pm.PackageManager.PERMISSION_GRANTED) return;
-        NotificationManager manager = (NotificationManager)context.getSystemService(Context.NOTIFICATION_SERVICE);
-        if (Build.VERSION.SDK_INT >= 26) manager.createNotificationChannel(new NotificationChannel(
-            "weather", "Погода и одежда", NotificationManager.IMPORTANCE_DEFAULT));
-        Intent intent = new Intent(context, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        PendingIntent open = PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        manager.notify(1, new NotificationCompat.Builder(context, "weather")
-            .setSmallIcon(R.drawable.ic_weather_notification).setContentTitle("Что надеть?")
-            .setContentText(message).setContentIntent(open).setAutoCancel(true).build());
     }
 }

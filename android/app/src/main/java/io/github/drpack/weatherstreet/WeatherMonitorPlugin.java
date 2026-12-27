@@ -27,6 +27,22 @@ public class WeatherMonitorPlugin extends Plugin {
         result.put("enabled", prefs(getContext()).getBoolean("enabled", false));
         call.resolve(result);
     }
+    @PluginMethod public void getNotificationSettings(PluginCall call) {
+        try { call.resolve(new JSObject(NotificationSettings.read(getContext()).toString())); }
+        catch (Exception e) { call.reject("Cannot read settings"); }
+    }
+    @PluginMethod public void setNotificationSettings(PluginCall call) {
+        try {
+            NotificationSettings.save(getContext(), call.getData());
+            EveningWorker.cancel(getContext());
+            if (prefs(getContext()).getBoolean("enabled", false)) {
+                Constraints network = new Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build();
+                WorkManager.getInstance(getContext()).enqueueUniqueWork("settings-refresh", ExistingWorkPolicy.REPLACE,
+                        new OneTimeWorkRequest.Builder(WeatherWorker.class).setConstraints(network).build());
+            }
+            call.resolve();
+        } catch (Exception e) { call.reject("Cannot save settings"); }
+    }
     @PluginMethod public void configure(PluginCall call) {
         Double lat = call.getDouble("latitude"), lon = call.getDouble("longitude");
         String mode = call.getString("mode", "walk");
@@ -37,8 +53,10 @@ public class WeatherMonitorPlugin extends Plugin {
         SharedPreferences p = prefs(getContext());
         String key = lat + "," + lon + "," + ("car".equals(mode) ? "car" : "walk");
         if (!key.equals(p.getString("config", ""))) {
-            p.edit().putString("config", key).remove("last").remove("pool-delivered").apply();
+            p.edit().putString("config", key).remove("last").remove("pool-delivered").remove("alert-outfit")
+                    .remove("alert-ice").remove("pool-forecast").apply();
             PoolWorker.cancel(getContext());
+            EveningWorker.cancel(getContext());
             PoolWorker.refresh(getContext());
         }
         call.resolve();
@@ -59,6 +77,7 @@ public class WeatherMonitorPlugin extends Plugin {
             PoolWorker.refresh(getContext());
         } else {
             PoolWorker.cancel(getContext());
+            EveningWorker.cancel(getContext());
             manager.cancelUniqueWork("weather-monitor");
             manager.cancelUniqueWork("weather-monitor-initial");
         }

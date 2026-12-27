@@ -1149,7 +1149,7 @@ async function startApp() {
       updateReloaded = true;
       location.reload();
     });
-    navigator.serviceWorker.register('./service-worker.js?v=125', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('./service-worker.js?v=127', { updateViaCache: 'none' })
       .then((registration) => registration.update().catch(() => {}))
       .catch(() => {});
   }
@@ -1162,6 +1162,63 @@ function syncAndroidWeatherMonitor() {
   return monitor.configure({ latitude: Number(place.latitude), longitude: Number(place.longitude), mode: state.mode })
     .then(() => true).catch(() => false);
 }
+function addAndroidNotificationSettings(native, after) {
+  const details = document.createElement('details');
+  details.className = 'notification-settings';
+  const summary = document.createElement('summary'); summary.textContent = 'Настройки уведомлений';
+  details.append(summary); after.after(details);
+  const fields = document.createElement('div'); fields.className = 'notification-fields'; details.append(fields);
+  const status = document.createElement('p'); status.className = 'status-message'; status.setAttribute('role', 'status');
+  details.append(status);
+  const labels = {
+    outfit: 'Изменился комплект', outfitSoon: 'Скоро понадобится другой комплект',
+    rain: 'Дождь', snow: 'Снег', wind: 'Сильный ветер', gust: 'Сильные порывы',
+    cold: 'Похолодание', warm: 'Потепление', uv: 'Высокий УФ-индекс',
+    ice: 'Гололёд', storm: 'Гроза', air: 'Плохое качество воздуха',
+    returnRain: 'Дождь на обратную дорогу', poolStart: 'Скоро комфортно плавать',
+    poolEnd: 'Заканчивается последний период плавания', poolShift: 'Изменился прогноз для бассейна',
+    poolTomorrow: 'Плавание завтра', evening: 'Вечерний комплект в 19:00'
+  };
+  const controls = {}, types = {};
+  function checkbox(parent, text, checked) {
+    const label = document.createElement('label'), input = document.createElement('input');
+    input.type = 'checkbox'; input.checked = checked;
+    label.append(input, document.createTextNode(text)); parent.append(label); return input;
+  }
+  function timeField(parent, text, value) {
+    const label = document.createElement('label'), input = document.createElement('input');
+    input.type = 'time'; input.required = true; input.value = value;
+    label.append(document.createTextNode(text), input); parent.append(label); return input;
+  }
+  function group(title) {
+    const box = document.createElement('fieldset'), legend = document.createElement('legend');
+    legend.textContent = title; box.append(legend); fields.append(box); return box;
+  }
+  let saving = Promise.resolve();
+  function save() {
+    const data = { types: Object.fromEntries(Object.entries(types).map(([k, v]) => [k, v.checked])),
+      quiet: controls.quiet.checked, quietStart: controls.quietStart.value, quietEnd: controls.quietEnd.value,
+      departure: controls.departure.value, returnTime: controls.returnTime.value };
+    if (![data.quietStart, data.quietEnd, data.departure, data.returnTime].every(Boolean)) return;
+    saving = saving.catch(() => {}).then(() => native.monitor.setNotificationSettings(data))
+      .then(() => { status.textContent = 'Сохранено.'; }).catch(() => { status.textContent = 'Не удалось сохранить настройки.'; });
+  }
+  native.monitor.getNotificationSettings().then(settings => {
+    const quiet = group('Тихие часы');
+    controls.quiet = checkbox(quiet, 'Не беспокоить', settings.quiet);
+    controls.quietStart = timeField(quiet, 'С', settings.quietStart);
+    controls.quietEnd = timeField(quiet, 'До', settings.quietEnd);
+    const note = document.createElement('small'); note.textContent = 'По времени телефона. В тихие часы уведомления пропускаются.'; quiet.append(note);
+    const commute = group('Поездки');
+    controls.departure = timeField(commute, 'Выход из дома', settings.departure);
+    controls.returnTime = timeField(commute, 'Обратная дорога', settings.returnTime);
+    const weather = group('Погода и одежда'), pool = group('Бассейн');
+    for (const [key, label] of Object.entries(labels)) {
+      types[key] = checkbox(key.startsWith('pool') ? pool : weather, label, settings.types[key] !== false);
+    }
+    fields.addEventListener('change', save);
+  }).catch(() => { status.textContent = 'Не удалось загрузить настройки.'; });
+}
 function initAndroidWeatherMonitor() {
   const native = window.WeatherStreetNative;
   if (!native) return;
@@ -1173,6 +1230,7 @@ function initAndroidWeatherMonitor() {
   const status = document.createElement('p');
   status.className = 'status-message'; status.setAttribute('role', 'status');
   links.append(button); links.after(status);
+  addAndroidNotificationSettings(native, status);
   let enabled = false;
   function render() {
     button.textContent = enabled ? 'Уведомления включены' : 'Уведомления о погоде';
