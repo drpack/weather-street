@@ -25,6 +25,9 @@ public class NotificationHub extends Worker {
         try { return new JSONObject(json); } catch (Exception e) { return new JSONObject(); }
     }
     static void add(Context c, String type, String id, String message) {
+        add(c, type, id, message, "");
+    }
+    static void add(Context c, String type, String id, String message, String detail) {
         synchronized (LOCK) {
             if (!WeatherMonitorPlugin.prefs(c).getBoolean("enabled", false) || !NotificationSettings.enabled(c, type)) return;
             SharedPreferences p = queue(c);
@@ -36,7 +39,8 @@ public class NotificationHub extends Worker {
             try {
                 seen.put(id, now);
                 if (!NotificationSettings.quiet(c, now)) {
-                    JSONObject item = new JSONObject(); item.put("type", type); item.put("message", message); item.put("time", now);
+                    JSONObject item = new JSONObject(); item.put("type", type); item.put("message", message);
+                    item.put("detail", detail); item.put("time", now);
                     pending.put(id, item);
                 }
             } catch (Exception e) { return; }
@@ -55,25 +59,30 @@ public class NotificationHub extends Worker {
             if (!WeatherMonitorPlugin.prefs(c).getBoolean("enabled", false) || NotificationSettings.quiet(c, now)) return Result.success();
             if (Build.VERSION.SDK_INT >= 33 && c.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
                     != android.content.pm.PackageManager.PERMISSION_GRANTED) return Result.success();
-            JSONArray messages = new JSONArray();
+            JSONArray messages = new JSONArray(), items = new JSONArray();
             java.util.Iterator<String> keys = pending.keys();
             while (keys.hasNext()) {
                 JSONObject item = pending.optJSONObject(keys.next());
-                if (item != null && now - item.optLong("time") < 120000 && NotificationSettings.enabled(c, item.optString("type")))
-                    messages.put(item.optString("message"));
+                if (item != null && now - item.optLong("time") < 120000 && NotificationSettings.enabled(c, item.optString("type"))) {
+                    items.put(item);
+                    String line = item.optString("message"), detail = item.optString("detail");
+                    messages.put(detail.isEmpty() ? line : line + "\n" + detail);
+                }
             }
             if (messages.length() == 0) return Result.success();
             NotificationManager manager = (NotificationManager)c.getSystemService(Context.NOTIFICATION_SERVICE);
             if (Build.VERSION.SDK_INT >= 26) manager.createNotificationChannel(new NotificationChannel(
                     "weather-alerts", "Погода, одежда и бассейн", NotificationManager.IMPORTANCE_DEFAULT));
-            Intent intent = new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
-            PendingIntent open = PendingIntent.getActivity(c, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            PendingIntent open = NotificationInboxPlugin.open(c, items, now);
             NotificationCompat.Builder builder = new NotificationCompat.Builder(c, "weather-alerts")
                     .setSmallIcon(R.drawable.ic_weather_notification).setContentTitle("Что надеть?")
-                    .setContentText(messages.optString(0)).setContentIntent(open).setAutoCancel(true);
-            NotificationCompat.InboxStyle style = new NotificationCompat.InboxStyle();
-            for (int i = 0; i < messages.length(); i++) style.addLine(messages.optString(i));
-            builder.setStyle(style);
+                    .setContentText(messages.optString(0).replace("\n", " · ")).setContentIntent(open).setAutoCancel(true);
+            if (messages.length() == 1) builder.setStyle(new NotificationCompat.BigTextStyle().bigText(messages.optString(0)));
+            else {
+                NotificationCompat.InboxStyle style = new NotificationCompat.InboxStyle();
+                for (int i = 0; i < messages.length(); i++) style.addLine(messages.optString(i));
+                builder.setStyle(style);
+            }
             manager.notify((int)(now % Integer.MAX_VALUE), builder.build());
         }
         return Result.success();

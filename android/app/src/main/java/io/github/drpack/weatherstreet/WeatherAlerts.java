@@ -8,6 +8,22 @@ import java.util.Calendar;
 import java.util.List;
 
 final class WeatherAlerts {
+    private static String conditions(WeatherForecast f, int i) {
+        double t = f.value("temperature_2m", i), w = f.value("wind_speed_10m", i), g = f.value("wind_gusts_10m", i);
+        if (!Double.isFinite(t) || !Double.isFinite(w) || !Double.isFinite(g)) return "";
+        return "По прогнозу к " + f.clock(f.times[i]) + " · воздух " + Math.round(t) + " °C, ветер "
+                + Math.round(w) + " км/ч, порывы " + Math.round(g) + " км/ч.";
+    }
+    private static String withConditions(String detail, WeatherForecast f, int i) {
+        String weather = conditions(f, i);
+        return detail.isEmpty() ? weather : weather.isEmpty() ? detail : detail + "\n" + weather;
+    }
+    private static java.util.List<String> items(Context c, WeatherForecast f, int i, boolean car,
+            List<List<String>> rows, String code, org.json.JSONObject catalog) {
+        int effective = WeatherWorker.effectiveTemperature(f.value("temperature_2m", i), f.value("wind_speed_10m", i),
+                f.value("wind_gusts_10m", i), f.rain(i), f.snow(i), car, rows);
+        return OutfitSummary.labelsAt(catalog, effective, car, code);
+    }
     static String outfit(WeatherForecast f, int i, boolean car, List<List<String>> rows) {
         double t = f.value("temperature_2m", i), w = f.value("wind_speed_10m", i), g = f.value("wind_gusts_10m", i);
         if (!Double.isFinite(t) || !Double.isFinite(w) || !Double.isFinite(g)) return "";
@@ -46,9 +62,15 @@ final class WeatherAlerts {
         boolean car = config.endsWith(",car");
         SharedPreferences p = WeatherMonitorPlugin.prefs(c);
         String current = outfit(f, index, car, rows), previous = p.getString("alert-outfit", "");
+        org.json.JSONObject catalog = OutfitSummary.load(c);
+        java.util.List<String> currentItems = current.isEmpty() ? new ArrayList<>() : items(c, f, index, car, rows, current, catalog);
+        java.util.List<String> previousItems = OutfitSummary.saved(p.getString("alert-outfit-items", ""), catalog, previous);
         if (!current.isEmpty() && !previous.isEmpty() && !current.equals(previous))
-            NotificationHub.add(c, "outfit", "outfit-" + f.times[index] + "-" + current, "Рекомендуемый комплект изменился на " + current);
-        if (!current.isEmpty()) p.edit().putString("alert-outfit", current).apply();
+            NotificationHub.add(c, "outfit", "outfit-" + f.times[index] + "-" + current,
+                    "Комплект " + previous + " → " + current,
+                    withConditions(OutfitSummary.difference(previousItems, currentItems), f, index));
+        if (!current.isEmpty()) p.edit().putString("alert-outfit", current)
+                .putString("alert-outfit-items", new JSONArray(currentItems).toString()).apply();
         boolean wasIce = p.getBoolean("alert-ice", f.ice(index));
         if (wasIce && !f.ice(index)) NotificationHub.add(c, "ice", "ice-end-" + f.times[index], "Признаки гололёда больше не обнаружены.");
         p.edit().putBoolean("alert-ice", f.ice(index)).apply();
@@ -58,7 +80,7 @@ final class WeatherAlerts {
                 if (!feature(f, type, i) || feature(f, type, i - 1)) continue;
                 if (f.times[i] + 3600 <= now) continue;
                 String when = f.times[i] <= now ? "Сейчас · " : "Около " + f.clock(f.times[i]) + " · ";
-                NotificationHub.add(c, type, type + "-" + f.times[i], when + label(type));
+                NotificationHub.add(c, type, type + "-" + f.times[i], when + label(type), conditions(f, i));
                 break;
             }
         }
@@ -68,7 +90,7 @@ final class WeatherAlerts {
                 String type = change < 0 ? "cold" : "warm";
                 NotificationHub.add(c, type, type + "-" + f.day(now),
                         (change < 0 ? "Ожидается похолодание" : "Ожидается потепление") + " к " + f.clock(f.times[i])
-                                + " на " + Math.round(Math.abs(change)) + " °C");
+                                + " на " + Math.round(Math.abs(change)) + " °C", conditions(f, i));
                 break;
             }
         }
@@ -76,7 +98,7 @@ final class WeatherAlerts {
             double wind = f.value("wind_speed_10m", i), currentWind = f.value("wind_speed_10m", index);
             if (wind >= 15 && wind - currentWind >= 10) {
                 NotificationHub.add(c, "wind", "wind-rise-" + f.times[i], "К " + f.clock(f.times[i])
-                        + " ветер усилится до " + Math.round(wind) + " км/ч. Проверь куртку и снуд.");
+                        + " ветер усилится до " + Math.round(wind) + " км/ч. Проверь куртку и снуд.", conditions(f, i));
                 break;
             }
         }
@@ -84,7 +106,8 @@ final class WeatherAlerts {
             String next = outfit(f, i, car, rows);
             if (!next.isEmpty() && !current.isEmpty() && !next.equals(current)) {
                 NotificationHub.add(c, "outfitSoon", "outfit-soon-" + f.times[i] + "-" + next,
-                        "К " + f.clock(f.times[i]) + " пригодится комплект " + next);
+                        "К " + f.clock(f.times[i]) + " пригодится комплект " + next,
+                        withConditions(OutfitSummary.difference(currentItems, items(c, f, i, car, rows, next, catalog)), f, i));
                 break;
             }
         }

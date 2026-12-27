@@ -1177,7 +1177,7 @@ async function startApp() {
       updateReloaded = true;
       location.reload();
     });
-    navigator.serviceWorker.register('./service-worker.js?v=132', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('./service-worker.js?v=133', { updateViaCache: 'none' })
       .then((registration) => registration.update().catch(() => {}))
       .catch(() => {});
   }
@@ -1189,6 +1189,58 @@ function syncAndroidWeatherMonitor() {
   if (!monitor || !place) return Promise.resolve(false);
   return monitor.configure({ latitude: Number(place.latitude), longitude: Number(place.longitude), mode: state.mode })
     .then(() => true).catch(() => false);
+}
+function initAndroidNotificationInbox() {
+  const inbox = window.WeatherStreetNative?.inbox;
+  if (!inbox) return;
+  const dialog = document.createElement('dialog'); dialog.className = 'notification-summary';
+  const title = document.createElement('h3'); title.textContent = 'Сводка уведомления';
+  const time = document.createElement('p'); time.className = 'update-status';
+  const list = document.createElement('div');
+  const close = document.createElement('button'); close.type = 'button'; close.className = 'quiet-button';
+  close.textContent = 'Закрыть'; close.addEventListener('click', () => dialog.close());
+  dialog.append(title, time, list, close); document.body.append(dialog);
+  const names = { outfit: 'Комплект одежды', outfitSoon: 'Скоро понадобится одежда',
+    rain: 'Дождь', snow: 'Снег', wind: 'Ветер', gust: 'Порывы ветра', cold: 'Похолодание',
+    warm: 'Потепление', uv: 'Ультрафиолет', ice: 'Гололёд', storm: 'Гроза', air: 'Качество воздуха',
+    returnRain: 'Дорога обратно', poolStart: 'Плавание', poolEnd: 'Бассейн',
+    poolShift: 'Прогноз для бассейна', poolTomorrow: 'Плавание завтра' };
+  const queue = [];
+  function displayNext() {
+    if (dialog.open || !queue.length) return;
+    const summary = queue.shift();
+    time.textContent = Number.isFinite(summary.time)
+      ? new Intl.DateTimeFormat('ru-RU', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(summary.time)) : '';
+    list.replaceChildren();
+    for (const item of summary.items) {
+      const section = document.createElement('section'), heading = document.createElement('h4');
+      heading.textContent = names[item.type] || 'Погода';
+      const message = document.createElement('p'); message.textContent = item.message || '';
+      section.append(heading, message);
+      if (item.detail) {
+        const detail = document.createElement('p'); detail.className = 'notification-detail';
+        detail.textContent = item.detail; section.append(detail);
+      }
+      list.append(section);
+    }
+    dialog.showModal();
+  }
+  dialog.addEventListener('close', displayNext);
+  let reading = false, repeat = false;
+  async function take() {
+    if (reading) { repeat = true; return; }
+    reading = true;
+    try {
+      do {
+        repeat = false;
+        const result = await inbox.takeOpened();
+        if (result.summary?.items?.length) { queue.push(result.summary); displayNext(); }
+      } while (repeat);
+    } catch {} finally { reading = false; }
+  }
+  inbox.addListener('opened', take).then(take).catch(() => {});
+  window.addEventListener('focus', take);
+  take();
 }
 function initAndroidUpdater() {
   const updater = window.WeatherStreetNative?.updater;
@@ -1209,6 +1261,7 @@ function initAndroidUpdater() {
   const status = document.createElement('span'); status.className = 'update-status'; status.setAttribute('role', 'status'); links.append(status);
   let release = null, busy = false, downloading = false, checking = false, waitingPermission = false, resuming = false, lastCheck = 0;
   function show() { if (!dialog.open) dialog.showModal(); }
+  function showAction() { actions.prepend(action); action.hidden = false; }
   function ready() {
     title.textContent = 'Доступно обновление ' + release.versionName;
     message.textContent = 'Скачать и установить новую версию приложения?';
@@ -1237,7 +1290,7 @@ function initAndroidUpdater() {
     const result = await updater.installUpdate();
     if (result.permissionRequired) {
       waitingPermission = true;
-      action.hidden = false; progress.hidden = progressText.hidden = true;
+      showAction(); progress.hidden = progressText.hidden = true;
       message.textContent = 'Разреши установку из приложения «Что надеть?» в настройках Android.';
       action.textContent = 'Продолжить установку'; action.dataset.mode = 'install'; later.textContent = 'Закрыть';
     } else {
@@ -1249,7 +1302,7 @@ function initAndroidUpdater() {
     busy = true; action.disabled = true; later.disabled = false;
     try {
       if (action.dataset.mode === 'download') {
-        downloading = true; action.hidden = true;
+        downloading = true; action.hidden = true; action.remove();
         message.textContent = 'Скачиваю APK…'; progress.hidden = progressText.hidden = false; progress.value = 0;
         progressText.textContent = '0%';
         later.textContent = 'Отменить';
@@ -1261,7 +1314,7 @@ function initAndroidUpdater() {
       await install();
     } catch (error) {
       message.textContent = error?.message || 'Не удалось обновить приложение.';
-      action.hidden = false; progress.hidden = progressText.hidden = true;
+      showAction(); progress.hidden = progressText.hidden = true;
       action.textContent = 'Повторить'; later.textContent = 'Закрыть';
     } finally { busy = downloading = false; action.disabled = false; later.disabled = false; }
   });
@@ -1380,6 +1433,7 @@ function initAndroidWeatherMonitor() {
   });
 }
 initAndroidWeatherMonitor();
+initAndroidNotificationInbox();
 initAndroidUpdater();
 startApp();
 

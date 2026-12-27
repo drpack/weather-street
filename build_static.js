@@ -1,5 +1,6 @@
 const fs = require('node:fs');
 const path = require('node:path');
+require('./scripts/build-outfit-items.cjs');
 
 const root = __dirname;
 const output = path.join(root, 'dist');
@@ -15,6 +16,7 @@ const files = [
   'manifest.webmanifest',
   'service-worker.js',
   'odezhda_po_pogode.csv',
+  'outfit-items.json',
 ];
 const assets = ['icon.svg', 'icon-192.png', 'icon-512.png', 'avatar-front.png', 'avatar-back.png', 'avatar-meshy-modular.glb', 'avatar-meshy-best-version.glb'];
 const wardrobeVersion = 'wardrobe-v7';

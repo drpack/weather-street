@@ -7,6 +7,11 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(WeatherMonitorPlugin.class);
         registerPlugin(AppUpdaterPlugin.class);
         registerPlugin(DeviceLocationPlugin.class);
+        registerPlugin(NotificationInboxPlugin.class);
         super.onCreate(state);
+    }
+    @Override protected void onNewIntent(android.content.Intent intent) {
+        setIntent(intent);
+        super.onNewIntent(intent);
     }
 }

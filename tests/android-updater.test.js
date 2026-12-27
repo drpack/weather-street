@@ -7,7 +7,9 @@ const end = source.indexOf('function addAndroidNotificationSettings(', start);
 assert(start >= 0 && end > start);
 class Element {
   constructor(tag) { this.tag = tag; this.children = []; this.events = {}; this.dataset = {}; this.open = false; }
-  append(...items) { this.children.push(...items); }
+  append(...items) { for (const item of items) { item.parent = this; this.children.push(item); } }
+  prepend(item) { item.remove(); item.parent = this; this.children.unshift(item); }
+  remove() { if (this.parent) { this.parent.children = this.parent.children.filter(x => x !== this); this.parent = null; } }
   setAttribute() {}
   addEventListener(name, fn) { this.events[name] = fn; }
   showModal() { this.open = true; }
@@ -35,6 +37,7 @@ async function run(available) {
     assert.equal(action.dataset.mode, 'download');
     const pending = action.click();
     assert.equal(action.hidden, true);
+    assert(!dialog.children[4].children.includes(action));
     assert.equal(dialog.children[2].hidden, false);
     onProgress({ downloaded: 50, total: 100 });
     assert.equal(dialog.children[2].value, 50);

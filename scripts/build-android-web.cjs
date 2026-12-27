@@ -10,7 +10,7 @@ function copy(file) {
   fs.mkdirSync(path.dirname(destination), { recursive: true });
   fs.copyFileSync(path.join(root, 'dist', file), destination);
 }
-for (const file of ['index.html', 'styles.css', 'app.js', 'avatar3d.js', 'weather-tools.js', 'landscape.js',
+for (const file of ['index.html', 'styles.css', 'app.js', 'avatar3d.js', 'weather-tools.js', 'landscape.js', 'outfit-items.json',
   'manifest.webmanifest', 'odezhda_po_pogode.csv', 'vendor/three/three.min.js', 'vendor/three/GLTFLoader.js',
   'assets/icon.svg', 'assets/icon-192.png', 'assets/icon-512.png', 'assets/avatar-front.png',
   'assets/avatar-back.png', 'assets/avatar-meshy-best-version.glb',
