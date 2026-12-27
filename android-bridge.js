@@ -6,6 +6,7 @@ if (Capacitor.isNativePlatform()) {
     geolocation: Geolocation,
     notifications: LocalNotifications,
     monitor: registerPlugin('WeatherMonitor'),
-    updater: registerPlugin('AppUpdater')
+    updater: registerPlugin('AppUpdater'),
+    location: registerPlugin('DeviceLocation')
   };
 }

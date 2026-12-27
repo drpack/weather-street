@@ -930,40 +930,68 @@ function refreshWeatherIfDue() {
 setInterval(refreshWeatherIfDue, weatherRefreshInterval);
 document.addEventListener('visibilitychange', refreshWeatherIfDue);
 
-function requestLocation() {
-  const nativeGeo = window.WeatherStreetNative?.geolocation;
-  const geolocation = nativeGeo ? {
-    getCurrentPosition(success, failure, options) {
-      nativeGeo.getCurrentPosition(options).then(success).catch(() => failure({ code: 1, PERMISSION_DENIED: 1, TIMEOUT: 3 }));
+let locationRequestPending = false;
+function locationTimeout(promise, ms, code = 'LOCATION_TIMEOUT') {
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(Object.assign(new Error('Location timeout'), { code })), ms);
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
+function browserLocation() {
+  return new Promise((resolve, reject) => {
+    if (!navigator.geolocation) { reject({ code: 'LOCATION_UNAVAILABLE' }); return; }
+    navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy: false, timeout: 18000, maximumAge: 300000 });
+  });
+}
+async function requestLocation(automatic = false) {
+  if (locationRequestPending) return;
+  locationRequestPending = true;
+  const native = window.WeatherStreetNative?.location;
+  let position = null;
+  ui.locate.disabled = true;
+  try {
+    if (native) {
+      let status = await locationTimeout(native.getStatus(), 8000);
+      if (!status.granted) {
+        if (automatic) throw { code: 'PERMISSION_NEEDED' };
+        showStatus('Запрашиваю доступ к местоположению…');
+        status = await locationTimeout(native.requestAccess(), 90000, 'PERMISSION_TIMEOUT');
+        if (!status.granted) throw { code: 'PERMISSION_DENIED' };
+      }
+      if (!status.servicesEnabled) throw { code: 'LOCATION_DISABLED' };
+      showStatus('Определяю местоположение…');
+      ui.locateLabel.textContent = 'Определяю местоположение…';
+      position = await locationTimeout(native.locate(), 22000);
+    } else {
+      showStatus('Определяю местоположение…');
+      position = await locationTimeout(browserLocation(), 22000);
     }
-  } : navigator.geolocation;
-  if (!geolocation) {
-    const message = 'Этот браузер не предоставляет геолокацию. Укажи город вручную.';
+    if (!Number.isFinite(position?.coords?.latitude) || !Number.isFinite(position?.coords?.longitude)) {
+      throw { code: 'LOCATION_UNAVAILABLE' };
+    }
+  } catch (error) {
+    position = null;
+    const code = error?.code;
+    const message = code === 'PERMISSION_NEEDED' ? 'Нажми «Определить местоположение», чтобы разрешить доступ, или укажи город вручную.'
+      : code === 'PERMISSION_DENIED' || code === 1 ? 'Нет доступа к местоположению. Проверь разрешение приложения в настройках устройства.'
+      : code === 'LOCATION_DISABLED' ? 'Геолокация устройства выключена. Включи её в настройках или укажи город вручную.'
+      : code === 'LOCATION_TIMEOUT' || code === 3 || code === 'PERMISSION_TIMEOUT' ? 'Не удалось получить координаты вовремя. Повтори попытку или укажи город вручную.'
+      : 'Местоположение недоступно. Проверь настройки геолокации или укажи город вручную.';
     showStatus(message, true);
-    ui.cityStatus.textContent = message;
-    showCityForm(true);
-    return;
+    showCityForm(true, false);
+  } finally {
+    locationRequestPending = false;
+    ui.locate.disabled = false;
+    ui.locateLabel.textContent = 'Определить местоположение';
   }
-  showStatus('Жду разрешение на определение местоположения…');
-  geolocation.getCurrentPosition(
-    (position) => loadWeather(position.coords.latitude, position.coords.longitude, '', false, true),
-    (error) => {
-      const message = error.code === error.PERMISSION_DENIED
-        ? 'Разреши доступ к местоположению в настройках браузера и нажми ещё раз.'
-        : error.code === error.TIMEOUT
-          ? 'Не удалось определить местоположение вовремя. Попробуй ещё раз.'
-          : 'Местоположение пока недоступно. Проверь GPS и повтори попытку.';
-      showStatus(message, true);
-      showCityForm(true);
-    },
-    { enableHighAccuracy: false, timeout: 18000, maximumAge: 300000 },
-  );
+  if (position) loadWeather(position.coords.latitude, position.coords.longitude, '', false, true);
 }
 
-function showCityForm(show) {
+function showCityForm(show, focus = true) {
   ui.cityForm.hidden = !show;
   ui.cityToggle.textContent = show ? 'Скрыть выбор города' : 'Указать город вручную';
-  if (show) ui.cityInput.focus();
+  if (show && focus) ui.cityInput.focus();
 }
 
 async function searchCity(event) {
@@ -1059,7 +1087,7 @@ function activateDemoPreview() {
 ui.locate.addEventListener('click', () => {
   requestLocation();
 });
-ui.geo.addEventListener('click', requestLocation);
+ui.geo.addEventListener('click', () => requestLocation());
 let timelineFrame = 0;
 ui.timelineRange.addEventListener('input', () => {
   if (timelineFrame) cancelAnimationFrame(timelineFrame);
@@ -1132,7 +1160,7 @@ async function startApp() {
         if (savedPlace && Number.isFinite(savedPlace.latitude) && Number.isFinite(savedPlace.longitude)) {
           await loadWeather(savedPlace.latitude, savedPlace.longitude, savedPlace.label || 'Выбранный город');
         } else {
-          requestLocation();
+          requestLocation(true);
         }
       } catch (error) {
         localStorage.removeItem('weather-street-manual-place');
@@ -1149,7 +1177,7 @@ async function startApp() {
       updateReloaded = true;
       location.reload();
     });
-    navigator.serviceWorker.register('./service-worker.js?v=129', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('./service-worker.js?v=130', { updateViaCache: 'none' })
       .then((registration) => registration.update().catch(() => {}))
       .catch(() => {});
   }
