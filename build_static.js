@@ -10,6 +10,8 @@ const files = [
   'weather-tools.js',
   'landscape.js',
   'app.js',
+  'push-config.js',
+  'push-client.js',
   'manifest.webmanifest',
   'service-worker.js',
   'odezhda_po_pogode.csv',
