@@ -1149,7 +1149,7 @@ async function startApp() {
       updateReloaded = true;
       location.reload();
     });
-    navigator.serviceWorker.register('./service-worker.js?v=127', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('./service-worker.js?v=128', { updateViaCache: 'none' })
       .then((registration) => registration.update().catch(() => {}))
       .catch(() => {});
   }
@@ -1177,7 +1177,7 @@ function addAndroidNotificationSettings(native, after) {
     ice: 'Гололёд', storm: 'Гроза', air: 'Плохое качество воздуха',
     returnRain: 'Дождь на обратную дорогу', poolStart: 'Скоро комфортно плавать',
     poolEnd: 'Заканчивается последний период плавания', poolShift: 'Изменился прогноз для бассейна',
-    poolTomorrow: 'Плавание завтра', evening: 'Вечерний комплект в 19:00'
+    poolTomorrow: 'Плавание завтра'
   };
   const controls = {}, types = {};
   function checkbox(parent, text, checked) {
@@ -1198,8 +1198,8 @@ function addAndroidNotificationSettings(native, after) {
   function save() {
     const data = { types: Object.fromEntries(Object.entries(types).map(([k, v]) => [k, v.checked])),
       quiet: controls.quiet.checked, quietStart: controls.quietStart.value, quietEnd: controls.quietEnd.value,
-      departure: controls.departure.value, returnTime: controls.returnTime.value };
-    if (![data.quietStart, data.quietEnd, data.departure, data.returnTime].every(Boolean)) return;
+      departure: controls.departure.value, returnTime: controls.returnTime.value, poolTomorrowTime: controls.poolTomorrowTime.value };
+    if (![data.quietStart, data.quietEnd, data.departure, data.returnTime, data.poolTomorrowTime].every(Boolean)) return;
     saving = saving.catch(() => {}).then(() => native.monitor.setNotificationSettings(data))
       .then(() => { status.textContent = 'Сохранено.'; }).catch(() => { status.textContent = 'Не удалось сохранить настройки.'; });
   }
@@ -1213,6 +1213,8 @@ function addAndroidNotificationSettings(native, after) {
     controls.departure = timeField(commute, 'Выход из дома', settings.departure);
     controls.returnTime = timeField(commute, 'Обратная дорога', settings.returnTime);
     const weather = group('Погода и одежда'), pool = group('Бассейн');
+    controls.poolTomorrowTime = timeField(pool, 'Плавание завтра · время', settings.poolTomorrowTime);
+    const poolNote = document.createElement('small'); poolNote.textContent = 'По времени выбранного города.'; pool.append(poolNote);
     for (const [key, label] of Object.entries(labels)) {
       types[key] = checkbox(key.startsWith('pool') ? pool : weather, label, settings.types[key] !== false);
     }

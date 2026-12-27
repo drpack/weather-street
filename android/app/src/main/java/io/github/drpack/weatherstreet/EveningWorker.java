@@ -13,15 +13,17 @@ import java.util.Calendar;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
-/** Schedules the next evening summaries in the selected location's time zone. */
+/** Schedules tomorrow's pool periods in the selected location. */
 public class EveningWorker extends Worker {
     public EveningWorker(Context c, WorkerParameters p) { super(c, p); }
     static void cancel(Context c) { WorkManager.getInstance(c).cancelAllWorkByTag("evening-summary"); }
     static void schedule(Context c, String config, WeatherForecast f, long now) {
-        if (!NotificationSettings.enabled(c, "evening") && !NotificationSettings.enabled(c, "poolTomorrow")) return;
+        if (!NotificationSettings.enabled(c, "poolTomorrow")) return;
         for (int day = 0; day < 2; day++) {
             Calendar date = f.local(now); date.add(Calendar.DAY_OF_YEAR, day);
-            date.set(Calendar.HOUR_OF_DAY, 19); date.set(Calendar.MINUTE, 0); date.set(Calendar.SECOND, 0); date.set(Calendar.MILLISECOND, 0);
+            int minute = NotificationSettings.prefs(c).getInt("poolTomorrowTime", 1140);
+            date.set(Calendar.HOUR_OF_DAY, minute / 60); date.set(Calendar.MINUTE, minute % 60);
+            date.set(Calendar.SECOND, 0); date.set(Calendar.MILLISECOND, 0);
             long target = date.getTimeInMillis() / 1000;
             if (target < now - 5400) continue;
             Data data = new Data.Builder().putString("config", config).putLong("target", target).build();
@@ -42,20 +44,11 @@ public class EveningWorker extends Worker {
         try {
             WeatherForecast f = WeatherForecast.fetch(config);
             if (!config.equals(WeatherMonitorPlugin.prefs(c).getString("config", ""))) return Result.success();
+            int configuredMinute = NotificationSettings.prefs(c).getInt("poolTomorrowTime", 1140);
+            if (WeatherAlerts.atTime(f, target, configuredMinute) != target) return Result.success();
             Calendar tomorrow = f.local(target); tomorrow.add(Calendar.DAY_OF_YEAR, 1);
             long tomorrowTime = tomorrow.getTimeInMillis() / 1000;
             String tomorrowDay = f.day(tomorrowTime);
-            int departure = NotificationSettings.prefs(c).getInt("departure", 480);
-            long at = WeatherAlerts.atTime(f, tomorrowTime, departure);
-            int index = f.index(at);
-            List<List<String>> rows = WeatherWorker.readCsv(c);
-            if (NotificationSettings.enabled(c, "evening") && index >= 0) {
-                String outfit = WeatherAlerts.outfit(f, index, config.endsWith(",car"), rows);
-                double temp = f.value("temperature_2m", index);
-                if (!outfit.isEmpty() && Double.isFinite(temp)) NotificationHub.add(c, "evening", "evening-" + target,
-                        "На завтра к " + NotificationSettings.clock(departure) + " · " + Math.round(temp)
-                                + " °C · комплект " + outfit + (f.rain(index) ? " · дождь" : ""));
-            }
             if (NotificationSettings.enabled(c, "poolTomorrow")) {
                 StringBuilder times = new StringBuilder();
                 for (PoolForecast.Period p : f.periods()) if (f.day(p.start).equals(tomorrowDay)) {

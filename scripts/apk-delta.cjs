@@ -79,9 +79,10 @@ if (require.main === module) {
   const out = path.join(root, 'downloads', 'apk-delta');
   fs.mkdirSync(out, { recursive: true });
   delta.manifest.payloadParts = [];
-  for (let offset = 0, index = 0; offset < delta.data.length; offset += 2 * 1024 * 1024, index++) {
+  const partSize = 512 * 1024;
+  for (let offset = 0, index = 0; offset < delta.data.length; offset += partSize, index++) {
     const name = 'payload-' + String(index).padStart(3, '0') + '.bin';
-    fs.writeFileSync(path.join(out, name), delta.data.subarray(offset, offset + 2 * 1024 * 1024));
+    fs.writeFileSync(path.join(out, name), delta.data.subarray(offset, offset + partSize));
     delta.manifest.payloadParts.push(name);
   }
   fs.writeFileSync(path.join(out, 'manifest.json'), JSON.stringify(delta.manifest) + '\n');

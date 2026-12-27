@@ -8,11 +8,17 @@ import java.util.Calendar;
 final class NotificationSettings {
     static final String[] TYPES = {"outfit", "rain", "snow", "wind", "gust", "cold", "warm", "uv",
             "ice", "storm", "air", "returnRain", "outfitSoon", "poolStart", "poolEnd", "poolShift",
-            "poolTomorrow", "evening"};
+            "poolTomorrow"};
     static SharedPreferences prefs(Context context) {
         return context.getSharedPreferences("notification_settings", Context.MODE_PRIVATE);
     }
-    static boolean enabled(Context context, String type) { return prefs(context).getBoolean(type, true); }
+    static boolean supported(String type) {
+        for (String known : TYPES) if (known.equals(type)) return true;
+        return false;
+    }
+    static boolean enabled(Context context, String type) {
+        return supported(type) && prefs(context).getBoolean(type, true);
+    }
     static int minutes(String value, int fallback) {
         try {
             String[] p = value.split(":");
@@ -43,6 +49,7 @@ final class NotificationSettings {
         o.put("quietEnd", clock(p.getInt("quietEnd", 420)));
         o.put("departure", clock(p.getInt("departure", 480)));
         o.put("returnTime", clock(p.getInt("returnTime", 1080)));
+        o.put("poolTomorrowTime", clock(p.getInt("poolTomorrowTime", 1140)));
         return o;
     }
     static void save(Context context, JSONObject o) {
@@ -50,7 +57,7 @@ final class NotificationSettings {
         JSONObject types = o.optJSONObject("types");
         if (types != null) for (String type : TYPES) if (types.has(type)) e.putBoolean(type, types.optBoolean(type, true));
         if (o.has("quiet")) e.putBoolean("quiet", o.optBoolean("quiet", true));
-        for (String key : new String[]{"quietStart", "quietEnd", "departure", "returnTime"}) {
+        for (String key : new String[]{"quietStart", "quietEnd", "departure", "returnTime", "poolTomorrowTime"}) {
             if (o.has(key)) e.putInt(key, minutes(o.optString(key), prefs(context).getInt(key, 0)));
         }
         e.apply();
