@@ -1,7 +1,10 @@
 {
   "schemaVersion": 1,
-  "versionCode": 9,
-  "versionName": "1.8",
-  "bytes": 124461331,
-  "sha256": "293bd8ed47e81164ab7274ee9c093a10493d35748b503b26192b7bdb29fdf00b"
+  "versionCode": 10,
+  "versionName": "1.9",
+  "bytes": 124461875,
+  "sha256": "6acf37801860d448de8da507872e4332c0b6a1361ee76ed265f9f06e85686183",
+  "releaseNotes": [
+    "В окне обновления появился список изменений. Его можно прочитать перед скачиванием."
+  ]
 }

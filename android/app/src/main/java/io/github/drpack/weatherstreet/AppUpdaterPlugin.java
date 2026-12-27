@@ -146,6 +146,7 @@ public class AppUpdaterPlugin extends Plugin {
                 latest = m;
                 JSObject result = new JSObject(); result.put("available", m.code > current);
                 result.put("versionName", m.version); result.put("versionCode", m.code);
+                result.put("releaseNotes", m.notes);
                 result.put("currentVersionCode", current); result.put("bytes", m.bytes); call.resolve(result);
             } catch (Exception e) { latest = null; call.reject("Не удалось проверить обновления", e); }
         });

@@ -1177,7 +1177,7 @@ async function startApp() {
       updateReloaded = true;
       location.reload();
     });
-    navigator.serviceWorker.register('./service-worker.js?v=133', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('./service-worker.js?v=134', { updateViaCache: 'none' })
       .then((registration) => registration.update().catch(() => {}))
       .catch(() => {});
   }
@@ -1251,13 +1251,16 @@ function initAndroidUpdater() {
   links.append(checkButton);
   const dialog = document.createElement('dialog'); dialog.className = 'update-dialog';
   const title = document.createElement('h3'), message = document.createElement('p');
+  const notes = document.createElement('section'); notes.className = 'release-notes'; notes.hidden = true;
+  const notesTitle = document.createElement('h4'); notesTitle.textContent = 'Что изменилось';
+  const notesList = document.createElement('ul'); notes.append(notesTitle, notesList);
   const progress = document.createElement('progress'); progress.max = 100; progress.hidden = true;
   const progressText = document.createElement('p'); progressText.className = 'update-status';
   progressText.hidden = true; progressText.setAttribute('role', 'status');
   const actions = document.createElement('div'); actions.className = 'update-actions';
   const action = document.createElement('button'), later = document.createElement('button');
   action.type = later.type = 'button'; action.className = later.className = 'quiet-button';
-  actions.append(action, later); dialog.append(title, message, progress, progressText, actions); document.body.append(dialog);
+  actions.append(action, later); dialog.append(title, message, notes, progress, progressText, actions); document.body.append(dialog);
   const status = document.createElement('span'); status.className = 'update-status'; status.setAttribute('role', 'status'); links.append(status);
   let release = null, busy = false, downloading = false, checking = false, waitingPermission = false, resuming = false, lastCheck = 0;
   function show() { if (!dialog.open) dialog.showModal(); }
@@ -1265,6 +1268,13 @@ function initAndroidUpdater() {
   function ready() {
     title.textContent = 'Доступно обновление ' + release.versionName;
     message.textContent = 'Скачать и установить новую версию приложения?';
+    const entries = Array.isArray(release.releaseNotes)
+      ? release.releaseNotes.filter(note => typeof note === 'string' && note.trim()).slice(0, 12) : [];
+    notesList.replaceChildren();
+    for (const entry of entries) {
+      const item = document.createElement('li'); item.textContent = entry; notesList.append(item);
+    }
+    notes.hidden = entries.length === 0;
     progress.hidden = progressText.hidden = true; action.hidden = false; action.disabled = false; action.textContent = 'Скачать и обновить';
     later.textContent = 'Позже'; action.dataset.mode = 'download';
   }
@@ -1290,7 +1300,7 @@ function initAndroidUpdater() {
     const result = await updater.installUpdate();
     if (result.permissionRequired) {
       waitingPermission = true;
-      showAction(); progress.hidden = progressText.hidden = true;
+      showAction(); progress.hidden = progressText.hidden = notes.hidden = true;
       message.textContent = 'Разреши установку из приложения «Что надеть?» в настройках Android.';
       action.textContent = 'Продолжить установку'; action.dataset.mode = 'install'; later.textContent = 'Закрыть';
     } else {
@@ -1303,6 +1313,7 @@ function initAndroidUpdater() {
     try {
       if (action.dataset.mode === 'download') {
         downloading = true; action.hidden = true; action.remove();
+        notes.hidden = true;
         message.textContent = 'Скачиваю APK…'; progress.hidden = progressText.hidden = false; progress.value = 0;
         progressText.textContent = '0%';
         later.textContent = 'Отменить';
@@ -1315,6 +1326,7 @@ function initAndroidUpdater() {
     } catch (error) {
       message.textContent = error?.message || 'Не удалось обновить приложение.';
       showAction(); progress.hidden = progressText.hidden = true;
+      notes.hidden = notesList.children.length === 0;
       action.textContent = 'Повторить'; later.textContent = 'Закрыть';
     } finally { busy = downloading = false; action.disabled = false; later.disabled = false; }
   });

@@ -173,11 +173,14 @@ button { -webkit-tap-highlight-color: transparent; }
 .notification-fields input[type="time"] { margin-left: auto; color: inherit; background: #20302b; border: 1px solid #ffffff30; border-radius: 5px; padding: 3px; }
 .notification-fields input { accent-color: var(--lime); }
 .notification-fields small { display: block; line-height: 1.4; }
-.update-dialog { width: min(390px, calc(100% - 32px)); padding: 22px; border: 1px solid #ffffff35; border-radius: 18px; background: #192b25; color: #eef4e9; }
+.update-dialog { width: min(390px, calc(100% - 32px)); max-height: 85vh; overflow: auto; padding: 22px; border: 1px solid #ffffff35; border-radius: 18px; background: #192b25; color: #eef4e9; }
 .update-dialog::backdrop { background: #0009; }
 .update-dialog h3 { margin: 0 0 10px; }
 .update-dialog p { line-height: 1.5; }
 .update-dialog progress { width: 100%; accent-color: var(--lime); }
+.release-notes { border-top: 1px solid #ffffff25; margin: 12px 0; padding-top: 10px; }
+.release-notes h4 { margin: 0 0 6px; color: var(--lime); }
+.release-notes ul { margin: 0 0 12px; padding-left: 20px; line-height: 1.45; }
 .update-actions { display: flex; justify-content: flex-end; gap: 18px; }
 .update-status { font-size: 11px; color: #becabf; }
 .notification-summary { width: min(420px, calc(100% - 32px)); max-height: 80vh; overflow: auto; padding: 22px; border: 1px solid #ffffff35; border-radius: 18px; background: #192b25; color: #eef4e9; }
