@@ -125,6 +125,22 @@ for (const row of rows) for (const mode of ['пешком', 'авто']) {
   }
 }
 assert(Math.ceil(maxVisible / 2) <= 8, 'More than eight slots per column need a layout review');
+for (const [description, temp, expected] of [
+  ['Зимняя куртка; бальзам.', -20, true],
+  ['Бальзам — если губы сохнут.', -10, true],
+  ['При −6…−4 °C бальзам.', 0, false],
+  ['Футболка; шорты.', 25, false],
+]) {
+  context.state.avatarItems = [];
+  context.renderWeatherWardrobe(description, temp, { mode: 'walk' });
+  assert.equal(context.state.avatarItems.some(item => item.kind === 'lipBalm'), expected, description);
+}
+vm.runInContext(section('function updateAvatarVisual(', 'function renderAvatarWardrobe('), context);
+let renderedKinds;
+context.state.avatarItems = [{ kind: 'tee' }, { kind: 'lipBalm', worn: true }];
+context.state.avatarRenderer = { setItems(items) { renderedKinds = Array.from(items, item => item.kind); }, setUnderwearState() {} };
+context.updateAvatarVisual();
+assert.deepEqual(renderedKinds, ['tee'], 'Lip balm must never be sent to the 3D renderer');
 for (const [description, expected] of [
   ['Тонкие джинсы; футболка.', true],
   ['Термобельё → толстые джинсы; футболка.', false],

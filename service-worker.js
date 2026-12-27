@@ -1,16 +1,16 @@
-const CACHE_NAME = 'weather-street-v120-underwear';
+const CACHE_NAME = 'weather-street-v121-lip-balm';
 const MODEL_CACHE = 'weather-street-models-v1';
 const isVersionedModel = url => url.pathname.toLowerCase().endsWith('.glb') && url.searchParams.has('v');
 const APP_FILES = [
   './',
   './index.html',
-  './styles.css?v=116',
+  './styles.css?v=117',
   './avatar3d.js?v=118',
   './weather-tools.js?v=118',
   './landscape.js?v=108',
   './vendor/three/three.min.js',
   './vendor/three/GLTFLoader.js',
-  './app.js?v=120',
+  './app.js?v=121',
   './manifest.webmanifest?v=117',
   './assets/icon.svg?v=116',
   './assets/icon-192.png?v=116',

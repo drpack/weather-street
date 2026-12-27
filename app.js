@@ -70,7 +70,7 @@ const state = {
 
 function avatarItemKind(label, zone = '') {
   const text = label.toLowerCase();
-  if (/бальзам/.test(text)) return 'small';
+  if (/бальзам/.test(text)) return 'lipBalm';
   if (/трусы/.test(text)) return 'underwear';
   if (/термобель/.test(text)) return zone === 'low' ? 'thermalBottom' : 'thermalTop';
   if (/футболка/.test(text)) return 'tee';
@@ -105,7 +105,8 @@ function avatarItemKind(label, zone = '') {
 }
 
 function updateAvatarVisual() {
-  state.avatarRenderer?.setItems(state.avatarItems);
+  // Lip balm is a checklist item and has no 3D asset.
+  state.avatarRenderer?.setItems(state.avatarItems.filter(item => item.kind !== 'lipBalm'));
   const underwear = state.avatarItems.find((item) => item.kind === 'underwear');
   state.avatarRenderer?.setUnderwearState(underwear?.worn ?? true);
 }
@@ -129,7 +130,9 @@ function renderAvatarWardrobe(items) {
     if (!slot) return;
     slot.button.classList.toggle('is-worn', item.worn);
     slot.button.setAttribute('aria-pressed', String(item.worn));
-    slot.button.setAttribute('aria-label', `${item.worn ? 'Снять' : 'Надеть'}: ${item.label}`);
+    slot.button.setAttribute('aria-label', item.kind === 'lipBalm'
+      ? `${item.worn ? 'Снять отметку' : 'Отметить'}: ${item.label}`
+      : `${item.worn ? 'Снять' : 'Надеть'}: ${item.label}`);
     slot.mark.textContent = item.worn ? '✓' : '＋';
   }
   const visibleItems = state.avatarItems.filter(item => item.kind !== 'small' && item.kind !== 'other');
@@ -152,7 +155,9 @@ function renderAvatarWardrobe(items) {
     stateMark.textContent = item.worn ? '✓' : '＋';
     button.append(icon, name, stateMark);
     button.setAttribute('aria-pressed', String(item.worn));
-    button.setAttribute('aria-label', `${item.worn ? 'Снять' : 'Надеть'}: ${item.label}`);
+    button.setAttribute('aria-label', item.kind === 'lipBalm'
+      ? `${item.worn ? 'Снять отметку' : 'Отметить'}: ${item.label}`
+      : `${item.worn ? 'Снять' : 'Надеть'}: ${item.label}`);
     slots.set(item, { button, mark: stateMark });
     button.addEventListener('click', () => {
       item.worn = !item.worn;
@@ -188,6 +193,7 @@ function avatarItemIcon(item) {
   const hat = 'M4 15c0-7 3-11 8-11s8 4 8 11l1 1v4H3v-4Z';
   const glove = 'M8 21 4 15 2 11c-1-2 1-3 2-2l3 3V5c0-2 3-2 3 0v5-7c0-2 3-2 3 0v7-6c0-2 3-2 3 0v7-4c0-2 3-2 3 0v8l-4 6Z';
   const icons = {
+    lipBalm: shape('M8 11h8v10H8Z M9 11V6l5-4c1 0 2 1 2 3v6Z') + line('M8 15h8M10 19h4'),
     thermalTop: shape(sleeve) + line('M9 8l2 3m4-3-2 3M8 16h8M9 18h6'),
     tee: shape(tee) + line('M9 4c1 2 5 2 6 0'),
     shortShirt: shape(tee) + line('m8 4 4 4 4-4M12 8v12m2-9h2'),
@@ -222,7 +228,7 @@ function avatarItemIcon(item) {
 
 function avatarItemShortName(item) {
   const names = {
-    underwear: 'Трусы', thermalTop: 'Термоверх', thermalBottom: 'Термониз', tee: 'Футболка',
+    underwear: 'Трусы', lipBalm: 'Бальзам для губ', thermalTop: 'Термоверх', thermalBottom: 'Термониз', tee: 'Футболка',
     shortShirt: 'Короткая рубашка', longShirt: 'Длинная рубашка', shirt: 'Рубашка', sweatshirt: 'Свитшот',
     hoodie: 'Худи', lightJacket: 'Лёгкая куртка', midJacket: 'Пуховик', winterJacket: 'Зимняя куртка',
     jeans: 'Джинсы', thinJeans: 'Тонкие джинсы', thickJeans: 'Толстые джинсы', sportsPants: 'Спорт. штаны', shorts: 'Шорты',
@@ -301,7 +307,7 @@ function allWardrobeItems() {
     ['Непромокаемые кроссовки', 'low'], ['Сапоги', 'low'], ['Кепка', 'top'],
     ['Снуд', 'top'], ['Тонкая шапка', 'top'], ['Толстая шапка', 'top'],
     ['Тонкие перчатки', 'top'], ['Толстые перчатки', 'top'], ['Летняя куртка', 'top'],
-    ['Весенне-осенняя куртка', 'top'], ['Зимняя куртка', 'top'], ['Шипы', 'low'],
+    ['Весенне-осенняя куртка', 'top'], ['Зимняя куртка', 'top'], ['Шипы', 'low'], ['Бальзам для губ', 'top'],
   ];
   return entries.map(([label, zone]) => ({ label, zone, kind: avatarItemKind(label, zone), worn: false })).sort(compareWardrobeLayers);
 }
@@ -320,7 +326,7 @@ function compareWardrobeLayers(a, b) {
     'shortSocks', 'longSocks',
     'underwear', 'thermalBottom', 'sportsPants', 'shorts', 'thinJeans', 'thickJeans', 'jeans',
     'thermalTop', 'tee', 'shortShirt', 'longShirt', 'sweatshirt', 'hoodie',
-    'scarf', 'thinHat', 'thickHat', 'cap', 'thinGloves', 'thickGloves',
+    'scarf', 'thinHat', 'thickHat', 'cap', 'lipBalm', 'thinGloves', 'thickGloves',
     'lightJacket', 'midJacket', 'winterJacket',
     'spikes', 'shoes', 'waterproofShoes', 'boots',
   ];
@@ -346,6 +352,7 @@ function renderWeatherWardrobe(outfitText, temperature, conditions) {
   });
   const patterns = {
     underwear: /трус/,
+    lipBalm: /бальзам/,
     thermalTop: /термобель[её]\s+с длинным рукавом/,
     thermalBottom: /термобель[её]/,
     sportsPants: /спортивн[а-яё]*\s+штан/,

@@ -235,11 +235,18 @@ html.phone-preview .avatar-stage { height: 620px; }
 
 @media (max-height: 500px) {
   .avatar-stage { max-height: calc(100svh - 20px); }
-  .avatar-slots-paired { inset-block: 5px; row-gap: 2px; }
+  .avatar-slots-paired { --slot-width: clamp(68px, 20cqw, 125px); inset-block: 5px; row-gap: 2px; }
   .avatar-slot { padding: 2px 3px; }
   .avatar-slot-icon { width: 14px; height: 14px; }
   .avatar-slot-name { font-size: 8px; line-height: 1.05; }
   .avatar-slot-state { font-size: 10px; }
+}
+
+@media (max-height: 500px) and (min-width: 601px) {
+  .avatar-slot { grid-template-columns: 14px minmax(0, 1fr) 10px; grid-template-rows: minmax(0, 1fr); }
+  .avatar-slot-icon { grid-column: 1; grid-row: 1; }
+  .avatar-slot-name { grid-column: 2; grid-row: 1; }
+  .avatar-slot-state { grid-column: 3; grid-row: 1; }
 }
 
 /* On phones the character occupies the first screen. Browser chrome can
