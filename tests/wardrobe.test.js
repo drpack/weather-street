@@ -114,10 +114,38 @@ for (const row of rows) for (const mode of ['пешком', 'авто']) {
     for (const symbolCode of ['cloudy', 'clearsky_day']) {
       context.state.avatarItems = [];
       context.renderWeatherWardrobe(row['комплект_' + mode + '_полный'], Number(row.температура_после_поправок_С),
-        { wet, snow, ice, symbolCode });
+        { wet, snow, ice, symbolCode, mode: mode === 'пешком' ? 'walk' : 'car' });
+      const selected = new Set(context.state.avatarItems.map(item => item.kind));
+      const jeans = ['thinJeans', 'thickJeans', 'jeans'].some(kind => selected.has(kind));
+      const inner = ['thermalBottom', 'sportsPants', 'shorts'].some(kind => selected.has(kind));
+      assert.equal(selected.has('underwear'), mode === 'пешком' || (jeans && !inner),
+        `${row.температура_после_поправок_С} ${mode}: underwear for ${[...selected]}`);
       maxVisible = Math.max(maxVisible, context.state.avatarItems.length);
     }
   }
 }
 assert(Math.ceil(maxVisible / 2) <= 8, 'More than eight slots per column need a layout review');
+for (const [description, expected] of [
+  ['Тонкие джинсы; футболка.', true],
+  ['Термобельё → толстые джинсы; футболка.', false],
+  ['Термобельё; футболка.', false],
+  ['Спортивные штаны; футболка.', false],
+  ['Спортивные штаны → толстые джинсы; футболка.', false],
+  ['Шорты; футболка.', false],
+]) {
+  context.state.avatarItems = [];
+  context.renderWeatherWardrobe(description, 0, { mode: 'car' });
+  assert.equal(context.state.avatarItems.some(item => item.kind === 'underwear'), expected, description);
+}
+function underwearAt(temp, mode) {
+  const row = context.state.outfits.get(temp);
+  context.state.avatarItems = [];
+  context.renderWeatherWardrobe(row[`комплект_${mode === 'walk' ? 'пешком' : 'авто'}_полный`], temp,
+    { mode, wet: false, snow: false, ice: false, symbolCode: 'cloudy' });
+  return context.state.avatarItems.some(item => item.kind === 'underwear');
+}
+for (const [temp, expected] of [[-25, false], [-14, false], [-9, true], [-6, false], [-3, true], [20, true], [21, false], [43, false]]) {
+  assert.equal(underwearAt(temp, 'car'), expected, `car at ${temp}`);
+  assert.equal(underwearAt(temp, 'walk'), true, `walk at ${temp}`);
+}
 console.log('Wardrobe checks passed for all 154 table entries.');

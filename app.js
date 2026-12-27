@@ -398,6 +398,13 @@ function renderWeatherWardrobe(outfitText, temperature, conditions) {
     selected.add('longSocks');
     if (conditions.ice) selected.add('spikes');
   }
+  // Underwear follows the travel mode and the innermost lower-body layer.
+  // Jeans over thermals or sports trousers do not touch the skin.
+  const mode = conditions.mode || state.mode || 'walk';
+  const jeans = ['thinJeans', 'thickJeans', 'jeans'].some(kind => selected.has(kind));
+  const innerLayer = ['thermalBottom', 'sportsPants', 'shorts'].some(kind => selected.has(kind));
+  if (mode === 'walk' || (mode === 'car' && jeans && !innerLayer)) selected.add('underwear');
+  else selected.delete('underwear');
   const items = catalog.filter(item => selected.has(item.kind));
   if (state.avatarItems.map(item => item.kind).join() !== items.map(item => item.kind).join()) {
     renderAvatarWardrobe(items);
@@ -757,6 +764,7 @@ function renderRecommendation() {
   ui.avatarWeatherHint.hidden = true;
   renderWeatherWardrobe(outfitText, effectiveTemp, {
     wet: isWet, snow: isSnow, ice: hasIce, symbolCode: weather.symbolCode,
+    mode: state.mode,
     walkCode: state.mode === 'walk' ? modeCode : '',
   });
   ui.adjustedTemp.textContent = temperatureLabel(effectiveTemp);

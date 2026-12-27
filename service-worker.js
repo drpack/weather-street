@@ -1,4 +1,4 @@
-const CACHE_NAME = 'weather-street-v119-slot-order';
+const CACHE_NAME = 'weather-street-v120-underwear';
 const MODEL_CACHE = 'weather-street-models-v1';
 const isVersionedModel = url => url.pathname.toLowerCase().endsWith('.glb') && url.searchParams.has('v');
 const APP_FILES = [
@@ -10,7 +10,7 @@ const APP_FILES = [
   './landscape.js?v=108',
   './vendor/three/three.min.js',
   './vendor/three/GLTFLoader.js',
-  './app.js?v=119',
+  './app.js?v=120',
   './manifest.webmanifest?v=117',
   './assets/icon.svg?v=116',
   './assets/icon-192.png?v=116',
