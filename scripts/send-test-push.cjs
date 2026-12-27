@@ -39,9 +39,9 @@ async function send(code, privateKeys) {
   // An empty push triggers the fixed test message in the service worker.
   const response = await fetch(endpoint, { method: 'POST', redirect: 'error', signal: AbortSignal.timeout(20000),
     headers: { Authorization: 'vapid t=' + header + '.' + payload + '.' + signature + ', k=' + publicBytes,
-      TTL: '120', Urgency: 'normal' } });
+      TTL: '3600', Urgency: 'high' } });
   if (!response.ok) throw new Error('Push service returned HTTP ' + response.status);
-  console.log('Push service accepted the test notification.');
+  console.log('Push service accepted the test notification (HTTP ' + response.status + ').');
 }
 module.exports = { decrypt, allowedEndpoint, send };
 if (require.main === module) {
