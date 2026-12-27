@@ -15,6 +15,10 @@ For a signed release, set `WEATHER_KEYSTORE` to the absolute path of the JKS and
 
 The public download is assembled by `build_static.js` from the checked parts in `downloads/apk-parts`. After signing a new release, run `node scripts/split-apk.cjs PATH_TO_APK` and remove obsolete parts from older releases before publishing. The manifest contains the APK SHA-256.
 
+The current release uses a verified delta against the original APK parts to reuse unchanged assets. To update this delta, run `node scripts/apk-delta.cjs PATH_TO_APK` and publish `downloads/apk-delta` together with the original parts. The build verifies both checksums. If replacing the base instead, remove the delta first.
+
 ## Weather notifications
 
 In the Android app, select a location and enable “Уведомления о погоде”. The app requests notification permission and checks Open-Meteo in the background for changes to the recommended outfit or signs of ice. It uses the last selected location and travel mode. WorkManager requests checks every 30 minutes; Android may delay them under battery restrictions. No separate push server is required. Ice detection in the background is an estimate based on current conditions and can differ from the site's history-based calculation.
+
+Pool notifications use the same setting. The app schedules a notification one hour before each upcoming comfortable period, using the pool opening hours, wind and temperature thresholds, and thunderstorm rule. The forecast is checked again before notifying. Android may delay background work, so delivery is best effort. If a period is discovered less than an hour ahead, the notification can arrive immediately. No notification is sent for an already started period.

@@ -37,7 +37,9 @@ public class WeatherMonitorPlugin extends Plugin {
         SharedPreferences p = prefs(getContext());
         String key = lat + "," + lon + "," + ("car".equals(mode) ? "car" : "walk");
         if (!key.equals(p.getString("config", ""))) {
-            p.edit().putString("config", key).remove("last").apply();
+            p.edit().putString("config", key).remove("last").remove("pool-delivered").apply();
+            PoolWorker.cancel(getContext());
+            PoolWorker.refresh(getContext());
         }
         call.resolve();
     }
@@ -45,7 +47,7 @@ public class WeatherMonitorPlugin extends Plugin {
         boolean enabled = Boolean.TRUE.equals(call.getBoolean("enabled", false));
         SharedPreferences p = prefs(getContext());
         if (enabled && !p.contains("config")) { call.reject("Select a location first"); return; }
-        p.edit().putBoolean("enabled", enabled).remove("last").apply();
+        p.edit().putBoolean("enabled", enabled).remove("last").remove("pool-delivered").apply();
         WorkManager manager = WorkManager.getInstance(getContext());
         if (enabled) {
             Constraints constraints = new Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build();
@@ -54,7 +56,9 @@ public class WeatherMonitorPlugin extends Plugin {
                     .setConstraints(constraints).build());
             manager.enqueueUniqueWork("weather-monitor-initial", ExistingWorkPolicy.REPLACE,
                 new OneTimeWorkRequest.Builder(WeatherWorker.class).setConstraints(constraints).build());
+            PoolWorker.refresh(getContext());
         } else {
+            PoolWorker.cancel(getContext());
             manager.cancelUniqueWork("weather-monitor");
             manager.cancelUniqueWork("weather-monitor-initial");
         }

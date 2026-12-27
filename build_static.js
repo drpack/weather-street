@@ -70,12 +70,19 @@ fs.writeFileSync(path.join(output, '.nojekyll'), '', 'utf8');
 const apkManifest = path.join(root, 'downloads', 'apk-parts', 'manifest.json');
 if (fs.existsSync(apkManifest)) {
   const manifest = JSON.parse(fs.readFileSync(apkManifest, 'utf8'));
-  const apk = Buffer.concat(manifest.parts.map(name => {
-    if (!/^apk-\d{3}\.part$/.test(name)) throw new Error('Invalid APK part name');
-    return fs.readFileSync(path.join(path.dirname(apkManifest), name));
-  }));
+  const { readBase, applyDelta } = require('./scripts/apk-delta.cjs');
+  let apk = readBase(root);
   if (apk.length !== manifest.bytes || require('node:crypto').createHash('sha256').update(apk).digest('hex') !== manifest.sha256)
     throw new Error('APK checksum mismatch');
+  const deltaDir = path.join(root, 'downloads', 'apk-delta');
+  if (fs.existsSync(path.join(deltaDir, 'manifest.json'))) {
+    const delta = JSON.parse(fs.readFileSync(path.join(deltaDir, 'manifest.json'), 'utf8'));
+    const payload = Buffer.concat(delta.payloadParts.map(name => {
+      if (!/^payload-\d{3}\.bin$/.test(name)) throw new Error('Invalid APK delta part name');
+      return fs.readFileSync(path.join(deltaDir, name));
+    }));
+    apk = applyDelta(apk, delta, payload);
+  }
   fs.mkdirSync(path.join(output, 'downloads'), { recursive: true });
   fs.writeFileSync(path.join(output, 'downloads', 'what-to-wear.apk'), apk);
 }

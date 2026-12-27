@@ -87,6 +87,7 @@ public class WeatherWorker extends Worker {
         Context context = getApplicationContext();
         SharedPreferences prefs = WeatherMonitorPlugin.prefs(context);
         if (!prefs.getBoolean("enabled", false)) return Result.success();
+        PoolWorker.refresh(context);
         String config = prefs.getString("config", "");
         String[] parts = config.split(",");
         if (parts.length != 3) return Result.success();
