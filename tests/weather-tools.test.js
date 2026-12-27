@@ -15,8 +15,9 @@ assert(w.airExplanation(null).includes('недоступны'));
 for (const [temperature, wind, gust] of [[-33, 5, 10], [-15, 5, 10], [-14, 10, 15],
   [-5, 10, 15], [-4, 15, 25], [5, 15, 25], [6, 20, 30], [43, 20, 30]]) {
   assert.equal(w.poolComfort(temperature, wind, gust).status, 'comfortable');
-  assert.equal(w.poolComfort(temperature, wind + .1, gust).status, 'uncomfortable');
-  assert.equal(w.poolComfort(temperature, wind, gust + .1).status, 'uncomfortable');
+  assert.equal(w.poolComfort(temperature, wind + .49, gust + .49).status, 'comfortable');
+  assert.equal(w.poolComfort(temperature, wind + .5, gust).status, 'uncomfortable');
+  assert.equal(w.poolComfort(temperature, wind, gust + .5).status, 'uncomfortable');
 }
 assert.equal(w.poolComfort(44, 0, 0).status, 'unknown');
 assert.equal(w.poolComfort(0, 0, null).status, 'unknown');

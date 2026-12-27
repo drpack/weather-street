@@ -16,11 +16,11 @@ class Element {
 }
 async function run(available) {
   const links = new Element('links'), body = new Element('body'), events = {};
-  let downloaded = 0, installed = 0;
+  let downloaded = 0, installed = 0, finishDownload, onProgress;
   const updater = {
     check: async () => ({ available, versionName: '2.0' }),
-    addListener: async () => ({}),
-    downloadUpdate: async () => { downloaded++; },
+    addListener: async (_, callback) => { onProgress = callback; return {}; },
+    downloadUpdate: () => { downloaded++; return new Promise(resolve => { finishDownload = resolve; }); },
     installUpdate: async () => { installed++; return { permissionRequired: false }; }
   };
   const document = { body, createElement: tag => new Element(tag), querySelector: () => links,
@@ -31,9 +31,16 @@ async function run(available) {
   const dialog = body.children[0];
   assert.equal(dialog.open, available);
   if (available) {
-    const action = dialog.children[3].children[0];
+    const action = dialog.children[4].children[0];
     assert.equal(action.dataset.mode, 'download');
-    await action.click();
+    const pending = action.click();
+    assert.equal(action.hidden, true);
+    assert.equal(dialog.children[2].hidden, false);
+    onProgress({ downloaded: 50, total: 100 });
+    assert.equal(dialog.children[2].value, 50);
+    assert.equal(dialog.children[3].textContent, '50%');
+    await action.click(); assert.equal(downloaded, 1);
+    finishDownload(); await pending;
     assert.equal(downloaded, 1); assert.equal(installed, 1); assert.equal(dialog.open, false);
   }
 }

@@ -29,7 +29,8 @@ final class PoolForecast {
         else if (t >= -4 && t <= 5) { maxWind = 15; maxGust = 25; }
         else if (t >= 6 && t <= 43) { maxWind = 20; maxGust = 30; }
         else return false;
-        return wind <= maxWind && gust <= maxGust;
+        // Match the whole km/h values shown in the interface and used by the web rules.
+        return Math.round(wind) <= maxWind && Math.round(gust) <= maxGust;
     }
 
     static List<Period> periods(long[] times, double[] temps, double[] winds, double[] gusts,

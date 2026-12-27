@@ -1177,7 +1177,7 @@ async function startApp() {
       updateReloaded = true;
       location.reload();
     });
-    navigator.serviceWorker.register('./service-worker.js?v=130', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('./service-worker.js?v=132', { updateViaCache: 'none' })
       .then((registration) => registration.update().catch(() => {}))
       .catch(() => {});
   }
@@ -1200,23 +1200,26 @@ function initAndroidUpdater() {
   const dialog = document.createElement('dialog'); dialog.className = 'update-dialog';
   const title = document.createElement('h3'), message = document.createElement('p');
   const progress = document.createElement('progress'); progress.max = 100; progress.hidden = true;
+  const progressText = document.createElement('p'); progressText.className = 'update-status';
+  progressText.hidden = true; progressText.setAttribute('role', 'status');
   const actions = document.createElement('div'); actions.className = 'update-actions';
   const action = document.createElement('button'), later = document.createElement('button');
   action.type = later.type = 'button'; action.className = later.className = 'quiet-button';
-  actions.append(action, later); dialog.append(title, message, progress, actions); document.body.append(dialog);
+  actions.append(action, later); dialog.append(title, message, progress, progressText, actions); document.body.append(dialog);
   const status = document.createElement('span'); status.className = 'update-status'; status.setAttribute('role', 'status'); links.append(status);
-  let release = null, busy = false, checking = false, waitingPermission = false, resuming = false, lastCheck = 0;
+  let release = null, busy = false, downloading = false, checking = false, waitingPermission = false, resuming = false, lastCheck = 0;
   function show() { if (!dialog.open) dialog.showModal(); }
   function ready() {
     title.textContent = 'Доступно обновление ' + release.versionName;
     message.textContent = 'Скачать и установить новую версию приложения?';
-    progress.hidden = true; action.disabled = false; action.textContent = 'Скачать и обновить';
+    progress.hidden = progressText.hidden = true; action.hidden = false; action.disabled = false; action.textContent = 'Скачать и обновить';
     later.textContent = 'Позже'; action.dataset.mode = 'download';
   }
   function close() { if (!busy) { waitingPermission = false; dialog.close(); } }
   dialog.addEventListener('cancel', event => { event.preventDefault(); close(); });
   later.addEventListener('click', () => {
-    if (busy) { updater.cancelDownload().catch(() => {}); later.disabled = true; }
+    if (downloading) { later.disabled = true; message.textContent = 'Отменяю загрузку…'; updater.cancelDownload().catch(() => { later.disabled = false; }); }
+    else if (busy) return;
     else close();
   });
   async function check(manual = false) {
@@ -1234,6 +1237,7 @@ function initAndroidUpdater() {
     const result = await updater.installUpdate();
     if (result.permissionRequired) {
       waitingPermission = true;
+      action.hidden = false; progress.hidden = progressText.hidden = true;
       message.textContent = 'Разреши установку из приложения «Что надеть?» в настройках Android.';
       action.textContent = 'Продолжить установку'; action.dataset.mode = 'install'; later.textContent = 'Закрыть';
     } else {
@@ -1245,19 +1249,27 @@ function initAndroidUpdater() {
     busy = true; action.disabled = true; later.disabled = false;
     try {
       if (action.dataset.mode === 'download') {
-        message.textContent = 'Скачиваю и проверяю APK…'; progress.hidden = false; progress.value = 0;
+        downloading = true; action.hidden = true;
+        message.textContent = 'Скачиваю APK…'; progress.hidden = progressText.hidden = false; progress.value = 0;
+        progressText.textContent = '0%';
         later.textContent = 'Отменить';
         await updater.downloadUpdate();
+        downloading = false; later.disabled = true;
+        message.textContent = 'Открываю установщик…';
       }
       later.textContent = 'Закрыть';
       await install();
     } catch (error) {
       message.textContent = error?.message || 'Не удалось обновить приложение.';
+      action.hidden = false; progress.hidden = progressText.hidden = true;
       action.textContent = 'Повторить'; later.textContent = 'Закрыть';
-    } finally { busy = false; action.disabled = false; later.disabled = false; }
+    } finally { busy = downloading = false; action.disabled = false; later.disabled = false; }
   });
   updater.addListener('downloadProgress', data => {
-    if (data.total > 0) progress.value = Math.min(100, data.downloaded * 100 / data.total);
+    if (!downloading || !(data.total > 0)) return;
+    const percent = Math.max(0, Math.min(100, data.downloaded * 100 / data.total));
+    progress.value = percent;
+    progressText.textContent = percent >= 100 ? 'Проверяю APK…' : Math.floor(percent) + '%';
   }).catch(() => {});
   async function resume() {
     if (document.hidden) return;

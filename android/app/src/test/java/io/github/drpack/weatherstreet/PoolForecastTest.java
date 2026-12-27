@@ -16,6 +16,9 @@ public class PoolForecastTest {
     @Test public void thresholdsAndStorms() {
         long t = time(12, 26, 15);
         assertTrue(PoolForecast.comfortable(t, zone, -15, 5, 10, 0));
+        assertTrue(PoolForecast.comfortable(t, zone, -15, 5.49, 10.49, 0));
+        assertFalse(PoolForecast.comfortable(t, zone, -15, 5.5, 10, 0));
+        assertFalse(PoolForecast.comfortable(t, zone, -15, 5, 10.5, 0));
         assertFalse(PoolForecast.comfortable(t, zone, -15, 6, 10, 0));
         assertTrue(PoolForecast.comfortable(t, zone, -4, 15, 25, 0));
         assertFalse(PoolForecast.comfortable(t, zone, 6, 20, 31, 0));

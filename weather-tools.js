@@ -33,13 +33,14 @@
   function poolComfort(temperature, wind, gust) {
     const t = number(temperature), w = number(wind), g = number(gust);
     if (t === null || w === null || g === null || w < 0 || g < 0) return { status: 'unknown' };
-    // The supplied table uses whole degrees, as does the temperature display.
+    // Compare the same whole-number values shown in the interface.
     const rounded = Math.round(t);
+    const roundedWind = Math.round(w), roundedGust = Math.round(g);
     const band = bands.find(b => rounded >= b.min && rounded <= b.max);
     if (!band) return { status: 'unknown' };
     const reasons = [];
-    if (w > band.wind) reasons.push('ветер выше ' + band.wind + ' км/ч');
-    if (g > band.gust) reasons.push('порывы выше ' + band.gust + ' км/ч');
+    if (roundedWind > band.wind) reasons.push('ветер выше ' + band.wind + ' км/ч');
+    if (roundedGust > band.gust) reasons.push('порывы выше ' + band.gust + ' км/ч');
     return { status: reasons.length ? 'uncomfortable' : 'comfortable', band, reasons };
   }
   const stampFormats = new Map();
