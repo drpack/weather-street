@@ -136,11 +136,18 @@ for (const [description, temp, expected] of [
   assert.equal(context.state.avatarItems.some(item => item.kind === 'lipBalm'), expected, description);
 }
 vm.runInContext(section('function updateAvatarVisual(', 'function renderAvatarWardrobe('), context);
-let renderedKinds;
+let renderedKinds, underwearWorn;
 context.state.avatarItems = [{ kind: 'tee' }, { kind: 'lipBalm', worn: true }];
-context.state.avatarRenderer = { setItems(items) { renderedKinds = Array.from(items, item => item.kind); }, setUnderwearState() {} };
+context.state.avatarRenderer = { setItems(items) { renderedKinds = Array.from(items, item => item.kind); },
+  setUnderwearState(worn) { underwearWorn = worn; } };
 context.updateAvatarVisual();
 assert.deepEqual(renderedKinds, ['tee'], 'Lip balm must never be sent to the 3D renderer');
+assert.equal(underwearWorn, false, 'An absent underwear slot must cover the built-in boxers');
+for (const worn of [true, false]) {
+  context.state.avatarItems = [{ kind: 'underwear', worn }];
+  context.updateAvatarVisual();
+  assert.equal(underwearWorn, worn, 'The underwear switch controls the cover');
+}
 for (const [description, expected] of [
   ['Тонкие джинсы; футболка.', true],
   ['Термобельё → толстые джинсы; футболка.', false],

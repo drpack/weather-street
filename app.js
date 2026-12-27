@@ -108,7 +108,9 @@ function updateAvatarVisual() {
   // Lip balm is a checklist item and has no 3D asset.
   state.avatarRenderer?.setItems(state.avatarItems.filter(item => item.kind !== 'lipBalm'));
   const underwear = state.avatarItems.find((item) => item.kind === 'underwear');
-  state.avatarRenderer?.setUnderwearState(underwear?.worn ?? true);
+  // When the outfit has no underwear slot, the built-in boxer texture must
+  // still be covered by the skin-tone material.
+  state.avatarRenderer?.setUnderwearState(underwear?.worn ?? false);
 }
 
 function renderAvatarWardrobe(items) {

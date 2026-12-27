@@ -1,4 +1,4 @@
-const CACHE_NAME = 'weather-street-v125-android-apk';
+const CACHE_NAME = 'weather-street-v126-underwear-cover';
 const MODEL_CACHE = 'weather-street-models-v1';
 const isVersionedModel = url => url.pathname.toLowerCase().endsWith('.glb') && url.searchParams.has('v');
 const APP_FILES = [
@@ -10,7 +10,7 @@ const APP_FILES = [
   './landscape.js?v=108',
   './vendor/three/three.min.js',
   './vendor/three/GLTFLoader.js',
-  './app.js?v=125',
+  './app.js?v=126',
   './manifest.webmanifest?v=117',
   './assets/icon.svg?v=116',
   './assets/icon-192.png?v=116',
