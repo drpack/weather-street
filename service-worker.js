@@ -1,4 +1,4 @@
-const CACHE_NAME = 'weather-street-v123-web-push';
+const CACHE_NAME = 'weather-street-v124-no-push-button';
 const MODEL_CACHE = 'weather-street-models-v1';
 const isVersionedModel = url => url.pathname.toLowerCase().endsWith('.glb') && url.searchParams.has('v');
 const APP_FILES = [
@@ -10,9 +10,7 @@ const APP_FILES = [
   './landscape.js?v=108',
   './vendor/three/three.min.js',
   './vendor/three/GLTFLoader.js',
-  './app.js?v=123',
-  './push-config.js?v=123',
-  './push-client.js?v=123',
+  './app.js?v=124',
   './manifest.webmanifest?v=117',
   './assets/icon.svg?v=116',
   './assets/icon-192.png?v=116',
