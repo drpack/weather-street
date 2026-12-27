@@ -146,21 +146,15 @@
     function updateFramingBounds() {
       if (!baseBounds) return;
       framingBounds = baseBounds.clone();
-      state.root.updateMatrixWorld(true);
-      const toRoot = new THREE.Matrix4().copy(state.root.matrixWorld).invert();
-      const transform = new THREE.Matrix4();
-      const box = new THREE.Box3();
-      for (const objects of wearables.values()) for (const object of objects) {
-        if (!object.visible) continue;
-        object.traverseVisible(part => {
-          if (!part.isMesh || !part.geometry) return;
-          if (!part.geometry.boundingBox) part.geometry.computeBoundingBox();
-          if (!part.geometry.boundingBox) return;
-          transform.multiplyMatrices(toRoot, part.matrixWorld);
-          box.copy(part.geometry.boundingBox).applyMatrix4(transform);
-          framingBounds.union(box);
-        });
-      }
+      // Reserve space for the tallest hat and footwear once. Changing a slot
+      // must never change the camera scale or move the character vertically.
+      const height = baseBounds.max.y - baseBounds.min.y;
+      framingBounds.max.y += height * 0.04;
+      framingBounds.min.y -= height * 0.012;
+      framingBounds.min.x -= height * 0.035;
+      framingBounds.max.x += height * 0.035;
+      framingBounds.min.z -= height * 0.035;
+      framingBounds.max.z += height * 0.035;
       fitCamera();
     }
 
@@ -497,7 +491,6 @@
       // trousers. Garments remain in front because they sit farther out from
       // the body surface.
       updateUnderwearCover(!state.underwearWorn, false);
-      updateFramingBounds();
     }
 
     function updateUnderwearCover(showSkinColor, blendUnderShorts = false) {
@@ -748,7 +741,7 @@
       }
       canvas.hidden = false;
       fallback.hidden = true;
-      fitCamera();
+      updateFramingBounds();
       resize();
       applyItems(state.active || []);
     }, () => {
