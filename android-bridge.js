@@ -5,6 +5,7 @@ if (Capacitor.isNativePlatform()) {
   window.WeatherStreetNative = {
     geolocation: Geolocation,
     notifications: LocalNotifications,
-    monitor: registerPlugin('WeatherMonitor')
+    monitor: registerPlugin('WeatherMonitor'),
+    updater: registerPlugin('AppUpdater')
   };
 }

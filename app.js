@@ -1149,7 +1149,7 @@ async function startApp() {
       updateReloaded = true;
       location.reload();
     });
-    navigator.serviceWorker.register('./service-worker.js?v=128', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('./service-worker.js?v=129', { updateViaCache: 'none' })
       .then((registration) => registration.update().catch(() => {}))
       .catch(() => {});
   }
@@ -1161,6 +1161,91 @@ function syncAndroidWeatherMonitor() {
   if (!monitor || !place) return Promise.resolve(false);
   return monitor.configure({ latitude: Number(place.latitude), longitude: Number(place.longitude), mode: state.mode })
     .then(() => true).catch(() => false);
+}
+function initAndroidUpdater() {
+  const updater = window.WeatherStreetNative?.updater;
+  if (!updater) return;
+  const links = document.querySelector('.weather-links');
+  const checkButton = document.createElement('button');
+  checkButton.type = 'button'; checkButton.className = 'quiet-button'; checkButton.textContent = 'Проверить обновления';
+  links.append(checkButton);
+  const dialog = document.createElement('dialog'); dialog.className = 'update-dialog';
+  const title = document.createElement('h3'), message = document.createElement('p');
+  const progress = document.createElement('progress'); progress.max = 100; progress.hidden = true;
+  const actions = document.createElement('div'); actions.className = 'update-actions';
+  const action = document.createElement('button'), later = document.createElement('button');
+  action.type = later.type = 'button'; action.className = later.className = 'quiet-button';
+  actions.append(action, later); dialog.append(title, message, progress, actions); document.body.append(dialog);
+  const status = document.createElement('span'); status.className = 'update-status'; status.setAttribute('role', 'status'); links.append(status);
+  let release = null, busy = false, checking = false, waitingPermission = false, resuming = false, lastCheck = 0;
+  function show() { if (!dialog.open) dialog.showModal(); }
+  function ready() {
+    title.textContent = 'Доступно обновление ' + release.versionName;
+    message.textContent = 'Скачать и установить новую версию приложения?';
+    progress.hidden = true; action.disabled = false; action.textContent = 'Скачать и обновить';
+    later.textContent = 'Позже'; action.dataset.mode = 'download';
+  }
+  function close() { if (!busy) { waitingPermission = false; dialog.close(); } }
+  dialog.addEventListener('cancel', event => { event.preventDefault(); close(); });
+  later.addEventListener('click', () => {
+    if (busy) { updater.cancelDownload().catch(() => {}); later.disabled = true; }
+    else close();
+  });
+  async function check(manual = false) {
+    if (checking || busy || waitingPermission || dialog.open) return;
+    checking = true; lastCheck = Date.now(); checkButton.disabled = true;
+    if (manual) status.textContent = 'Проверяю…';
+    try {
+      const result = await updater.check();
+      if (result.available) { release = result; status.textContent = ''; ready(); show(); }
+      else if (manual) status.textContent = 'Установлена последняя версия.';
+    } catch { if (manual) status.textContent = 'Не удалось проверить обновления. Попробуй позже.'; }
+    finally { checking = false; checkButton.disabled = false; }
+  }
+  async function install() {
+    const result = await updater.installUpdate();
+    if (result.permissionRequired) {
+      waitingPermission = true;
+      message.textContent = 'Разреши установку из приложения «Что надеть?» в настройках Android.';
+      action.textContent = 'Продолжить установку'; action.dataset.mode = 'install'; later.textContent = 'Закрыть';
+    } else {
+      waitingPermission = false; dialog.close(); status.textContent = 'Открыт установщик Android.';
+    }
+  }
+  action.addEventListener('click', async () => {
+    if (busy) return;
+    busy = true; action.disabled = true; later.disabled = false;
+    try {
+      if (action.dataset.mode === 'download') {
+        message.textContent = 'Скачиваю и проверяю APK…'; progress.hidden = false; progress.value = 0;
+        later.textContent = 'Отменить';
+        await updater.downloadUpdate();
+      }
+      later.textContent = 'Закрыть';
+      await install();
+    } catch (error) {
+      message.textContent = error?.message || 'Не удалось обновить приложение.';
+      action.textContent = 'Повторить'; later.textContent = 'Закрыть';
+    } finally { busy = false; action.disabled = false; later.disabled = false; }
+  });
+  updater.addListener('downloadProgress', data => {
+    if (data.total > 0) progress.value = Math.min(100, data.downloaded * 100 / data.total);
+  }).catch(() => {});
+  async function resume() {
+    if (document.hidden) return;
+    if (waitingPermission && !busy && !resuming) {
+      resuming = true;
+      try {
+        const permission = await updater.canInstall();
+        if (permission.allowed) { busy = true; await install(); }
+      } catch { message.textContent = 'Не удалось открыть установщик.'; }
+      finally { busy = false; resuming = false; }
+    } else if (Date.now() - lastCheck > 15 * 60 * 1000) check();
+  }
+  checkButton.addEventListener('click', () => check(true));
+  document.addEventListener('visibilitychange', resume);
+  window.addEventListener('focus', resume);
+  check();
 }
 function addAndroidNotificationSettings(native, after) {
   const details = document.createElement('details');
@@ -1255,5 +1340,6 @@ function initAndroidWeatherMonitor() {
   });
 }
 initAndroidWeatherMonitor();
+initAndroidUpdater();
 startApp();
 

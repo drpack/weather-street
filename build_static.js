@@ -85,5 +85,12 @@ if (fs.existsSync(apkManifest)) {
   }
   fs.mkdirSync(path.join(output, 'downloads'), { recursive: true });
   fs.writeFileSync(path.join(output, 'downloads', 'what-to-wear.apk'), apk);
+  const updatePath = path.join(root, 'android-update.json');
+  if (fs.existsSync(updatePath)) {
+    const update = JSON.parse(fs.readFileSync(updatePath, 'utf8'));
+    if (update.bytes !== apk.length || update.sha256 !== require('node:crypto').createHash('sha256').update(apk).digest('hex'))
+      throw new Error('Android update manifest does not match the published APK');
+    fs.copyFileSync(updatePath, path.join(output, 'android-update.json'));
+  }
 }
 console.log(`Built static app in ${path.relative(root, output)}.`);

@@ -13,6 +13,8 @@ Install Node.js 20+, JDK 21 and Android SDK Platform 35 / Build Tools 35. Set `A
 
 For a signed release, set `WEATHER_KEYSTORE` to the absolute path of the JKS and `WEATHER_KEY_PASSWORD` to its password, then run `android/gradlew.bat -p android :app:assembleRelease`. The alias is `weather-street`. Keep the signing key and password private and backed up. Android updates must use the same signing key.
 
+For in-app updates, increase `versionCode` and `versionName` in `android/app/build.gradle` before building. After signing, run `node scripts/write-android-update.cjs PATH_TO_APK`, then `node scripts/apk-delta.cjs PATH_TO_APK`. Publish the generated `android-update.json` and `downloads/apk-delta` together. The site build checks that the manifest matches the APK. The app reads the manifest from the GitHub main branch, downloads the APK from GitHub Pages, checks its SHA-256, package name, version and signing certificate, then opens Android's installer. Android requires the user's installation permission and confirmation.
+
 The public download is assembled by `build_static.js` from the checked parts in `downloads/apk-parts`. After signing a new release, run `node scripts/split-apk.cjs PATH_TO_APK` and remove obsolete parts from older releases before publishing. The manifest contains the APK SHA-256.
 
 The current release uses a verified delta against the original APK parts to reuse unchanged assets. To update this delta, run `node scripts/apk-delta.cjs PATH_TO_APK` and publish `downloads/apk-delta` together with the original parts. The build verifies both checksums. If replacing the base instead, remove the delta first.
