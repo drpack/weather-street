@@ -87,7 +87,7 @@ if (fs.existsSync(apkManifest)) {
   }
   fs.mkdirSync(path.join(output, 'downloads'), { recursive: true });
   fs.writeFileSync(path.join(output, 'downloads', 'what-to-wear.apk'), apk);
-  const updatePath = path.join(root, 'android-update.json');
+  const updatePath = path.join(root, 'android-release.json');
   if (fs.existsSync(updatePath)) {
     const update = JSON.parse(fs.readFileSync(updatePath, 'utf8'));
     if (update.bytes !== apk.length || update.sha256 !== require('node:crypto').createHash('sha256').update(apk).digest('hex'))

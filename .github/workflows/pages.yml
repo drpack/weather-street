@@ -3,6 +3,8 @@ name: Publish Weather Street to GitHub Pages
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - android-update.json
   workflow_dispatch:
 
 permissions:
@@ -19,6 +21,7 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     permissions:
+      contents: write
       pages: write
       id-token: write
     steps:
@@ -42,4 +45,35 @@ jobs:
         uses: actions/deploy-pages@v4
         with:
           artifact_name: github-pages-${{ github.run_attempt }}
-
+      - name: Publish Android update after APK is live
+        shell: bash
+        run: |
+          set -euo pipefail
+          if cmp -s android-release.json android-update.json; then
+            echo "Android update manifest is already current."
+            exit 0
+          fi
+          expected=$(jq -r '.sha256' android-release.json)
+          apk="$RUNNER_TEMP/published.apk"
+          url="https://drpack.github.io/weather-street/downloads/what-to-wear.apk?sha256=$expected"
+          verified=false
+          for attempt in {1..12}; do
+            if curl --fail --location --silent --show-error --connect-timeout 15 --max-time 300 "$url" -o "$apk"; then
+              actual=$(sha256sum "$apk" | cut -d ' ' -f 1)
+              if [[ "$actual" == "$expected" ]]; then verified=true; break; fi
+            fi
+            echo "APK not yet available with the expected checksum (attempt $attempt)."
+            sleep 10
+          done
+          if [[ "$verified" != true ]]; then
+            echo "APK verification failed; keeping the previous update notification."
+            exit 1
+          fi
+          # A fast-forward push prevents an older deployment from announcing
+          # a release after a newer commit has reached main.
+          cp android-release.json android-update.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add android-update.json
+          git commit -m "Announce deployed Android update"
+          git push origin HEAD:main

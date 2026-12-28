@@ -15,5 +15,7 @@ if (!Array.isArray(notes) || !notes.length || notes.length > 12 ||
 const data = fs.readFileSync(apk);
 const manifest = { schemaVersion: 1, versionCode: code, versionName: version, bytes: data.length,
   sha256: crypto.createHash('sha256').update(data).digest('hex'), releaseNotes: notes.map(note => note.trim()) };
-fs.writeFileSync(path.join(root, 'android-update.json'), JSON.stringify(manifest, null, 2) + '\n');
+// The deployment workflow promotes this manifest to android-update.json only
+// after the matching APK is available from GitHub Pages.
+fs.writeFileSync(path.join(root, 'android-release.json'), JSON.stringify(manifest, null, 2) + '\n');
 console.log('Android update manifest:', version, code, manifest.sha256);
