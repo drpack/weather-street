@@ -296,7 +296,6 @@ html.phone-preview .avatar-stage { height: auto; aspect-ratio: 9 / 20; }
 .landscape-art { display: block; }
 .landscape-weather { display: block; }
 .landscape.is-night .landscape-art { filter: brightness(.68) saturate(.82); }
-.landscape.is-fog::after { content: ''; position: absolute; inset: 28% 0 18%; background: linear-gradient(transparent, rgba(221,232,230,.64), transparent); }
 .avatar-canvas { z-index: 1; }
 .avatar-load-status { z-index: 3; }
 .avatar-fallback { z-index: 1; }
@@ -324,8 +323,10 @@ html.phone-preview .avatar-stage { height: auto; aspect-ratio: 9 / 20; }
 .pool-periods { line-height: 1.65; }
 .pool-period-row { display: flex; align-items: center; gap: 8px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .pool-period-day { flex: 1; min-width: 0; }
-.pool-period-sunset { display: inline-flex; align-items: center; gap: 3px; color: #ffd28b; }
-.pool-period-sunset svg { width: 15px; height: 15px; flex: none; }
+.pool-period-sunset, .pool-period-sunrise { display: inline-flex; align-items: center; gap: 3px; color: #ffd28b; }
+.pool-period-sunrise { color: #f3bb93; }
+.pool-period-sunset svg, .pool-period-sunrise svg { width: 15px; height: 15px; flex: none; }
+.pool-gap { display: block; color: #b7c1b6; font-size: .85em; line-height: 1.4; padding: 3px 0 6px; }
 @media (max-width: 360px) {
   .pool-period-row { gap: 4px; font-size: 10px; }
 }

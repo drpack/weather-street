@@ -51,9 +51,9 @@ public class WeatherMonitorPlugin extends Plugin {
             call.reject("Invalid coordinates"); return;
         }
         SharedPreferences p = prefs(getContext());
-        String key = lat + "," + lon + "," + ("car".equals(mode) ? "car" : "walk");
+        String key = lat + "," + lon + "," + ("pool".equals(mode) ? "pool" : "car".equals(mode) ? "car" : "walk");
         if (!key.equals(p.getString("config", ""))) {
-            p.edit().putString("config", key).remove("last").remove("pool-delivered").remove("alert-outfit")
+            p.edit().putString("config", key).remove("last").remove("pool-delivered").remove("alert-outfit").remove("alert-outfit-items")
                     .remove("alert-ice").remove("pool-forecast").apply();
             PoolWorker.cancel(getContext());
             EveningWorker.cancel(getContext());

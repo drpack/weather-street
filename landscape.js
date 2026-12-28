@@ -38,11 +38,19 @@ window.WeatherStreetLandscape = {
       '<linearGradient id="snowField" x2=".15" y2="1"><stop stop-color="#e8f1ef"/><stop offset=".55" stop-color="#c8d9d9"/><stop offset="1" stop-color="#aebfc1"/></linearGradient>' +
       '<radialGradient id="sunGlow"><stop stop-color="#fff5c8" stop-opacity=".8"/><stop offset="1" stop-color="#fff1bd" stop-opacity="0"/></radialGradient>' +
       '<linearGradient id="cloudShade" x2="0" y2="1"><stop stop-color="#fff6e1"/><stop offset="1" stop-color="#a8c1c3"/></linearGradient>' +
+      '<linearGradient id="overcastSky" x2=".15" y2="1"><stop stop-color="#748590"/><stop offset=".5" stop-color="#9ba9ad"/><stop offset="1" stop-color="#b9c3c0"/></linearGradient>' +
+      '<linearGradient id="fogVeil" x2="0" y2="1"><stop stop-color="#dce5e3" stop-opacity=".1"/><stop offset=".38" stop-color="#e0e8e5" stop-opacity=".82"/><stop offset=".75" stop-color="#dce5e3" stop-opacity=".55"/><stop offset="1" stop-color="#dce5e3" stop-opacity=".15"/></linearGradient>' +
       '<path id="fieldShape" d="M-20 757Q110 693 260 731T510 748Q670 700 790 727T1020 700V1120H-20Z"/>' +
       '</defs>' +
       '<rect width="1000" height="1100" fill="url(#sky)"/>' +
       '<g id="sunGroup"><circle r="115" fill="url(#sunGlow)"/><circle r="30" fill="#fff0b9"/></g>' +
       '<g id="moonGroup" visibility="hidden"><circle r="24" fill="#dce6ed"/><circle cx="10" cy="-5" r="21" fill="#869bb5"/></g>' +
+      '<g id="overcastGroup" opacity="0"><rect width="1000" height="555" fill="url(#overcastSky)"/>' +
+      '<g fill="none" stroke="#c4cecb" stroke-linecap="round" opacity=".34">' +
+      '<path d="M-70 83Q70 25 210 82T490 70T780 61T1080 80" stroke-width="33"/>' +
+      '<path d="M-80 200Q55 145 210 188T480 174T750 185T1090 152" stroke-width="45"/>' +
+      '<path d="M-60 325Q100 278 260 316T560 304T850 290T1080 310" stroke-width="38"/>' +
+      '<path d="M-80 428Q80 390 260 416T570 409T850 395T1080 420" stroke-width="22"/></g></g>' +
       '<g id="cloudGroup" fill="url(#cloudShade)"><g id="cloudShapes">' +
       '<path d="M-55 230q22-25 55-18 16-45 66-31 29-42 68-14 35 0 45 30 38-4 54 21 22 4 31 17-117 16-319-5z"/>' +
       '<path d="M586 320q22-18 43-14 22-38 58-23 30-40 72-10 28 3 35 26 34-6 59 16-106 17-267 5z"/>' +
@@ -59,6 +67,8 @@ window.WeatherStreetLandscape = {
       '<path d="M-20 884Q140 828 285 839T558 862Q747 810 1020 853V1120H-20Z" fill="#75884c" opacity=".66"/>' +
       '<g opacity=".85">' + grasses + flowers + '</g>' +
       '<g id="snowGround" opacity="0"><path d="M-20 666Q110 622 245 657T460 668Q610 619 756 652T1020 636V815H-20Z" fill="#cbd9d5"/><path d="M-20 701Q150 654 295 690T540 689Q710 650 850 678T1020 660V845H-20Z" fill="#dbe6e0"/><use href="#fieldShape" fill="url(#snowField)"/><path d="M-20 884Q140 828 285 839T558 862Q747 810 1020 853V1120H-20Z" fill="#d4e1df" opacity=".7"/></g>' +
+      '<g id="fogGroup" opacity="0"><rect width="1000" height="1100" fill="url(#fogVeil)"/>' +
+      '<path d="M-50 600Q140 550 340 603T720 590T1050 570M-40 730Q180 690 390 729T790 710T1040 720" fill="none" stroke="#e4ebe8" stroke-width="26" opacity=".32"/></g>' +
       '</svg><canvas class="landscape-weather"></canvas>';
     stage.prepend(scene);
     const svg = scene.querySelector('svg');
@@ -67,6 +77,8 @@ window.WeatherStreetLandscape = {
     const find = id => svg.querySelector('#' + id);
     const sky = ['skyTop', 'skyMid', 'skyHorizon'].map(find);
     const sun = find('sunGroup'), moon = find('moonGroup'), clouds = find('cloudGroup'), snowGround = find('snowGround');
+    const overcast = find('overcastGroup');
+    const fog = find('fogGroup');
     let weather = {}, width = 1, height = 1, particles = [], visible = true, last = 0, frameId = 0, elapsed = 0, cloudOffset = 0;
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
     function resize() {
@@ -95,11 +107,15 @@ window.WeatherStreetLandscape = {
       sun.setAttribute('visibility', day ? 'visible' : 'hidden');
       moon.setAttribute('transform', 'translate(' + Math.max(90, Math.min(910, x)) + ' 220)');
       moon.setAttribute('visibility', day ? 'hidden' : 'visible');
-      clouds.setAttribute('opacity', String(Math.max(0.08, cloud / 100)));
-      sun.style.opacity = String(Math.min(1, .72 + (weather.uv || 0) * .035));
+      const cover = Math.max(0, Math.min(1, (cloud - 60) / 40));
+      clouds.setAttribute('opacity', String(Math.max(0.08, cloud / 100) * (1 - cover)));
+      overcast.setAttribute('opacity', String(cover));
+      sun.style.opacity = String(Math.min(1, .72 + (weather.uv || 0) * .035) * (1 - cover));
+      moon.style.opacity = String(1 - cover);
       snowGround.setAttribute('opacity', weather.snowDepth > 0.005 || weather.snowing ? '0.98' : '0');
       scene.classList.toggle('is-night', !day);
       scene.classList.toggle('is-fog', [45, 48].includes(weather.code));
+      fog.setAttribute('opacity', weather.code === 48 ? '.95' : weather.code === 45 ? '.85' : '0');
       scene.style.setProperty('--uv-glow', String(Math.min(0.2, Math.max(0, (weather.uv || 0) / 70))));
       particles = [];
       draw(0);

@@ -18,11 +18,15 @@ final class WeatherAlerts {
         String weather = conditions(f, i);
         return detail.isEmpty() ? weather : weather.isEmpty() ? detail : detail + "\n" + weather;
     }
-    private static java.util.List<String> items(Context c, WeatherForecast f, int i, boolean car,
+    private static java.util.List<String> items(Context c, WeatherForecast f, int i, String mode,
             List<List<String>> rows, String code, org.json.JSONObject catalog) {
         int effective = WeatherWorker.effectiveTemperature(f.value("temperature_2m", i), f.value("wind_speed_10m", i),
-                f.value("wind_gusts_10m", i), f.rain(i), f.snow(i), car, rows);
-        return OutfitSummary.labelsAt(catalog, effective, car, code);
+                f.value("wind_gusts_10m", i), f.rain(i), f.snow(i), !mode.equals("walk"), rows);
+        return OutfitSummary.labelsAt(catalog, effective, mode, code);
+    }
+    private static String modeOutfit(WeatherForecast f, int i, String mode, List<List<String>> rows) {
+        String code = outfit(f, i, !mode.equals("walk"), rows);
+        return mode.equals("pool") && code.startsWith("C") ? "P" + code.substring(1) : code;
     }
     static String outfit(WeatherForecast f, int i, boolean car, List<List<String>> rows) {
         double t = f.value("temperature_2m", i), w = f.value("wind_speed_10m", i), g = f.value("wind_gusts_10m", i);
@@ -59,11 +63,11 @@ final class WeatherAlerts {
     static void evaluate(Context c, String config, WeatherForecast f, long now, List<List<String>> rows) {
         int index = f.index(now);
         if (index < 0) return;
-        boolean car = config.endsWith(",car");
+        String mode = config.endsWith(",pool") ? "pool" : config.endsWith(",car") ? "car" : "walk";
         SharedPreferences p = WeatherMonitorPlugin.prefs(c);
-        String current = outfit(f, index, car, rows), previous = p.getString("alert-outfit", "");
+        String current = modeOutfit(f, index, mode, rows), previous = p.getString("alert-outfit", "");
         org.json.JSONObject catalog = OutfitSummary.load(c);
-        java.util.List<String> currentItems = current.isEmpty() ? new ArrayList<>() : items(c, f, index, car, rows, current, catalog);
+        java.util.List<String> currentItems = current.isEmpty() ? new ArrayList<>() : items(c, f, index, mode, rows, current, catalog);
         java.util.List<String> previousItems = OutfitSummary.saved(p.getString("alert-outfit-items", ""), catalog, previous);
         if (!current.isEmpty() && !previous.isEmpty() && !current.equals(previous))
             NotificationHub.add(c, "outfit", "outfit-" + f.times[index] + "-" + current,
@@ -103,11 +107,11 @@ final class WeatherAlerts {
             }
         }
         for (int i = index + 1; i < f.times.length && f.times[i] <= now + 3600; i++) {
-            String next = outfit(f, i, car, rows);
+            String next = modeOutfit(f, i, mode, rows);
             if (!next.isEmpty() && !current.isEmpty() && !next.equals(current)) {
                 NotificationHub.add(c, "outfitSoon", "outfit-soon-" + f.times[i] + "-" + next,
                         "К " + f.clock(f.times[i]) + " пригодится комплект " + next,
-                        withConditions(OutfitSummary.difference(currentItems, items(c, f, i, car, rows, next, catalog)), f, i));
+                        withConditions(OutfitSummary.difference(currentItems, items(c, f, i, mode, rows, next, catalog)), f, i));
                 break;
             }
         }
@@ -163,11 +167,34 @@ final class WeatherAlerts {
                     }
                     if (!same) changed = true;
                 }
+                for (int i = 0; i < next.length(); i++) {
+                    JSONArray a = next.getJSONArray(i); long start = a.getLong(0), end = a.getLong(1);
+                    if (start <= now + 3600 || start > now + 24 * 3600) continue;
+                    boolean same = false;
+                    for (int j = 0; j < old.length(); j++) {
+                        JSONArray b = old.getJSONArray(j);
+                        if (b.getLong(0) == start && b.getLong(1) == end) same = true;
+                    }
+                    if (!same) changed = true;
+                }
                 if (changed) NotificationHub.add(c, "poolShift", "pool-shift-" + f.day(now) + "-" + next.toString(),
-                        "Прогноз комфортных периодов плавания изменился. Открой приложение, чтобы посмотреть время.");
+                        "Прогноз комфортных периодов плавания изменился.\n" + poolPeriodText(f, next));
             }
         } catch (Exception ignored) {}
         prefs.edit().putString("pool-forecast", next.toString()).apply();
+    }
+    static String poolPeriodText(WeatherForecast f, JSONArray periods) throws Exception {
+        if (periods.length() == 0) return "В ближайшие 48 часов подходящих периодов нет.";
+        java.text.SimpleDateFormat day = new java.text.SimpleDateFormat("EEE, d MMM", new java.util.Locale("ru"));
+        day.setTimeZone(f.zone);
+        StringBuilder text = new StringBuilder("Подходящие периоды");
+        for (int i = 0; i < periods.length(); i++) {
+            JSONArray period = periods.getJSONArray(i);
+            long start = period.getLong(0), end = period.getLong(1);
+            text.append("\n").append(day.format(new java.util.Date(start * 1000))).append(" · ")
+                    .append(f.clock(start)).append("–").append(f.clock(end));
+        }
+        return text.toString();
     }
     static void air(Context c, String config, WeatherForecast f, long now) {
         try {

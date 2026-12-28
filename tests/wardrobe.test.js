@@ -94,6 +94,30 @@ context.renderWeatherWardrobe(rows[40].комплект_пешком_полны�
 const wet = Array.from(context.state.avatarItems, item => item.kind);
 assert(wet.includes('waterproofShoes') && wet.includes('longSocks') && wet.includes('spikes'));
 assert(!wet.includes('shoes') && !wet.includes('shortSocks'));
+for (const row of rows) for (const mode of ['car', 'pool']) {
+  for (const ice of [false, true]) {
+    context.state.avatarItems = [];
+    context.renderWeatherWardrobe(row.комплект_авто_полный, Number(row.температура_после_поправок_С),
+      { mode, ice, wet: false, snow: false, symbolCode: 'cloudy' });
+    const kinds = new Set(context.state.avatarItems.map(item => item.kind));
+    assert(!kinds.has('spikes'), mode + ' must not have spikes');
+    if (mode === 'pool') {
+      assert(!['thinJeans', 'thickJeans', 'jeans'].some(kind => kinds.has(kind)));
+      if (kinds.has('shorts')) assert(!kinds.has('sportsPants') && !kinds.has('thermalBottom'));
+    }
+  }
+}
+for (const [description, expected] of [
+  ['Тонкие джинсы; футболка.', ['sportsPants']],
+  ['Спортивные штаны → толстые джинсы; футболка.', ['sportsPants']],
+  ['Термобельё → спортивные штаны; футболка.', ['thermalBottom', 'sportsPants']],
+  ['Термобельё → спортивные штаны → шорты; футболка.', ['shorts']],
+]) {
+  context.state.avatarItems = [];
+  context.renderWeatherWardrobe(description, 0, { mode: 'pool' });
+  assert.deepEqual(Array.from(context.state.avatarItems, x => x.kind).filter(x =>
+    ['thermalBottom', 'sportsPants', 'shorts', 'thinJeans', 'thickJeans'].includes(x)).sort(), expected.sort());
+}
 function kindsAt(temp, mode = 'пешком', symbolCode = 'cloudy') {
   context.state.avatarItems = [];
   const row = context.state.outfits.get(temp);

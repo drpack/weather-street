@@ -1,16 +1,16 @@
-const CACHE_NAME = 'weather-street-v134-release-notes';
+const CACHE_NAME = 'weather-street-v135-pool-landscape';
 const MODEL_CACHE = 'weather-street-models-v1';
 const isVersionedModel = url => url.pathname.toLowerCase().endsWith('.glb') && url.searchParams.has('v');
 const APP_FILES = [
   './',
   './index.html',
-  './styles.css?v=134',
+  './styles.css?v=135',
   './avatar3d.js?v=122',
-  './weather-tools.js?v=119',
-  './landscape.js?v=108',
+  './weather-tools.js?v=120',
+  './landscape.js?v=109',
   './vendor/three/three.min.js',
   './vendor/three/GLTFLoader.js',
-  './app.js?v=134',
+  './app.js?v=135',
   './manifest.webmanifest?v=117',
   './assets/icon.svg?v=116',
   './assets/icon-192.png?v=116',

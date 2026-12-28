@@ -65,7 +65,10 @@ for (let i = 0; i < 73; i++) {
   periodsHourly.weather_code.push(0);
 }
 const live = { time: first + 1800, temperature_2m: 10, wind_speed_10m: 5, wind_gusts_10m: 10, weather_code: 0 };
-const periods = w.poolPeriods(live, periodsHourly, 0, 'UTC').periods;
+const poolResult = w.poolPeriods(live, periodsHourly, 0, 'UTC');
+const periods = poolResult.periods;
+assert.deepEqual(poolResult.gaps[0].reasons, ['сильный ветер']);
+assert(poolResult.gaps[1].reasons.includes('бассейн закрыт'));
 assert.equal(periods.length, 3);
 assert.deepEqual(periods.map(p => [p.start, p.end, p.ongoing]), [
   [first, first + 4 * 3600, true],
@@ -78,6 +81,8 @@ const sunsets = w.sunsetByDate({ sunset: [
 ] }, 'Europe/Oslo');
 assert.equal(sunsets['2026-12-30'], stamp('2026-12-30T16:42:00Z'));
 assert.equal(w.poolPeriodParts(periods[0], 'Europe/Oslo', sunsets).sunset, '17:42');
+const sunrises = w.sunriseByDate({ sunrise: [stamp('2026-12-30T06:42:00Z')] }, 'Europe/Oslo');
+assert.equal(w.poolPeriodParts(periods[0], 'Europe/Oslo', sunsets, sunrises).sunrise, '07:42');
 assert.equal(w.poolPeriodParts(periods[0], 'UTC', {}).sunset, null);
 const eastSunsets = w.sunsetByDate({ sunset: [stamp('2026-12-30T23:30:00Z')] }, 'Asia/Tokyo');
 assert.ok(eastSunsets['2026-12-31']);

@@ -10,7 +10,7 @@
     <link rel="icon" href="./assets/icon.svg?v=116" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="./assets/icon-192.png?v=116" />
     <link rel="preload" href="./assets/avatar-meshy-best-version.glb?v=3" as="fetch" crossorigin="anonymous" fetchpriority="high" />
-    <link rel="stylesheet" href="./styles.css?v=134" />
+    <link rel="stylesheet" href="./styles.css?v=135" />
     <title>Что надеть?</title>
   </head>
   <body>
@@ -26,6 +26,7 @@
           <div class="mode-switch" role="group" aria-label="Способ передвижения">
             <button class="mode-button is-active" data-mode="walk" type="button" aria-pressed="true">Пешком</button>
             <button class="mode-button" data-mode="car" type="button" aria-pressed="false">На машине</button>
+            <button class="mode-button" data-mode="pool" type="button" aria-pressed="false">Бассейн</button>
           </div>
           <span id="outfitToggle" class="outfit-toggle" hidden>Комплект <span id="outfitCode"></span></span>
           <span id="clothingTemperature" class="toolbar-temperature" title="Температура для одежды" hidden><span class="temp-icon" aria-hidden="true">👕</span><span class="temp-label">Для одежды </span><b id="adjustedTemp">—°</b></span>
@@ -92,7 +93,7 @@
             <h3 id="poolTitle">Плавание в открытом бассейне</h3>
             <p id="poolResult" class="pool-result">Нет данных</p>
             <p id="poolDetail" class="pool-detail"></p>
-            <p class="pool-detail">Ближайшие подходящие периоды</p>
+            <p class="pool-detail">Ближайшие периоды</p>
             <p id="poolNext" class="pool-detail pool-periods"></p>
           </section>
           <section id="timeline" class="timeline" aria-labelledby="timelineTitle" hidden>
@@ -105,7 +106,7 @@
           <p id="updatedAt" class="updated-at"></p>
         </div>
         <div class="weather-links">
-          <a id="androidDownload" class="quiet-button" href="./downloads/what-to-wear.apk?v=1.9" download>Скачать APK для Android</a>
+          <a id="androidDownload" class="quiet-button" href="./downloads/what-to-wear.apk?v=2.0" download>Скачать APK для Android</a>
           <button id="refreshBtn" class="quiet-button" type="button" hidden>Обновить погоду</button>
           <button id="geoBtn" class="quiet-button" type="button" hidden>По геопозиции</button>
           <button id="manualCityToggle" class="quiet-button city-toggle" type="button">Указать город вручную</button>
@@ -125,10 +126,10 @@
     </main>
     <script src="./vendor/three/three.min.js" defer></script>
     <script src="./vendor/three/GLTFLoader.js" defer></script>
-  <script src="./weather-tools.js?v=119" defer></script>
-  <script src="./landscape.js?v=108" defer></script>
+  <script src="./weather-tools.js?v=120" defer></script>
+  <script src="./landscape.js?v=109" defer></script>
   <script src="./avatar3d.js?v=122" defer></script>
-  <script src="./app.js?v=134" defer></script>
+  <script src="./app.js?v=135" defer></script>
   </body>
 </html>
 

@@ -27,10 +27,10 @@ final class OutfitSummary {
         if (list != null) for (int i = 0; i < list.length(); i++) result.add(list.optString(i));
         return result;
     }
-    static List<String> labelsAt(JSONObject data, int temperature, boolean car, String code) {
+    static List<String> labelsAt(JSONObject data, int temperature, String mode, String code) {
         JSONObject temperatures = data.optJSONObject("byTemperature");
         JSONObject row = temperatures == null ? null : temperatures.optJSONObject(String.valueOf(temperature));
-        JSONObject outfit = row == null ? null : row.optJSONObject(car ? "car" : "walk");
+        JSONObject outfit = row == null ? null : row.optJSONObject(mode);
         if (outfit == null || !code.equals(outfit.optString("code"))) return labels(data, code);
         return list(outfit.optJSONArray("labels"));
     }

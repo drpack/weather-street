@@ -50,8 +50,9 @@ const ui = {
   avatarSlots: byId('avatarSlots'),
 };
 
+const savedMode = localStorage.getItem('weather-street-mode');
 const state = {
-  mode: localStorage.getItem('weather-street-mode') || 'walk',
+  mode: ['walk', 'car', 'pool'].includes(savedMode) ? savedMode : 'walk',
   weather: null,
   liveWeather: null,
   timeline: null,
@@ -410,9 +411,18 @@ function renderWeatherWardrobe(outfitText, temperature, conditions) {
   // Underwear follows the travel mode and the innermost lower-body layer.
   // Jeans over thermals or sports trousers do not touch the skin.
   const mode = conditions.mode || state.mode || 'walk';
+  if (mode === 'pool') {
+    if (selected.has('shorts')) {
+      for (const kind of ['thermalBottom', 'sportsPants', 'thinJeans', 'thickJeans', 'jeans']) selected.delete(kind);
+    } else if (['thinJeans', 'thickJeans', 'jeans'].some(kind => selected.has(kind))) {
+      for (const kind of ['thinJeans', 'thickJeans', 'jeans']) selected.delete(kind);
+      selected.add('sportsPants');
+    }
+  }
+  if (mode !== 'walk') selected.delete('spikes');
   const jeans = ['thinJeans', 'thickJeans', 'jeans'].some(kind => selected.has(kind));
   const innerLayer = ['thermalBottom', 'sportsPants', 'shorts'].some(kind => selected.has(kind));
-  if (mode === 'walk' || (mode === 'car' && jeans && !innerLayer)) selected.add('underwear');
+  if (mode === 'walk' || ((mode === 'car' || mode === 'pool') && jeans && !innerLayer)) selected.add('underwear');
   else selected.delete('underwear');
   const items = catalog.filter(item => selected.has(item.kind));
   if (state.avatarItems.map(item => item.kind).join() !== items.map(item => item.kind).join()) {
@@ -666,8 +676,17 @@ function renderPool() {
   if (!result.periods.length) {
     ui.poolNext.textContent = 'В доступном прогнозе подходящих периодов нет.';
   } else {
-    for (const period of result.periods) {
-      const parts = WeatherTools.poolPeriodParts(period, timeline.timezone, timeline.sunsets);
+    for (const [index, period] of result.periods.entries()) {
+      const gap = result.gaps?.find(item => item.end === period.start);
+      if (index && gap) {
+        const row = document.createElement('span'); row.className = 'pool-gap';
+        const start = WeatherTools.localDisplay(gap.start, timeline.timezone);
+        const end = WeatherTools.localDisplay(gap.end, timeline.timezone);
+        row.textContent = start + ' – ' + end + ' · некомфортно' +
+          (gap.reasons.length ? ' · ' + gap.reasons.join(', ') : '');
+        ui.poolNext.append(row);
+      }
+      const parts = WeatherTools.poolPeriodParts(period, timeline.timezone, timeline.sunsets, timeline.sunrises);
       const row = document.createElement('span');
       row.className = 'pool-period-row';
       const day = document.createElement('span');
@@ -682,7 +701,12 @@ function renderPool() {
       sunset.setAttribute('aria-label', sunset.title);
       sunset.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 17h20M6 17a6 6 0 0 1 12 0M12 3v4M3.5 9l2.5 2M20.5 9 18 11M5 21h14"/></svg>';
       sunset.append(document.createTextNode(parts.sunset || '—'));
-      row.append(day, range, sunset);
+      const sunrise = document.createElement('span'); sunrise.className = 'pool-period-sunrise';
+      sunrise.title = parts.sunrise ? 'Рассвет в этот день: ' + parts.sunrise : 'Время рассвета недоступно';
+      sunrise.setAttribute('aria-label', sunrise.title);
+      sunrise.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 17h20M6 17a6 6 0 0 1 12 0M12 2v7m-3-4 3-3 3 3M3.5 9l2.5 2M20.5 9 18 11M5 21h14"/></svg>';
+      sunrise.append(document.createTextNode(parts.sunrise || '—'));
+      row.append(day, range, sunrise, sunset);
       ui.poolNext.append(row);
     }
   }
@@ -768,7 +792,8 @@ function renderRecommendation() {
   const precip = precipitationAdjustment(weather.temperatureC, state.mode, isWet, isSnowing, isWetSnow);
   const effectiveTemp = Math.max(-33, Math.min(43, Math.floor(weather.temperatureC - wind - precip)));
   const outfit = state.outfits.get(effectiveTemp);
-  const modeCode = state.mode === 'walk' ? outfit.комплект_пешком_код : outfit.комплект_авто_код;
+  const baseCode = state.mode === 'walk' ? outfit.комплект_пешком_код : outfit.комплект_авто_код;
+  const modeCode = state.mode === 'pool' ? baseCode.replace(/^C/, 'P') : baseCode;
   const outfitText = state.mode === 'walk' ? outfit.комплект_пешком_полный : outfit.комплект_авто_полный;
   ui.avatarWeatherHint.hidden = true;
   renderWeatherWardrobe(outfitText, effectiveTemp, {
@@ -848,7 +873,7 @@ async function loadWeather(latitude, longitude, placeLabel = '', background = fa
       longitude: Number(longitude).toFixed(4),
       current: weatherVariables,
       hourly: weatherVariables,
-      daily: 'sunset',
+      daily: 'sunrise,sunset',
       past_days: '2',
       forecast_days: '7',
       past_hours: '74',
@@ -881,7 +906,7 @@ async function loadWeather(latitude, longitude, placeLabel = '', background = fa
     if (nowIndex < 0) throw new Error('В ответе нет почасового прогноза.');
     const localHourly = { ...hourly, time: hourly.time.map(t => WeatherTools.localStamp(t, timezone)) };
     state.timeline = { hourly, localHourly, timezone, nowIndex, offset: 0,
-      sunsets: WeatherTools.sunsetByDate(data.daily, timezone) };
+      sunsets: WeatherTools.sunsetByDate(data.daily, timezone), sunrises: WeatherTools.sunriseByDate(data.daily, timezone) };
     state.liveWeather = makeWeather(current, state.timeline, placeLabel);
     state.air = null;
     showStatus('');
@@ -1069,13 +1094,16 @@ function activateDemoPreview() {
   }
   const timezone = 'UTC';
   const demoSunsets = [];
+  const demoSunrises = [];
   for (let day = -2; day <= 7; day++) {
     const date = new Date(now * 1000);
     date.setUTCHours(19, 30, 0, 0);
     demoSunsets.push(date.getTime() / 1000 + day * 86400);
+    demoSunrises.push(date.getTime() / 1000 + day * 86400 - 12 * 3600);
   }
   state.timeline = { hourly, timezone, nowIndex: 30, offset: 0,
     sunsets: WeatherTools.sunsetByDate({ sunset: demoSunsets }, timezone),
+    sunrises: WeatherTools.sunriseByDate({ sunrise: demoSunrises }, timezone),
     localHourly: { ...hourly, time: hourly.time.map(t => WeatherTools.localStamp(t, timezone)) } };
   state.liveWeather = makeWeather(sample(now), state.timeline, 'Предпросмотр', true);
   state.air = { current: airByTime.get(hour), byTime: airByTime };
@@ -1177,7 +1205,7 @@ async function startApp() {
       updateReloaded = true;
       location.reload();
     });
-    navigator.serviceWorker.register('./service-worker.js?v=134', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('./service-worker.js?v=135', { updateViaCache: 'none' })
       .then((registration) => registration.update().catch(() => {}))
       .catch(() => {});
   }

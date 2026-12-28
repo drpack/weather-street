@@ -191,11 +191,27 @@
     }
     return { now, index: null, found: false };
   }
+  function poolGapReasons(hourly, start, end, timezone) {
+    const reasons = new Set();
+    for (let i = 0; i < (hourly?.time || []).length; i++) {
+      const time = hourly.time[i];
+      if (!Number.isFinite(time) || time >= end || time + 3600 <= start) continue;
+      const result = poolStatusAt({ temperature_2m: hourly.temperature_2m?.[i],
+        wind_speed_10m: hourly.wind_speed_10m?.[i], wind_gusts_10m: hourly.wind_gusts_10m?.[i],
+        weather_code: hourly.weather_code?.[i] }, time, timezone);
+      if (result.status === 'closed') reasons.add('бассейн закрыт');
+      else if (result.status === 'dangerous') reasons.add('гроза');
+      else if (result.status === 'unknown') reasons.add('нет данных или температура вне таблицы');
+      else if (result.status === 'uncomfortable') for (const reason of result.comfort.reasons || [])
+        reasons.add(reason.startsWith('порывы') ? 'сильные порывы' : 'сильный ветер');
+    }
+    return [...reasons];
+  }
   function poolPeriods(current, hourly, index, timezone = 'UTC', limit = 3) {
     const nowTime = number(current.time) ?? hourly?.time?.[index];
     const now = poolStatusAt(current, nowTime, timezone);
     const periods = [];
-    if (!Number.isFinite(nowTime) || !hourly?.time || index < 0) return { now, periods };
+    if (!Number.isFinite(nowTime) || !hourly?.time || index < 0) return { now, periods, gaps: [] };
     const at = i => poolStatusAt({
       temperature_2m: hourly.temperature_2m?.[i], wind_speed_10m: hourly.wind_speed_10m?.[i],
       wind_gusts_10m: hourly.wind_gusts_10m?.[i], weather_code: hourly.weather_code?.[i],
@@ -229,7 +245,11 @@
         }
       }
     }
-    return { now, periods };
+    const gaps = periods.slice(1).map((period, i) => ({
+      start: periods[i].end, end: period.start,
+      reasons: poolGapReasons(hourly, periods[i].end, period.start, timezone)
+    })).filter(gap => gap.end > gap.start);
+    return { now, periods, gaps };
   }
   function periodDisplay(period, timezone, ongoingLabel = 'сейчас') {
     const date = new Intl.DateTimeFormat('ru-RU', {
@@ -241,9 +261,9 @@
     return date + ' · ' + clock.format(new Date(period.start * 1000)) + '–' +
       clock.format(new Date(period.end * 1000)) + (period.ongoing ? ' · ' + ongoingLabel : '');
   }
-  function sunsetByDate(daily, timezone) {
+  function sunTimesByDate(daily, key, timezone) {
     const result = {};
-    for (const value of daily?.sunset || []) {
+    for (const value of daily?.[key] || []) {
       const time = number(value);
       if (time === null || time <= 0) continue;
       const date = localStamp(time, timezone).slice(0, 10);
@@ -251,7 +271,9 @@
     }
     return result;
   }
-  function poolPeriodParts(period, timezone, sunsets = {}) {
+  const sunsetByDate = (daily, timezone) => sunTimesByDate(daily, 'sunset', timezone);
+  const sunriseByDate = (daily, timezone) => sunTimesByDate(daily, 'sunrise', timezone);
+  function poolPeriodParts(period, timezone, sunsets = {}, sunrises = {}) {
     const date = localStamp(period.start, timezone).slice(0, 10);
     const day = new Intl.DateTimeFormat('ru-RU', {
       timeZone: timezone || 'UTC', weekday: 'short', day: 'numeric', month: 'short',
@@ -260,9 +282,9 @@
       timeZone: timezone || 'UTC', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
     });
     const format = time => clock.format(new Date(time * 1000));
-    const sunset = number(sunsets[date]);
+    const sunset = number(sunsets[date]), sunrise = number(sunrises[date]);
     return { day, range: format(period.start) + '–' + format(period.end),
-      sunset: sunset === null ? null : format(sunset) };
+      sunset: sunset === null ? null : format(sunset), sunrise: sunrise === null ? null : format(sunrise) };
   }
   function windVector(degrees, speed) {
     const angle = (number(degrees) ?? 0) * Math.PI / 180;
@@ -270,5 +292,5 @@
     // Meteorological direction is where the wind comes FROM. East is right.
     return { x: -Math.sin(angle) * v, y: Math.cos(angle) * v };
   }
-  return { number, airExplanation, poolComfort, poolHours, poolStatusAt, poolPeriods, periodDisplay, sunsetByDate, poolPeriodParts, localStamp, localDisplay, hourlyRecord, currentIndex, estimatedSnowDepth, outdoorConditions, nearestPoolHour, windVector };
+  return { number, airExplanation, poolComfort, poolHours, poolStatusAt, poolPeriods, periodDisplay, sunsetByDate, sunriseByDate, poolPeriodParts, localStamp, localDisplay, hourlyRecord, currentIndex, estimatedSnowDepth, outdoorConditions, nearestPoolHour, windVector };
 });

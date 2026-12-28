@@ -22,15 +22,17 @@ const byTemperature = {}, byCode = {};
 for (const row of rows) {
   const temperature = Number(row.температура_после_поправок_С);
   byTemperature[temperature] = {};
-  for (const mode of ['пешком', 'авто']) {
-    const code = row['комплект_' + mode + '_код'];
+  for (const mode of ['walk', 'car', 'pool']) {
+    const column = mode === 'walk' ? 'пешком' : 'авто';
+    const baseCode = row['комплект_' + column + '_код'];
+    const code = mode === 'pool' ? baseCode.replace(/^C/, 'P') : baseCode;
     context.state.avatarItems = [];
-    context.renderWeatherWardrobe(row['комплект_' + mode + '_полный'], temperature,
-      { mode: mode === 'пешком' ? 'walk' : 'car', wet: false, snow: false, ice: false,
-        symbolCode: 'cloudy', walkCode: mode === 'пешком' ? code : '' });
+    context.renderWeatherWardrobe(row['комплект_' + column + '_полный'], temperature,
+      { mode, wet: false, snow: false, ice: false,
+        symbolCode: 'cloudy', walkCode: mode === 'walk' ? code : '' });
     const labels = Array.from(context.state.avatarItems, item => item.label);
     if (!labels.length) throw new Error('Empty outfit ' + code);
-    byTemperature[temperature][mode === 'пешком' ? 'walk' : 'car'] = { code, labels };
+    byTemperature[temperature][mode] = { code, labels };
     if (!byCode[code]) byCode[code] = labels;
   }
 }
