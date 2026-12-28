@@ -320,15 +320,25 @@ html.phone-preview .avatar-stage { height: auto; aspect-ratio: 9 / 20; }
 .weather-stat { align-content: start; gap: 5px; }
 .weather-stat strong { white-space: normal; overflow-wrap: anywhere; }
 .air-breakdown { margin-top: 10px; white-space: pre-line; }
-.pool-periods { line-height: 1.65; }
-.pool-period-row { display: flex; align-items: center; gap: 8px; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.pool-period-day { flex: 1; min-width: 0; }
+.pool-periods { display: grid; gap: 7px; line-height: 1.4; }
+.pool-entry { min-width: 0; padding: 8px 10px; border: 1px solid #ffffff20; border-left: 3px solid; border-radius: 9px; font-variant-numeric: tabular-nums; }
+.pool-entry--good { border-left-color: #9ac76b; background: #83b96016; color: #e5f1d8; }
+.pool-entry--closed { border-left-color: #84938a; background: #ffffff08; color: #c4cdc5; }
+.pool-entry--weather { border-left-color: #e0a567; background: #d78d4315; color: #f5d2ac; }
+.pool-entry--unknown { border-left-color: #84938a; background: #ffffff08; color: #c4cdc5; }
+.pool-period-row, .pool-period-main, .pool-sun-times { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; }
+.pool-period-row { justify-content: space-between; }
+.pool-period-day { min-width: 0; }
+.pool-sun-times { gap: 4px 8px; }
 .pool-period-sunset, .pool-period-sunrise { display: inline-flex; align-items: center; gap: 3px; color: #ffd28b; }
 .pool-period-sunrise { color: #f3bb93; }
 .pool-period-sunset svg, .pool-period-sunrise svg { width: 15px; height: 15px; flex: none; }
-.pool-gap { display: block; color: #b7c1b6; font-size: .85em; line-height: 1.4; padding: 3px 0 6px; }
+.pool-entry-time, .pool-entry-reason { display: block; overflow-wrap: anywhere; }
+.pool-entry-time { font-size: .88em; opacity: .85; }
+.pool-entry-reason { margin-top: 3px; }
 @media (max-width: 360px) {
   .pool-period-row { gap: 4px; font-size: 10px; }
+  .pool-entry { padding: 6px 7px; }
 }
 @media (prefers-reduced-motion: reduce) { .landscape-weather { opacity: .8; } }
 

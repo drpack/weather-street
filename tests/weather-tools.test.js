@@ -67,8 +67,14 @@ for (let i = 0; i < 73; i++) {
 const live = { time: first + 1800, temperature_2m: 10, wind_speed_10m: 5, wind_gusts_10m: 10, weather_code: 0 };
 const poolResult = w.poolPeriods(live, periodsHourly, 0, 'UTC');
 const periods = poolResult.periods;
-assert.deepEqual(poolResult.gaps[0].reasons, ['сильный ветер']);
-assert(poolResult.gaps[1].reasons.includes('бассейн закрыт'));
+assert.equal(poolResult.gaps[0].segments[0].kind, 'weather');
+assert.equal(poolResult.gaps[0].segments[0].text, 'Сильный ветер · 30 км/ч');
+assert(poolResult.gaps[1].segments.some(s => s.kind === 'closed' && s.text === 'Бассейн закрыт'));
+assert.equal(w.poolStatusAt({ temperature_2m: 10, wind_speed_10m: 30, wind_gusts_10m: 40, weather_code: 95 },
+  stamp('2026-12-30T23:00:00Z'), 'UTC').status, 'closed');
+assert.equal(w.poolIssueText(w.poolIssue({ temperature_2m: 10, wind_speed_10m: 24,
+  wind_gusts_10m: 37, weather_code: 0 }, stamp('2026-12-30T15:00:00Z'), 'UTC')),
+  'Сильный ветер · 24 км/ч · Сильные порывы · 37 км/ч');
 assert.equal(periods.length, 3);
 assert.deepEqual(periods.map(p => [p.start, p.end, p.ongoing]), [
   [first, first + 4 * 3600, true],

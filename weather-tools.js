@@ -177,7 +177,7 @@
     const comfort = poolComfort(record.temperature_2m, record.wind_speed_10m, record.wind_gusts_10m);
     const hours = poolHours(seconds, timezone);
     const storm = [95, 96, 97, 99].includes(record.weather_code);
-    const status = storm ? 'dangerous' : !hours ? 'unknown' : !hours.open ? 'closed' : comfort.status;
+    const status = !hours ? 'unknown' : !hours.open ? 'closed' : storm ? 'dangerous' : comfort.status;
     return { status, comfort, hours };
   }
   function nearestPoolHour(current, hourly, index, timezone = 'UTC') {
@@ -191,21 +191,85 @@
     }
     return { now, index: null, found: false };
   }
-  function poolGapReasons(hourly, start, end, timezone) {
-    const reasons = new Set();
+  function poolIssue(record, seconds, timezone) {
+    const result = poolStatusAt(record, seconds, timezone);
+    if (result.status === 'closed') return { kind: 'closed', values: {} };
+    if (result.status === 'dangerous') {
+      const values = { storm: true };
+      if (result.comfort.band && Math.round(number(record.wind_speed_10m)) > result.comfort.band.wind)
+        values.wind = Math.round(number(record.wind_speed_10m));
+      if (result.comfort.band && Math.round(number(record.wind_gusts_10m)) > result.comfort.band.gust)
+        values.gust = Math.round(number(record.wind_gusts_10m));
+      return { kind: 'weather', values };
+    }
+    if (result.status === 'comfortable') return { kind: 'good', values: {} };
+    const t = number(record.temperature_2m), w = number(record.wind_speed_10m), g = number(record.wind_gusts_10m);
+    if (result.status === 'unknown') {
+      if (t !== null && (Math.round(t) < -33 || Math.round(t) > 43)) return { kind: 'weather', values: { temperature: Math.round(t) } };
+      const values = {};
+      if (t === null) values.temperatureMissing = true;
+      if (w === null || w < 0) values.windMissing = true;
+      if (g === null || g < 0) values.gustMissing = true;
+      return { kind: 'unknown', values };
+    }
+    const values = {};
+    if (result.comfort.band && Math.round(w) > result.comfort.band.wind) values.wind = Math.round(w);
+    if (result.comfort.band && Math.round(g) > result.comfort.band.gust) values.gust = Math.round(g);
+    return { kind: 'weather', values };
+  }
+  function poolIssueText(issue) {
+    if (issue.kind === 'closed') return 'Бассейн закрыт';
+    if (issue.kind === 'unknown') {
+      const missing = [];
+      if ('temperatureMissing' in issue.values) missing.push('температуре');
+      if ('windMissing' in issue.values) missing.push('ветре');
+      if ('gustMissing' in issue.values) missing.push('порывах');
+      return missing.length ? 'Нет данных о ' + missing.join(', ') : 'Нет данных о погоде';
+    }
+    if (issue.kind === 'good') return 'Подходит для плавания';
+    const value = key => {
+      const v = issue.values[key];
+      return Array.isArray(v) && v[0] !== v[1] ? v[0] + '–' + v[1] : String(Array.isArray(v) ? v[0] : v);
+    };
+    const reasons = [];
+    if ('storm' in issue.values) reasons.push('Гроза');
+    if ('temperature' in issue.values) reasons.push('Температура вне диапазона таблицы · ' + value('temperature') + ' °C');
+    if ('wind' in issue.values) reasons.push('Сильный ветер · ' + value('wind') + ' км/ч');
+    if ('gust' in issue.values) reasons.push('Сильные порывы · ' + value('gust') + ' км/ч');
+    return reasons.join(' · ') || 'Нет данных о погоде';
+  }
+  function poolGapSegments(hourly, start, end, timezone) {
+    const segments = [];
     for (let i = 0; i < (hourly?.time || []).length; i++) {
       const time = hourly.time[i];
       if (!Number.isFinite(time) || time >= end || time + 3600 <= start) continue;
-      const result = poolStatusAt({ temperature_2m: hourly.temperature_2m?.[i],
+      const issue = poolIssue({ temperature_2m: hourly.temperature_2m?.[i],
         wind_speed_10m: hourly.wind_speed_10m?.[i], wind_gusts_10m: hourly.wind_gusts_10m?.[i],
         weather_code: hourly.weather_code?.[i] }, time, timezone);
-      if (result.status === 'closed') reasons.add('бассейн закрыт');
-      else if (result.status === 'dangerous') reasons.add('гроза');
-      else if (result.status === 'unknown') reasons.add('нет данных или температура вне таблицы');
-      else if (result.status === 'uncomfortable') for (const reason of result.comfort.reasons || [])
-        reasons.add(reason.startsWith('порывы') ? 'сильные порывы' : 'сильный ветер');
+      if (issue.kind === 'good') continue;
+      const from = Math.max(start, time), to = Math.min(end, time + 3600);
+      const keys = Object.keys(issue.values).sort(), signature = issue.kind + ':' + keys.join(',');
+      const last = segments[segments.length - 1];
+      if (last && last.end === from && last.signature === signature) {
+        last.end = to;
+        for (const key of keys) if (typeof issue.values[key] === 'number') {
+          last.values[key][0] = Math.min(last.values[key][0], issue.values[key]);
+          last.values[key][1] = Math.max(last.values[key][1], issue.values[key]);
+        }
+      } else {
+        const values = Object.fromEntries(keys.map(key => [key, typeof issue.values[key] === 'number'
+          ? [issue.values[key], issue.values[key]] : issue.values[key]]));
+        segments.push({ start: from, end: to, kind: issue.kind, values, signature });
+      }
     }
-    return [...reasons];
+    return segments.map(segment => ({ ...segment, text: poolIssueText(segment) }));
+  }
+  function poolRangeLabel(start, end, timezone) {
+    const a = localStamp(start, timezone).slice(0, 10), b = localStamp(end, timezone).slice(0, 10);
+    const clock = new Intl.DateTimeFormat('ru-RU', { timeZone: timezone || 'UTC', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+    const day = new Intl.DateTimeFormat('ru-RU', { timeZone: timezone || 'UTC', weekday: 'short', day: 'numeric', month: 'short' });
+    const format = (fmt, time) => fmt.format(new Date(time * 1000));
+    return format(day, start) + ' · ' + format(clock, start) + '–' + (a === b ? '' : format(day, end) + ' · ') + format(clock, end);
   }
   function poolPeriods(current, hourly, index, timezone = 'UTC', limit = 3) {
     const nowTime = number(current.time) ?? hourly?.time?.[index];
@@ -247,7 +311,7 @@
     }
     const gaps = periods.slice(1).map((period, i) => ({
       start: periods[i].end, end: period.start,
-      reasons: poolGapReasons(hourly, periods[i].end, period.start, timezone)
+      segments: poolGapSegments(hourly, periods[i].end, period.start, timezone)
     })).filter(gap => gap.end > gap.start);
     return { now, periods, gaps };
   }
@@ -292,5 +356,5 @@
     // Meteorological direction is where the wind comes FROM. East is right.
     return { x: -Math.sin(angle) * v, y: Math.cos(angle) * v };
   }
-  return { number, airExplanation, poolComfort, poolHours, poolStatusAt, poolPeriods, periodDisplay, sunsetByDate, sunriseByDate, poolPeriodParts, localStamp, localDisplay, hourlyRecord, currentIndex, estimatedSnowDepth, outdoorConditions, nearestPoolHour, windVector };
+  return { number, airExplanation, poolComfort, poolHours, poolStatusAt, poolIssue, poolIssueText, poolRangeLabel, poolPeriods, periodDisplay, sunsetByDate, sunriseByDate, poolPeriodParts, localStamp, localDisplay, hourlyRecord, currentIndex, estimatedSnowDepth, outdoorConditions, nearestPoolHour, windVector };
 });

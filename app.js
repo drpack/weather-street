@@ -661,16 +661,17 @@ function renderPool() {
   ui.poolResult.dataset.status = status;
   const labels = selected
     ? { dangerous: 'На выбранное время опасно · гроза', closed: 'В это время бассейн закрыт',
-      comfortable: 'На выбранное время комфортно', uncomfortable: 'На выбранное время некомфортно', unknown: 'Недостаточно данных' }
+      comfortable: 'Подходит для плавания', unknown: 'Недостаточно данных' }
     : { dangerous: 'Сейчас опасно · гроза', closed: 'Бассейн сейчас закрыт',
-      comfortable: 'Сейчас комфортно', uncomfortable: 'Сейчас некомфортно', unknown: 'Недостаточно данных' };
-  ui.poolResult.textContent = labels[status];
+      comfortable: 'Сейчас подходит для плавания', unknown: 'Недостаточно данных' };
   const raw = state.weather.raw;
+  const issue = WeatherTools.poolIssue(raw, state.weather.validAt, timeline.timezone);
+  ui.poolResult.textContent = status === 'uncomfortable' || status === 'unknown'
+    ? WeatherTools.poolIssueText(issue) : labels[status];
   const values = [raw.temperature_2m, raw.wind_speed_10m, raw.wind_gusts_10m];
   ui.poolDetail.textContent = values.every(v => optionalWeatherNumber(v) !== null)
     ? 'Воздух ' + temperatureLabel(raw.temperature_2m) + ' · ветер ' + Math.round(raw.wind_speed_10m) +
-      ' км/ч · порывы ' + Math.round(raw.wind_gusts_10m) + ' км/ч' +
-      (result.now.comfort.reasons?.length ? ' · ' + result.now.comfort.reasons.join(', ') : '')
+      ' км/ч · порывы ' + Math.round(raw.wind_gusts_10m) + ' км/ч'
     : 'Нет полного набора температуры, ветра и порывов.';
   ui.poolNext.replaceChildren();
   if (!result.periods.length) {
@@ -679,16 +680,18 @@ function renderPool() {
     for (const [index, period] of result.periods.entries()) {
       const gap = result.gaps?.find(item => item.end === period.start);
       if (index && gap) {
-        const row = document.createElement('span'); row.className = 'pool-gap';
-        const start = WeatherTools.localDisplay(gap.start, timeline.timezone);
-        const end = WeatherTools.localDisplay(gap.end, timeline.timezone);
-        row.textContent = start + ' – ' + end + ' · некомфортно' +
-          (gap.reasons.length ? ' · ' + gap.reasons.join(', ') : '');
-        ui.poolNext.append(row);
+        for (const segment of gap.segments) {
+          const row = document.createElement('span'); row.className = 'pool-entry pool-entry--' + segment.kind;
+          const time = document.createElement('span'); time.className = 'pool-entry-time';
+          time.textContent = WeatherTools.poolRangeLabel(segment.start, segment.end, timeline.timezone);
+          const reason = document.createElement('span'); reason.className = 'pool-entry-reason';
+          reason.textContent = segment.text;
+          row.append(time, reason); ui.poolNext.append(row);
+        }
       }
       const parts = WeatherTools.poolPeriodParts(period, timeline.timezone, timeline.sunsets, timeline.sunrises);
       const row = document.createElement('span');
-      row.className = 'pool-period-row';
+      row.className = 'pool-period-row pool-entry pool-entry--good';
       const day = document.createElement('span');
       day.className = 'pool-period-day';
       day.textContent = parts.day;
@@ -706,7 +709,10 @@ function renderPool() {
       sunrise.setAttribute('aria-label', sunrise.title);
       sunrise.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 17h20M6 17a6 6 0 0 1 12 0M12 2v7m-3-4 3-3 3 3M3.5 9l2.5 2M20.5 9 18 11M5 21h14"/></svg>';
       sunrise.append(document.createTextNode(parts.sunrise || '—'));
-      row.append(day, range, sunrise, sunset);
+      const main = document.createElement('span'); main.className = 'pool-period-main'; main.append(day, range);
+      const sunTimes = document.createElement('span'); sunTimes.className = 'pool-sun-times'; sunTimes.append(sunrise, sunset);
+      row.setAttribute('aria-label', 'Подходит для плавания');
+      row.append(main, sunTimes);
       ui.poolNext.append(row);
     }
   }
@@ -738,9 +744,11 @@ function selectWeatherHour(offset) {
   ui.timelineTime.textContent = timeline.offset === 0 ? 'Сейчас · ' + WeatherTools.localDisplay(state.liveWeather.validAt, timeline.timezone)
     : WeatherTools.localDisplay(state.weather.validAt, timeline.timezone) + ' · ' + (timeline.offset > 0 ? '+' : '') + timeline.offset + ' ч';
   const selectedPool = WeatherTools.poolStatusAt(state.weather.raw, state.weather.validAt, timeline.timezone).status;
-  const poolLabels = { dangerous: 'опасно, гроза', closed: 'закрыт', comfortable: 'комфортно', uncomfortable: 'некомфортно', unknown: 'нет данных' };
+  const poolLabels = { dangerous: 'опасно, гроза', closed: 'закрыт', comfortable: 'подходит для плавания' };
+  const poolLabel = poolLabels[selectedPool] || WeatherTools.poolIssueText(
+    WeatherTools.poolIssue(state.weather.raw, state.weather.validAt, timeline.timezone));
   ui.timelineCaption.textContent = (timeline.offset < 0 ? 'Прошлая модельная оценка' : timeline.offset > 0 ? 'Прогноз' : 'Текущие условия') +
-    ' · время выбранной локации · бассейн: ' + poolLabels[selectedPool];
+    ' · время выбранной локации · бассейн: ' + poolLabel;
   renderWeather();
   renderPool();
 }
@@ -1205,7 +1213,7 @@ async function startApp() {
       updateReloaded = true;
       location.reload();
     });
-    navigator.serviceWorker.register('./service-worker.js?v=135', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('./service-worker.js?v=136', { updateViaCache: 'none' })
       .then((registration) => registration.update().catch(() => {}))
       .catch(() => {});
   }
