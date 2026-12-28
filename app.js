@@ -661,18 +661,20 @@ function renderPool() {
   ui.poolResult.dataset.status = status;
   const labels = selected
     ? { dangerous: 'На выбранное время опасно · гроза', closed: 'В это время бассейн закрыт',
-      comfortable: 'Подходит для плавания', unknown: 'Недостаточно данных' }
+      comfortable: 'Подходит для плавания', uncomfortable: 'На выбранное время некомфортно', unknown: 'Недостаточно данных' }
     : { dangerous: 'Сейчас опасно · гроза', closed: 'Бассейн сейчас закрыт',
-      comfortable: 'Сейчас подходит для плавания', unknown: 'Недостаточно данных' };
+      comfortable: 'Сейчас подходит для плавания', uncomfortable: 'Сейчас некомфортно', unknown: 'Недостаточно данных' };
   const raw = state.weather.raw;
   const issue = WeatherTools.poolIssue(raw, state.weather.validAt, timeline.timezone);
-  ui.poolResult.textContent = status === 'uncomfortable' || status === 'unknown'
-    ? WeatherTools.poolIssueText(issue) : labels[status];
+  ui.poolResult.textContent = labels[status];
   const values = [raw.temperature_2m, raw.wind_speed_10m, raw.wind_gusts_10m];
   ui.poolDetail.textContent = values.every(v => optionalWeatherNumber(v) !== null)
     ? 'Воздух ' + temperatureLabel(raw.temperature_2m) + ' · ветер ' + Math.round(raw.wind_speed_10m) +
       ' км/ч · порывы ' + Math.round(raw.wind_gusts_10m) + ' км/ч'
     : 'Нет полного набора температуры, ветра и порывов.';
+  if (status === 'uncomfortable' || status === 'unknown') {
+    ui.poolDetail.textContent = WeatherTools.poolIssueText(issue) + ' · ' + ui.poolDetail.textContent;
+  }
   ui.poolNext.replaceChildren();
   if (!result.periods.length) {
     ui.poolNext.textContent = 'В доступном прогнозе подходящих периодов нет.';
@@ -680,7 +682,7 @@ function renderPool() {
     for (const [index, period] of result.periods.entries()) {
       const gap = result.gaps?.find(item => item.end === period.start);
       if (index && gap) {
-        for (const segment of gap.segments) {
+        for (const segment of gap.segments.filter(item => item.kind === 'weather')) {
           const row = document.createElement('span'); row.className = 'pool-entry pool-entry--' + segment.kind;
           const time = document.createElement('span'); time.className = 'pool-entry-time';
           time.textContent = WeatherTools.poolRangeLabel(segment.start, segment.end, timeline.timezone);
@@ -1213,7 +1215,7 @@ async function startApp() {
       updateReloaded = true;
       location.reload();
     });
-    navigator.serviceWorker.register('./service-worker.js?v=136', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('./service-worker.js?v=137', { updateViaCache: 'none' })
       .then((registration) => registration.update().catch(() => {}))
       .catch(() => {});
   }

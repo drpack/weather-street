@@ -68,7 +68,7 @@ const live = { time: first + 1800, temperature_2m: 10, wind_speed_10m: 5, wind_g
 const poolResult = w.poolPeriods(live, periodsHourly, 0, 'UTC');
 const periods = poolResult.periods;
 assert.equal(poolResult.gaps[0].segments[0].kind, 'weather');
-assert.equal(poolResult.gaps[0].segments[0].text, 'Сильный ветер · 30 км/ч');
+assert.equal(poolResult.gaps[0].segments[0].text, 'Сильный ветер · 30 км/ч · воздух 10 °C');
 assert(poolResult.gaps[1].segments.some(s => s.kind === 'closed' && s.text === 'Бассейн закрыт'));
 assert.equal(w.poolStatusAt({ temperature_2m: 10, wind_speed_10m: 30, wind_gusts_10m: 40, weather_code: 95 },
   stamp('2026-12-30T23:00:00Z'), 'UTC').status, 'closed');

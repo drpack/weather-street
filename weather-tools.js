@@ -247,11 +247,20 @@
         wind_speed_10m: hourly.wind_speed_10m?.[i], wind_gusts_10m: hourly.wind_gusts_10m?.[i],
         weather_code: hourly.weather_code?.[i] }, time, timezone);
       if (issue.kind === 'good') continue;
+      const temperature = number(hourly.temperature_2m?.[i]);
+      const roundedTemperature = temperature === null ? null : Math.round(temperature);
       const from = Math.max(start, time), to = Math.min(end, time + 3600);
       const keys = Object.keys(issue.values).sort(), signature = issue.kind + ':' + keys.join(',');
       const last = segments[segments.length - 1];
       if (last && last.end === from && last.signature === signature) {
         last.end = to;
+        if (roundedTemperature !== null) {
+          if (!last.temperatures) last.temperatures = [roundedTemperature, roundedTemperature];
+          else {
+            last.temperatures[0] = Math.min(last.temperatures[0], roundedTemperature);
+            last.temperatures[1] = Math.max(last.temperatures[1], roundedTemperature);
+          }
+        }
         for (const key of keys) if (typeof issue.values[key] === 'number') {
           last.values[key][0] = Math.min(last.values[key][0], issue.values[key]);
           last.values[key][1] = Math.max(last.values[key][1], issue.values[key]);
@@ -259,10 +268,18 @@
       } else {
         const values = Object.fromEntries(keys.map(key => [key, typeof issue.values[key] === 'number'
           ? [issue.values[key], issue.values[key]] : issue.values[key]]));
-        segments.push({ start: from, end: to, kind: issue.kind, values, signature });
+        segments.push({ start: from, end: to, kind: issue.kind, values, signature,
+          temperatures: roundedTemperature === null ? null : [roundedTemperature, roundedTemperature] });
       }
     }
-    return segments.map(segment => ({ ...segment, text: poolIssueText(segment) }));
+    return segments.map(segment => {
+      let text = poolIssueText(segment);
+      if (segment.kind === 'weather' && segment.temperatures && !('temperature' in segment.values)) {
+        const [low, high] = segment.temperatures;
+        text += ' · воздух ' + (low === high ? low : low + '…' + high) + ' °C';
+      }
+      return { ...segment, text };
+    });
   }
   function poolRangeLabel(start, end, timezone) {
     const a = localStamp(start, timezone).slice(0, 10), b = localStamp(end, timezone).slice(0, 10);
