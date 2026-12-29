@@ -8,7 +8,7 @@ import java.util.Calendar;
 final class NotificationSettings {
     static final String[] TYPES = {"outfit", "rain", "snow", "wind", "gust", "cold", "warm", "uv",
             "ice", "storm", "air", "returnRain", "outfitSoon", "poolStart", "poolEnd", "poolShift",
-            "poolTomorrow"};
+            "poolTomorrow", "sunBedtime"};
     static SharedPreferences prefs(Context context) {
         return context.getSharedPreferences("notification_settings", Context.MODE_PRIVATE);
     }

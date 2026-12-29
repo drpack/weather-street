@@ -65,6 +65,20 @@ for (let i = 0; i < 73; i++) {
   periodsHourly.weather_code.push(0);
 }
 const live = { time: first + 1800, temperature_2m: 10, wind_speed_10m: 5, wind_gusts_10m: 10, weather_code: 0 };
+const closedNow = stamp('2026-12-30T23:00:00Z');
+const leadingHours = { time: [], temperature_2m: [], wind_speed_10m: [], wind_gusts_10m: [], weather_code: [] };
+for (let i = 0; i < 40; i++) {
+  leadingHours.time.push(closedNow + i * 3600);
+  leadingHours.temperature_2m.push(0);
+  leadingHours.wind_speed_10m.push(i > 0 && i < 24 ? 22 : 5);
+  leadingHours.wind_gusts_10m.push(10);
+  leadingHours.weather_code.push(0);
+}
+const leading = w.poolPeriods({ time: closedNow, temperature_2m: 0, wind_speed_10m: 5, wind_gusts_10m: 10 },
+  leadingHours, 0, 'UTC');
+assert.equal(leading.now.status, 'closed');
+assert(leading.gaps[0].segments.some(s => s.kind === 'weather' && s.text.includes('норма до 15 км/ч')));
+assert(leading.gaps[0].segments.some(s => s.kind === 'closed'));
 const poolResult = w.poolPeriods(live, periodsHourly, 0, 'UTC');
 const periods = poolResult.periods;
 assert.equal(poolResult.gaps[0].segments[0].kind, 'weather');

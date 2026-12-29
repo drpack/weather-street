@@ -315,6 +315,10 @@
       start: periods[i].end, end: period.start,
       segments: poolGapSegments(hourly, periods[i].end, period.start, timezone)
     })).filter(gap => gap.end > gap.start);
+    if (now.status === 'closed' && periods.length && periods[0].start > nowTime) {
+      const end = periods[0].start;
+      gaps.unshift({ start: nowTime, end, segments: poolGapSegments(hourly, nowTime, end, timezone) });
+    }
     return { now, periods, gaps };
   }
   function periodDisplay(period, timezone, ongoingLabel = 'сейчас') {

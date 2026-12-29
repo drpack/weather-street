@@ -22,10 +22,29 @@ public class WeatherMonitorPlugin extends Plugin {
     static SharedPreferences prefs(Context context) {
         return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     }
+    private static void refresh(Context c) {
+        if (!prefs(c).getBoolean("enabled", false)) return;
+        Constraints network = new Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build();
+        WorkManager.getInstance(c).enqueueUniqueWork("settings-refresh", ExistingWorkPolicy.REPLACE,
+                new OneTimeWorkRequest.Builder(WeatherWorker.class).setConstraints(network).build());
+    }
     @PluginMethod public void getState(PluginCall call) {
         JSObject result = new JSObject();
         result.put("enabled", prefs(getContext()).getBoolean("enabled", false));
-        call.resolve(result);
+        refresh(getContext()); call.resolve(result);
+    }
+    @PluginMethod public void getExactAlarmAccess(PluginCall call) {
+        JSObject result = new JSObject(); result.put("allowed", SunAlerts.exactAllowed(getContext())); call.resolve(result);
+    }
+    @PluginMethod public void openExactAlarmSettings(PluginCall call) {
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= 31 && !SunAlerts.exactAllowed(getContext())) {
+                android.content.Intent intent = new android.content.Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                        android.net.Uri.parse("package:" + getContext().getPackageName()));
+                getActivity().startActivity(intent);
+            }
+            call.resolve();
+        } catch (Exception e) { call.reject("Не удалось открыть настройки точных будильников"); }
     }
     @PluginMethod public void getNotificationSettings(PluginCall call) {
         try { call.resolve(new JSObject(NotificationSettings.read(getContext()).toString())); }
@@ -35,11 +54,8 @@ public class WeatherMonitorPlugin extends Plugin {
         try {
             NotificationSettings.save(getContext(), call.getData());
             EveningWorker.cancel(getContext());
-            if (prefs(getContext()).getBoolean("enabled", false)) {
-                Constraints network = new Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build();
-                WorkManager.getInstance(getContext()).enqueueUniqueWork("settings-refresh", ExistingWorkPolicy.REPLACE,
-                        new OneTimeWorkRequest.Builder(WeatherWorker.class).setConstraints(network).build());
-            }
+            if (!NotificationSettings.enabled(getContext(), "sunBedtime")) SunAlerts.cancel(getContext());
+            refresh(getContext());
             call.resolve();
         } catch (Exception e) { call.reject("Cannot save settings"); }
     }
@@ -57,7 +73,9 @@ public class WeatherMonitorPlugin extends Plugin {
                     .remove("alert-ice").remove("pool-forecast").apply();
             PoolWorker.cancel(getContext());
             EveningWorker.cancel(getContext());
+            SunAlerts.cancel(getContext());
             PoolWorker.refresh(getContext());
+            refresh(getContext());
         }
         call.resolve();
     }
@@ -78,6 +96,7 @@ public class WeatherMonitorPlugin extends Plugin {
         } else {
             PoolWorker.cancel(getContext());
             EveningWorker.cancel(getContext());
+            SunAlerts.cancel(getContext());
             manager.cancelUniqueWork("weather-monitor");
             manager.cancelUniqueWork("weather-monitor-initial");
         }

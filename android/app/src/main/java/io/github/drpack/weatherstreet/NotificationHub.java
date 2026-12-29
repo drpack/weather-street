@@ -27,6 +27,34 @@ public class NotificationHub extends Worker {
     static void add(Context c, String type, String id, String message) {
         add(c, type, id, message, "");
     }
+    static void postImmediate(Context c, String type, String id, String message) {
+        synchronized (LOCK) {
+            if (!WeatherMonitorPlugin.prefs(c).getBoolean("enabled", false) || !NotificationSettings.enabled(c, type)) return;
+            SharedPreferences p = queue(c);
+            JSONObject seen = object(p.getString("seen", "{}"));
+            if (seen.has(id)) return;
+            long now = System.currentTimeMillis();
+            java.util.Iterator<String> keys = seen.keys();
+            while (keys.hasNext()) if (now - seen.optLong(keys.next()) > 5L * 86400000) keys.remove();
+            try { seen.put(id, now); } catch (Exception e) { return; }
+            p.edit().putString("seen", seen.toString()).commit();
+            if (NotificationSettings.quiet(c, now) || Build.VERSION.SDK_INT >= 33
+                    && c.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
+                    != android.content.pm.PackageManager.PERMISSION_GRANTED) return;
+            NotificationManager manager = (NotificationManager)c.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (Build.VERSION.SDK_INT >= 26) manager.createNotificationChannel(new NotificationChannel(
+                    "weather-alerts", "Погода, одежда и бассейн", NotificationManager.IMPORTANCE_DEFAULT));
+            JSONArray items = new JSONArray();
+            try { items.put(new JSONObject().put("type", type).put("message", message).put("detail", "").put("time", now)); }
+            catch (Exception e) { return; }
+            try {
+                manager.notify(id, 1, new NotificationCompat.Builder(c, "weather-alerts")
+                        .setSmallIcon(R.drawable.ic_weather_notification).setContentTitle("Что надеть?")
+                        .setContentText(message).setStyle(new NotificationCompat.BigTextStyle().bigText(message))
+                        .setContentIntent(NotificationInboxPlugin.open(c, items, now)).setAutoCancel(true).build());
+            } catch (SecurityException ignored) {}
+        }
+    }
     static void add(Context c, String type, String id, String message, String detail) {
         synchronized (LOCK) {
             if (!WeatherMonitorPlugin.prefs(c).getBoolean("enabled", false) || !NotificationSettings.enabled(c, type)) return;

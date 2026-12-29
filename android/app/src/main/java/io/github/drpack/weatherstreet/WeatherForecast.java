@@ -12,10 +12,12 @@ import java.util.TimeZone;
 
 final class WeatherForecast {
     final JSONObject hourly;
+    final JSONObject daily;
     final TimeZone zone;
     final long[] times;
     private WeatherForecast(JSONObject data) throws Exception {
-        hourly = data.getJSONObject("hourly"); zone = TimeZone.getTimeZone(data.getString("timezone"));
+        hourly = data.getJSONObject("hourly"); daily = data.optJSONObject("daily");
+        zone = TimeZone.getTimeZone(data.getString("timezone"));
         JSONArray t = hourly.getJSONArray("time"); times = new long[t.length()];
         for (int i = 0; i < times.length; i++) times[i] = t.optLong(i, 0);
     }
@@ -39,7 +41,7 @@ final class WeatherForecast {
         return new WeatherForecast(get("https://api.open-meteo.com/v1/forecast?" + coordinates(config)
                 + "&hourly=temperature_2m,wind_speed_10m,wind_gusts_10m,weather_code,precipitation,rain,showers,snowfall,"
                 + "soil_temperature_0cm,relative_humidity_2m,uv_index&wind_speed_unit=kmh&timezone=auto"
-                + "&timeformat=unixtime&past_hours=18&forecast_hours=73"));
+                + "&daily=sunrise,sunset&timeformat=unixtime&past_hours=18&forecast_hours=73"));
     }
     double value(String key, int index) {
         JSONArray a = hourly.optJSONArray(key);

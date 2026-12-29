@@ -672,7 +672,7 @@ function renderPool() {
     ? 'Воздух ' + temperatureLabel(raw.temperature_2m) + ' · ветер ' + Math.round(raw.wind_speed_10m) +
       ' км/ч · порывы ' + Math.round(raw.wind_gusts_10m) + ' км/ч'
     : 'Нет полного набора температуры, ветра и порывов.';
-  if (status === 'uncomfortable' || status === 'unknown') {
+  if (status === 'unknown') {
     ui.poolDetail.textContent = WeatherTools.poolIssueText(issue) + ' · ' + ui.poolDetail.textContent;
   }
   ui.poolNext.replaceChildren();
@@ -681,7 +681,7 @@ function renderPool() {
   } else {
     for (const [index, period] of result.periods.entries()) {
       const gap = result.gaps?.find(item => item.end === period.start);
-      if (index && gap) {
+      if (gap) {
         for (const segment of gap.segments.filter(item => item.kind === 'weather')) {
           const row = document.createElement('span'); row.className = 'pool-entry pool-entry--' + segment.kind;
           const time = document.createElement('span'); time.className = 'pool-entry-time';
@@ -746,7 +746,8 @@ function selectWeatherHour(offset) {
   ui.timelineTime.textContent = timeline.offset === 0 ? 'Сейчас · ' + WeatherTools.localDisplay(state.liveWeather.validAt, timeline.timezone)
     : WeatherTools.localDisplay(state.weather.validAt, timeline.timezone) + ' · ' + (timeline.offset > 0 ? '+' : '') + timeline.offset + ' ч';
   const selectedPool = WeatherTools.poolStatusAt(state.weather.raw, state.weather.validAt, timeline.timezone).status;
-  const poolLabels = { dangerous: 'опасно, гроза', closed: 'закрыт', comfortable: 'подходит для плавания' };
+  const poolLabels = { dangerous: 'опасно, гроза', closed: 'закрыт', comfortable: 'подходит для плавания',
+    uncomfortable: 'некомфортно', unknown: 'недостаточно данных' };
   const poolLabel = poolLabels[selectedPool] || WeatherTools.poolIssueText(
     WeatherTools.poolIssue(state.weather.raw, state.weather.validAt, timeline.timezone));
   ui.timelineCaption.textContent = (timeline.offset < 0 ? 'Прошлая модельная оценка' : timeline.offset > 0 ? 'Прогноз' : 'Текущие условия') +
@@ -1215,7 +1216,7 @@ async function startApp() {
       updateReloaded = true;
       location.reload();
     });
-    navigator.serviceWorker.register('./service-worker.js?v=138', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('./service-worker.js?v=139', { updateViaCache: 'none' })
       .then((registration) => registration.update().catch(() => {}))
       .catch(() => {});
   }
@@ -1405,7 +1406,7 @@ function addAndroidNotificationSettings(native, after) {
     ice: 'Гололёд', storm: 'Гроза', air: 'Плохое качество воздуха',
     returnRain: 'Дождь на обратную дорогу', poolStart: 'Скоро комфортно плавать',
     poolEnd: 'Заканчивается последний период плавания', poolShift: 'Изменился прогноз для бассейна',
-    poolTomorrow: 'Плавание завтра'
+    poolTomorrow: 'Плавание завтра', sunBedtime: 'Закат · время ложиться спать'
   };
   const controls = {}, types = {};
   function checkbox(parent, text, checked) {
@@ -1441,10 +1442,25 @@ function addAndroidNotificationSettings(native, after) {
     controls.departure = timeField(commute, 'Выход из дома', settings.departure);
     controls.returnTime = timeField(commute, 'Обратная дорога', settings.returnTime);
     const weather = group('Погода и одежда'), pool = group('Бассейн');
+    const sun = group('Рассвет и сон');
+    const alarmNote = document.createElement('small');
+    const alarmButton = document.createElement('button'); alarmButton.type = 'button';
+    alarmButton.className = 'quiet-button'; alarmButton.textContent = 'Разрешить точное время';
+    sun.append(alarmNote, alarmButton);
+    const refreshAlarmAccess = () => native.monitor.getExactAlarmAccess().then(({ allowed }) => {
+      alarmNote.textContent = allowed ? 'Уведомление планируется на время заката.'
+        : 'Без разрешения Android может задержать уведомление о закате.';
+      alarmButton.hidden = allowed;
+    }).catch(() => { alarmButton.hidden = true; });
+    alarmButton.addEventListener('click', () => native.monitor.openExactAlarmSettings().catch(() => {
+      alarmNote.textContent = 'Не удалось открыть настройки точного времени.';
+    }));
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshAlarmAccess(); });
+    refreshAlarmAccess();
     controls.poolTomorrowTime = timeField(pool, 'Плавание завтра · время', settings.poolTomorrowTime);
     const poolNote = document.createElement('small'); poolNote.textContent = 'По времени выбранного города.'; pool.append(poolNote);
     for (const [key, label] of Object.entries(labels)) {
-      types[key] = checkbox(key.startsWith('pool') ? pool : weather, label, settings.types[key] !== false);
+      types[key] = checkbox(key === 'sunBedtime' ? sun : key.startsWith('pool') ? pool : weather, label, settings.types[key] !== false);
     }
     fields.addEventListener('change', save);
   }).catch(() => { status.textContent = 'Не удалось загрузить настройки.'; });

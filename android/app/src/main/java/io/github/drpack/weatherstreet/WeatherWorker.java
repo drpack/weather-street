@@ -95,6 +95,7 @@ public class WeatherWorker extends Worker {
             long now = System.currentTimeMillis() / 1000;
             WeatherAlerts.evaluate(context, config, forecast, now, readCsv(context));
             EveningWorker.schedule(context, config, forecast, now);
+            SunAlerts.schedule(context, config, forecast, now);
             if (NotificationSettings.enabled(context, "air")) WeatherAlerts.air(context, config, forecast, now);
             return Result.success();
         } catch (Exception e) { return Result.retry(); }
