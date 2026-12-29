@@ -668,9 +668,11 @@ function renderPool() {
   const issue = WeatherTools.poolIssue(raw, state.weather.validAt, timeline.timezone);
   ui.poolResult.textContent = labels[status];
   const values = [raw.temperature_2m, raw.wind_speed_10m, raw.wind_gusts_10m];
+  const limit = key => status === 'uncomfortable' && key in issue.values && issue.limits?.[key] != null
+    ? ' (норма до ' + issue.limits[key] + ' км/ч)' : '';
   ui.poolDetail.textContent = values.every(v => optionalWeatherNumber(v) !== null)
     ? 'Воздух ' + temperatureLabel(raw.temperature_2m) + ' · ветер ' + Math.round(raw.wind_speed_10m) +
-      ' км/ч · порывы ' + Math.round(raw.wind_gusts_10m) + ' км/ч'
+      ' км/ч' + limit('wind') + ' · порывы ' + Math.round(raw.wind_gusts_10m) + ' км/ч' + limit('gust')
     : 'Нет полного набора температуры, ветра и порывов.';
   if (status === 'unknown') {
     ui.poolDetail.textContent = WeatherTools.poolIssueText(issue) + ' · ' + ui.poolDetail.textContent;
@@ -1216,7 +1218,7 @@ async function startApp() {
       updateReloaded = true;
       location.reload();
     });
-    navigator.serviceWorker.register('./service-worker.js?v=139', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('./service-worker.js?v=140', { updateViaCache: 'none' })
       .then((registration) => registration.update().catch(() => {}))
       .catch(() => {});
   }
