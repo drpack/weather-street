@@ -1,0 +1,17 @@
+name: Diagnose hosted runners
+on:
+  push:
+    branches: [actions-runner-diagnostic-138]
+    paths: ['.github/workflows/runner-diagnostic.yml']
+permissions:
+  contents: read
+jobs:
+  probe:
+    strategy:
+      matrix:
+        runner: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 5
+    steps:
+      - name: Confirm runner assigned
+        run: echo Runner started
