@@ -86,7 +86,13 @@ for (const row of rows) {
   context.state.avatarItems = [];
   context.renderWeatherWardrobe(row.комплект_пешком_полный, Number(row.температура_после_поправок_С),
     { wet: false, snow: false, ice: false, symbolCode: 'cloudy', walkCode: code });
-  if (/^W[1-5]$/.test(code)) assert(context.state.avatarItems.some(item => item.kind === 'scarf'), code + ' needs a scarf');
+  if (/^W[1-5]$/.test(code)) {
+    const kinds = context.state.avatarItems.map(item => item.kind);
+    assert(kinds.includes('scarf'), code + ' needs a scarf');
+    assert(kinds.some(kind => ['thinHat', 'thickHat', 'cap'].includes(kind)), code + ' needs a hat');
+    assert(kinds.some(kind => ['thinGloves', 'thickGloves'].includes(kind)), code + ' needs gloves');
+    if (code === 'W5') assert(kinds.includes('thinHat') && kinds.includes('thinGloves'), 'W5 needs thin accessories');
+  }
 }
 context.state.avatarItems = [];
 context.renderWeatherWardrobe(rows[40].комплект_пешком_полный, 7,

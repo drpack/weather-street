@@ -10,7 +10,7 @@
     <link rel="icon" href="./assets/icon.svg?v=116" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="./assets/icon-192.png?v=116" />
     <link rel="preload" href="./assets/avatar-meshy-best-version.glb?v=3" as="fetch" crossorigin="anonymous" fetchpriority="high" />
-    <link rel="stylesheet" href="./styles.css?v=140" />
+    <link rel="stylesheet" href="./styles.css?v=141" />
     <title>Что надеть?</title>
   </head>
   <body>
@@ -69,6 +69,13 @@
         </div>
 
         <div id="weatherContent" class="weather-content" hidden>
+          <section id="timeline" class="timeline" aria-labelledby="timelineTitle" hidden>
+            <div class="timeline-head"><h3 id="timelineTitle">Погода по часам</h3><button id="timelineNow" class="quiet-button" type="button">Сейчас</button></div>
+            <p id="timelineTime" class="timeline-time"></p>
+            <input id="timelineRange" type="range" min="-24" max="72" step="1" value="0" aria-label="Часы относительно текущего времени" />
+            <div class="timeline-ticks"><span>−24 ч</span><span>Сейчас</span><span>+72 ч</span></div>
+            <p id="timelineCaption" class="timeline-caption">Перетяни ползунок для смены часа.</p>
+          </section>
           <div class="temperature-line">
             <div id="temperature" class="temperature">—°</div>
             <div class="temperature-side">
@@ -96,17 +103,10 @@
             <p class="pool-detail">Ближайшие периоды</p>
           <div id="poolNext" class="pool-detail pool-periods"></div>
           </section>
-          <section id="timeline" class="timeline" aria-labelledby="timelineTitle" hidden>
-            <div class="timeline-head"><h3 id="timelineTitle">Погода по часам</h3><button id="timelineNow" class="quiet-button" type="button">Сейчас</button></div>
-            <p id="timelineTime" class="timeline-time"></p>
-            <input id="timelineRange" type="range" min="-24" max="72" step="1" value="0" aria-label="Часы относительно текущего времени" />
-            <div class="timeline-ticks"><span>−24 ч</span><span>Сейчас</span><span>+72 ч</span></div>
-            <p id="timelineCaption" class="timeline-caption"></p>
-          </section>
           <p id="updatedAt" class="updated-at"></p>
         </div>
         <div class="weather-links">
-          <a id="androidDownload" class="quiet-button" href="./downloads/what-to-wear.apk?v=2.5" download>Скачать APK для Android</a>
+          <a id="androidDownload" class="quiet-button" href="./downloads/what-to-wear.apk?v=2.6" download>Скачать APK для Android</a>
           <button id="refreshBtn" class="quiet-button" type="button" hidden>Обновить погоду</button>
           <button id="geoBtn" class="quiet-button" type="button" hidden>По геопозиции</button>
           <button id="manualCityToggle" class="quiet-button city-toggle" type="button">Указать город вручную</button>
@@ -129,7 +129,7 @@
   <script src="./weather-tools.js?v=123" defer></script>
   <script src="./landscape.js?v=109" defer></script>
   <script src="./avatar3d.js?v=122" defer></script>
-  <script src="./app.js?v=140" defer></script>
+  <script src="./app.js?v=141" defer></script>
   </body>
 </html>
 

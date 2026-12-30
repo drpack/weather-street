@@ -400,7 +400,11 @@ function renderWeatherWardrobe(outfitText, temperature, conditions) {
     }
   }
   // The table's footwear rules override the dry-weather footwear.
-  if (/^W[1-5]$/.test(conditions.walkCode || '')) selected.add('scarf');
+  if (/^W[1-5]$/.test(conditions.walkCode || '')) {
+    selected.add('scarf');
+    if (!['thinHat', 'thickHat', 'cap'].some(kind => selected.has(kind))) selected.add('thinHat');
+    if (!['thinGloves', 'thickGloves'].some(kind => selected.has(kind))) selected.add('thinGloves');
+  }
   if (conditions.ice || conditions.snow || conditions.wet) {
     selected.delete('shoes');
     selected.delete('shortSocks');
@@ -742,11 +746,14 @@ function selectWeatherHour(offset) {
     state.weather = makeWeather(record, timeline, state.liveWeather.placeLabel, state.liveWeather.demo);
   }
   ui.timelineRange.value = String(timeline.offset);
+  ui.timelineNow.disabled = timeline.offset === 0;
+  clearTimelineConfirmation();
   const rangeMin = Number(ui.timelineRange.min), rangeMax = Number(ui.timelineRange.max);
   const nowFraction = rangeMax > rangeMin ? (0 - rangeMin) / (rangeMax - rangeMin) : 0;
   ui.timeline.style.setProperty('--now-position', 'calc(' + (nowFraction * 100) + '% + ' + (8 - 16 * nowFraction) + 'px)');
   ui.timelineTime.textContent = timeline.offset === 0 ? 'Сейчас · ' + WeatherTools.localDisplay(state.liveWeather.validAt, timeline.timezone)
     : WeatherTools.localDisplay(state.weather.validAt, timeline.timezone) + ' · ' + (timeline.offset > 0 ? '+' : '') + timeline.offset + ' ч';
+  ui.timelineRange.setAttribute('aria-valuetext', ui.timelineTime.textContent);
   const selectedPool = WeatherTools.poolStatusAt(state.weather.raw, state.weather.validAt, timeline.timezone).status;
   const poolLabels = { dangerous: 'опасно, гроза', closed: 'закрыт', comfortable: 'подходит для плавания',
     uncomfortable: 'некомфортно', unknown: 'недостаточно данных' };
@@ -1129,15 +1136,68 @@ ui.locate.addEventListener('click', () => {
   requestLocation();
 });
 ui.geo.addEventListener('click', () => requestLocation());
-let timelineFrame = 0;
-ui.timelineRange.addEventListener('input', () => {
+let timelineFrame = 0, timelineDrag = null, timelineConfirmation = 0;
+function clearTimelineConfirmation() {
+  if (timelineConfirmation) clearTimeout(timelineConfirmation);
+  timelineConfirmation = 0;
+  ui.timelineNow.textContent = 'Сейчас';
+  ui.timelineNow.setAttribute('aria-label', 'Вернуться к текущей погоде');
+}
+function queueTimelineHour() {
+  clearTimelineConfirmation();
   if (timelineFrame) cancelAnimationFrame(timelineFrame);
   timelineFrame = requestAnimationFrame(() => {
     timelineFrame = 0;
     selectWeatherHour(Number(ui.timelineRange.value));
   });
+}
+function timelineTrackX(bounds, value, min, max) {
+  const fraction = max > min ? (value - min) / (max - min) : 0;
+  return bounds.left + 10 + Math.max(0, bounds.width - 20) * fraction;
+}
+function timelineOffsetAt(bounds, x, min, max) {
+  const fraction = Math.max(0, Math.min(1, (x - bounds.left - 10) / Math.max(1, bounds.width - 20)));
+  return Math.round(min + fraction * (max - min));
+}
+ui.timelineRange.addEventListener('input', queueTimelineHour);
+ui.timelineRange.addEventListener('pointerdown', event => {
+  if (!event.isPrimary || event.button !== 0 || ui.timelineRange.disabled) return;
+  event.preventDefault();
+  const range = ui.timelineRange, bounds = range.getBoundingClientRect();
+  const thumb = timelineTrackX(bounds, Number(range.value), Number(range.min), Number(range.max));
+  if (Math.abs(event.clientX - thumb) > (event.pointerType === 'touch' ? 22 : 15)) return;
+  timelineDrag = { id: event.pointerId, x: event.clientX, grab: event.clientX - thumb, moved: false };
+  range.setPointerCapture(event.pointerId);
+});
+ui.timelineRange.addEventListener('pointermove', event => {
+  if (!timelineDrag || timelineDrag.id !== event.pointerId) return;
+  if (!timelineDrag.moved && Math.abs(event.clientX - timelineDrag.x) < 6) return;
+  timelineDrag.moved = true;
+  document.documentElement.classList.add('timeline-interacting');
+  const range = ui.timelineRange;
+  const value = timelineOffsetAt(range.getBoundingClientRect(), event.clientX - timelineDrag.grab,
+    Number(range.min), Number(range.max));
+  if (value !== Number(range.value)) { range.value = String(value); queueTimelineHour(); }
+});
+function finishTimelineDrag(event) {
+  if (!timelineDrag || timelineDrag.id !== event.pointerId) return;
+  timelineDrag = null;
+  document.documentElement.classList.remove('timeline-interacting');
+}
+ui.timelineRange.addEventListener('pointerup', finishTimelineDrag);
+ui.timelineRange.addEventListener('pointercancel', finishTimelineDrag);
+ui.timelineRange.addEventListener('lostpointercapture', finishTimelineDrag);
+ui.timelineRange.addEventListener('click', event => {
+  if (event.detail > 0) event.preventDefault();
 });
 ui.timelineNow.addEventListener('click', () => {
+  if (!timelineConfirmation) {
+    ui.timelineNow.textContent = 'Подтвердить';
+    ui.timelineNow.setAttribute('aria-label', 'Подтвердить возврат к текущей погоде');
+    timelineConfirmation = setTimeout(clearTimelineConfirmation, 4000);
+    return;
+  }
+  clearTimelineConfirmation();
   if (timelineFrame) cancelAnimationFrame(timelineFrame);
   timelineFrame = 0;
   selectWeatherHour(0);
@@ -1218,7 +1278,7 @@ async function startApp() {
       updateReloaded = true;
       location.reload();
     });
-    navigator.serviceWorker.register('./service-worker.js?v=140', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('./service-worker.js?v=141', { updateViaCache: 'none' })
       .then((registration) => registration.update().catch(() => {}))
       .catch(() => {});
   }
