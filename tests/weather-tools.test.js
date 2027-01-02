@@ -79,6 +79,16 @@ const leading = w.poolPeriods({ time: closedNow, temperature_2m: 0, wind_speed_1
 assert.equal(leading.now.status, 'closed');
 assert(leading.gaps[0].segments.some(s => s.kind === 'weather' && s.text.includes('норма до 15 км/ч')));
 assert(leading.gaps[0].segments.some(s => s.kind === 'closed'));
+const noSuitableHours = { ...leadingHours, wind_speed_10m: leadingHours.time.map(() => 40) };
+const noSuitable = w.poolPeriods({ time: closedNow, temperature_2m: 0, wind_speed_10m: 40, wind_gusts_10m: 10 },
+  noSuitableHours, 0, 'UTC');
+assert.equal(noSuitable.periods.length, 0);
+assert(noSuitable.gaps[0].segments.some(s => s.kind === 'weather' && s.text.includes('40 км/ч')));
+assert(noSuitable.gaps[0].segments.some(s => s.kind === 'closed'));
+const missingHours = { ...leadingHours, wind_gusts_10m: leadingHours.time.map(() => null) };
+const missing = w.poolPeriods({ time: closedNow, temperature_2m: 0, wind_speed_10m: 5, wind_gusts_10m: null },
+  missingHours, 0, 'UTC');
+assert(missing.gaps[0].segments.some(s => s.kind === 'unknown' && s.text.includes('порывах')));
 const poolResult = w.poolPeriods(live, periodsHourly, 0, 'UTC');
 const periods = poolResult.periods;
 assert.equal(poolResult.gaps[0].segments[0].kind, 'weather');

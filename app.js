@@ -682,20 +682,24 @@ function renderPool() {
     ui.poolDetail.textContent = WeatherTools.poolIssueText(issue) + ' · ' + ui.poolDetail.textContent;
   }
   ui.poolNext.replaceChildren();
+  const appendIssue = segment => {
+    const row = document.createElement('span'); row.className = 'pool-entry pool-entry--' + segment.kind;
+    const time = document.createElement('span'); time.className = 'pool-entry-time';
+    time.textContent = WeatherTools.poolRangeLabel(segment.start, segment.end, timeline.timezone);
+    const reason = document.createElement('span'); reason.className = 'pool-entry-reason';
+    reason.textContent = segment.text;
+    row.append(time, reason); ui.poolNext.append(row);
+  };
   if (!result.periods.length) {
     ui.poolNext.textContent = 'В доступном прогнозе подходящих периодов нет.';
+    const segments = (result.gaps || []).flatMap(gap => gap.segments);
+    const relevant = segments.filter(item => item.kind !== 'closed');
+    for (const segment of (relevant.length ? relevant : segments)) appendIssue(segment);
   } else {
     for (const [index, period] of result.periods.entries()) {
       const gap = result.gaps?.find(item => item.end === period.start);
       if (gap) {
-        for (const segment of gap.segments.filter(item => item.kind === 'weather')) {
-          const row = document.createElement('span'); row.className = 'pool-entry pool-entry--' + segment.kind;
-          const time = document.createElement('span'); time.className = 'pool-entry-time';
-          time.textContent = WeatherTools.poolRangeLabel(segment.start, segment.end, timeline.timezone);
-          const reason = document.createElement('span'); reason.className = 'pool-entry-reason';
-          reason.textContent = segment.text;
-          row.append(time, reason); ui.poolNext.append(row);
-        }
+        for (const segment of gap.segments.filter(item => item.kind === 'weather')) appendIssue(segment);
       }
       const parts = WeatherTools.poolPeriodParts(period, timeline.timezone, timeline.sunsets, timeline.sunrises);
       const row = document.createElement('span');
@@ -1278,7 +1282,7 @@ async function startApp() {
       updateReloaded = true;
       location.reload();
     });
-    navigator.serviceWorker.register('./service-worker.js?v=141', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('./service-worker.js?v=142', { updateViaCache: 'none' })
       .then((registration) => registration.update().catch(() => {}))
       .catch(() => {});
   }

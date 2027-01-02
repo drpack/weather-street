@@ -319,6 +319,11 @@
       const end = periods[0].start;
       gaps.unshift({ start: nowTime, end, segments: poolGapSegments(hourly, nowTime, end, timezone) });
     }
+    if (!periods.length) {
+      const finalTime = hourly.time.filter(Number.isFinite).at(-1);
+      const end = Math.min(nowTime + 72 * 3600, (finalTime ?? nowTime - 3600) + 3600);
+      if (end > nowTime) gaps.push({ start: nowTime, end, segments: poolGapSegments(hourly, nowTime, end, timezone) });
+    }
     return { now, periods, gaps };
   }
   function periodDisplay(period, timezone, ongoingLabel = 'сейчас') {
